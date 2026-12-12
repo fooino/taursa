@@ -10,32 +10,35 @@ use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
 
-it('the import page renders', function (): void {
-    $this->actingAs(User::factory()->create())
-        ->get('/imports')
-        ->assertOk()
-        ->assertSee('Import statement')
-        ->assertSee('HTML statement only');
-});
+describe('Import UI', function (): void {
 
-it('a statement can be previewed and imported through the livewire form', function (): void {
-    $account = Account::factory()->create(['balance' => '10000']);
-    Symbol::factory()->gold()->create();
-    Symbol::factory()->forex('EURUSD')->create();
+    it('the import page renders', function (): void {
+        $this->actingAs(User::factory()->create())
+            ->get('/imports')
+            ->assertOk()
+            ->assertSee('Import statement')
+            ->assertSee('HTML statement only');
+    });
 
-    $file = UploadedFile::fake()->createWithContent('statement.html', (string) file_get_contents(base_path('tests/Fixtures/mt5/statement.html')));
+    it('a statement can be previewed and imported through the livewire form', function (): void {
+        $account = Account::factory()->create(['balance' => '10000']);
+        Symbol::factory()->gold()->create();
+        Symbol::factory()->forex('EURUSD')->create();
 
-    Livewire::test(ImportCreate::class)
-        ->set('account_id', (string) $account->id)
-        ->set('statement_timezone', 'Asia/Tehran')
-        ->set('statement', $file)
-        ->call('analyze')
-        ->assertHasNoErrors()
-        ->assertSet('stage', 'preview')
-        ->assertSee('Preview ready')
-        ->call('import')
-        ->assertHasNoErrors()
-        ->assertSet('stage', 'result');
+        $file = UploadedFile::fake()->createWithContent('statement.html', (string) file_get_contents(base_path('tests/Fixtures/mt5/statement.html')));
 
-    expect(Trade::query()->count())->toBe(3);
+        Livewire::test(ImportCreate::class)
+            ->set('account_id', (string) $account->id)
+            ->set('statement_timezone', 'Asia/Tehran')
+            ->set('statement', $file)
+            ->call('analyze')
+            ->assertHasNoErrors()
+            ->assertSet('stage', 'preview')
+            ->assertSee('Preview ready')
+            ->call('import')
+            ->assertHasNoErrors()
+            ->assertSet('stage', 'result');
+
+        expect(Trade::query()->count())->toBe(3);
+    });
 });

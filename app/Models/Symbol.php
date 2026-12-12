@@ -25,6 +25,23 @@ final class Symbol extends Model
 
     /*
     |--------------------------------------------------------------------------
+    | Relationships
+    |--------------------------------------------------------------------------
+    */
+    public function companies(): BelongsToMany
+    {
+        return $this->belongsToMany(related: Company::class, table: 'company_symbol')
+            ->withPivot(columns: ['contract_size', 'point_size'])
+            ->withTimestamps();
+    }
+
+    public function trades(): HasMany
+    {
+        return $this->hasMany(related: Trade::class);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
     | Accessors, Mutators & Casts
     |--------------------------------------------------------------------------
     */
@@ -32,8 +49,8 @@ final class Symbol extends Model
     {
         return [
             'type'      => SymbolType::class,
-            'priority'  => 'integer',
             'is_active' => 'boolean',
+            'priority'  => 'integer',
         ];
     }
 
@@ -50,31 +67,14 @@ final class Symbol extends Model
 
     /*
     |--------------------------------------------------------------------------
-    | Relationships
+    | Custom Functions
     |--------------------------------------------------------------------------
     */
-    public function trades(): HasMany
-    {
-        return $this->hasMany(related: Trade::class);
-    }
-
-    public function companies(): BelongsToMany
-    {
-        return $this->belongsToMany(related: Company::class, table: 'company_symbol')
-            ->withPivot(columns: ['contract_size', 'point_size'])
-            ->withTimestamps();
-    }
-
-    protected function getLabelAttribute(): string
+    public function label(): string
     {
         return $this->display_name ?: $this->name;
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Custom Functions
-    |--------------------------------------------------------------------------
-    */
     public function contractSizeFor(int $companyId): string|null
     {
         return $this->companies()->whereKey($companyId)->first()?->pivot?->contract_size;

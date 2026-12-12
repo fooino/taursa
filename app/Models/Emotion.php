@@ -4,25 +4,15 @@ namespace App\Models;
 
 use App\Models\Concerns\HasActivityLog;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 #[Guarded('id')]
 final class Emotion extends Model
 {
-    use HasActivityLog;
-
-    /*
-    |--------------------------------------------------------------------------
-    | Accessors, Mutators & Casts
-    |--------------------------------------------------------------------------
-    */
-    protected function casts(): array
-    {
-        return [
-            'is_active' => 'boolean',
-        ];
-    }
+    use HasActivityLog,
+        HasFactory;
 
     /*
     |--------------------------------------------------------------------------
@@ -39,9 +29,32 @@ final class Emotion extends Model
 
     /*
     |--------------------------------------------------------------------------
+    | Accessors, Mutators & Casts
+    |--------------------------------------------------------------------------
+    */
+    protected function casts(): array
+    {
+        return [
+            'is_active' => 'boolean',
+        ];
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Scopes
+    |--------------------------------------------------------------------------
+    */
+
+    /*
+    |--------------------------------------------------------------------------
     | Custom Functions
     |--------------------------------------------------------------------------
     */
+    public function label(): string
+    {
+        return $this->name;
+    }
+
     public function phase(): string|null
     {
         $pivot = $this->pivot;

@@ -34,70 +34,73 @@ function forexFactoryPayload(): array
     ];
 }
 
-it('the free forex factory driver keeps only high impact events and normalizes utc', function (): void {
-    config(['news.driver' => 'forexfactory']);
-    Http::fake([
-        'nfs.faireconomy.media/*' => Http::response(forexFactoryPayload()),
-    ]);
+describe('News providers', function (): void {
 
-    $events = app(ForexFactoryEconomicCalendarProvider::class)->fetch(
-        from: CarbonImmutable::now()->subDays(7),
-        to: CarbonImmutable::now()->addDays(7),
-    );
+    it('the free forex factory driver keeps only high impact events and normalizes utc', function (): void {
+        config(['news.driver' => 'forexfactory']);
+        Http::fake([
+            'nfs.faireconomy.media/*' => Http::response(forexFactoryPayload()),
+        ]);
 
-    expect($events)->toHaveCount(1)
-        ->and($events[0]->title)->toBe('US CPI')
-        ->and($events[0]->currency)->toBe('USD')
-        ->and($events[0]->scheduledAt->timezoneName)->toBe('UTC');
-});
+        $events = app(ForexFactoryEconomicCalendarProvider::class)->fetch(
+            from: CarbonImmutable::now()->subDays(7),
+            to: CarbonImmutable::now()->addDays(7),
+        );
 
-it('the sync action upserts high impact events idempotently', function (): void {
-    config(['news.driver' => 'forexfactory']);
-    Cache::flush();
-    Http::fake([
-        'nfs.faireconomy.media/*' => Http::response(forexFactoryPayload()),
-    ]);
+        expect($events)->toHaveCount(1)
+            ->and($events[0]->title)->toBe('US CPI')
+            ->and($events[0]->currency)->toBe('USD')
+            ->and($events[0]->scheduledAt->timezoneName)->toBe('UTC');
+    });
 
-    $sync = app(SyncEconomicEventsAction::class);
-    $count = $sync->execute(force: true);
+    it('the sync action upserts high impact events idempotently', function (): void {
+        config(['news.driver' => 'forexfactory']);
+        Cache::flush();
+        Http::fake([
+            'nfs.faireconomy.media/*' => Http::response(forexFactoryPayload()),
+        ]);
 
-    expect($count)->toBe(1)
-        ->and(EconomicEvent::query()->count())->toBe(1)
-        ->and($sync->lastSyncedAt())->not->toBeNull();
+        $sync = app(SyncEconomicEventsAction::class);
+        $count = $sync->execute(force: true);
 
-    $second = $sync->execute(force: true);
+        expect($count)->toBe(1)
+            ->and(EconomicEvent::query()->count())->toBe(1)
+            ->and($sync->lastSyncedAt())->not->toBeNull();
 
-    expect($second)->toBe(1)
-        ->and(EconomicEvent::query()->count())->toBe(1);
-});
+        $second = $sync->execute(force: true);
 
-it('the timeline page renders saved high impact events', function (): void {
-    $user = User::factory()->create();
-    $account = Account::factory()->create();
-    $symbol = Symbol::factory()->gold()->create();
+        expect($second)->toBe(1)
+            ->and(EconomicEvent::query()->count())->toBe(1);
+    });
 
-    Trade::factory()->closedWin()->create([
-        'account_id' => $account->id,
-        'symbol_id'  => $symbol->id,
-        'opened_at'  => '2026-12-07 08:00:00',
-        'closed_at'  => '2026-12-07 10:00:00',
-    ]);
+    it('the timeline page renders saved high impact events', function (): void {
+        $user = User::factory()->create();
+        $account = Account::factory()->create();
+        $symbol = Symbol::factory()->gold()->create();
 
-    EconomicEvent::query()->create([
-        'source'       => 'forexfactory',
-        'external_id'  => 'test-event',
-        'title'        => 'US Non-Farm Payrolls',
-        'currency'     => 'USD',
-        'impact'       => 'high',
-        'scheduled_at' => '2026-12-07 13:30:00',
-        'actual'       => '200K',
-        'forecast'     => '180K',
-    ]);
+        Trade::factory()->closedWin()->create([
+            'account_id' => $account->id,
+            'symbol_id'  => $symbol->id,
+            'opened_at'  => '2026-12-07 08:00:00',
+            'closed_at'  => '2026-12-07 10:00:00',
+        ]);
 
-    $this->actingAs($user)
-        ->get('/analytics/timeline')
-        ->assertOk()
-        ->assertSee('Market timeline')
-        ->assertSee('US Non-Farm Payrolls')
-        ->assertSee('XAUUSD');
+        EconomicEvent::query()->create([
+            'source'       => 'forexfactory',
+            'external_id'  => 'test-event',
+            'title'        => 'US Non-Farm Payrolls',
+            'currency'     => 'USD',
+            'impact'       => 'high',
+            'scheduled_at' => '2026-12-07 13:30:00',
+            'actual'       => '200K',
+            'forecast'     => '180K',
+        ]);
+
+        $this->actingAs($user)
+            ->get('/analytics/timeline')
+            ->assertOk()
+            ->assertSee('Market timeline')
+            ->assertSee('US Non-Farm Payrolls')
+            ->assertSee('XAUUSD');
+    });
 });

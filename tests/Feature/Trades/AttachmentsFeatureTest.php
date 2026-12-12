@@ -12,36 +12,39 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
-it('multiple screenshots can be attached to a trade and removed', function (): void {
-    Storage::fake('public');
+describe('Trade attachments', function (): void {
 
-    $trade = Trade::factory()->create([
-        'account_id' => Account::factory(),
-        'symbol_id'  => Symbol::factory()->gold(),
-    ]);
+    it('multiple screenshots can be attached to a trade and removed', function (): void {
+        Storage::fake('public');
 
-    $first = UploadedFile::fake()->image('chart-one.png', 1200, 800);
-    $second = UploadedFile::fake()->image('chart-two.png', 1200, 800);
+        $trade = Trade::factory()->create([
+            'account_id' => Account::factory(),
+            'symbol_id'  => Symbol::factory()->gold(),
+        ]);
 
-    Livewire::test(Attachments::class, ['trade' => $trade])
-        ->set('screenshots', [$first, $second])
-        ->call('add')
-        ->assertHasNoErrors();
+        $first = UploadedFile::fake()->image('chart-one.png', 1200, 800);
+        $second = UploadedFile::fake()->image('chart-two.png', 1200, 800);
 
-    expect(TradeAttachment::query()->count())->toBe(2)
-        ->and(Storage::disk('public')->allFiles('trades/' . $trade->id))->toHaveCount(2);
+        Livewire::test(Attachments::class, ['trade' => $trade])
+            ->set('screenshots', [$first, $second])
+            ->call('add')
+            ->assertHasNoErrors();
 
-    $attachment = TradeAttachment::query()->firstOrFail();
-    Storage::disk('public')->assertExists($attachment->path);
+        expect(TradeAttachment::query()->count())->toBe(2)
+            ->and(Storage::disk('public')->allFiles('trades/' . $trade->id))->toHaveCount(2);
 
-    $this->actingAs(User::factory()->create())
-        ->get($attachment->url())
-        ->assertOk();
+        $attachment = TradeAttachment::query()->firstOrFail();
+        Storage::disk('public')->assertExists($attachment->path);
 
-    Livewire::test(Attachments::class, ['trade' => $trade])
-        ->call('delete', $attachment->id)
-        ->assertHasNoErrors();
+        $this->actingAs(User::factory()->create())
+            ->get($attachment->url())
+            ->assertOk();
 
-    expect(TradeAttachment::query()->count())->toBe(1)
-        ->and(Storage::disk('public')->exists($attachment->path))->toBeFalse();
+        Livewire::test(Attachments::class, ['trade' => $trade])
+            ->call('delete', $attachment->id)
+            ->assertHasNoErrors();
+
+        expect(TradeAttachment::query()->count())->toBe(1)
+            ->and(Storage::disk('public')->exists($attachment->path))->toBeFalse();
+    });
 });

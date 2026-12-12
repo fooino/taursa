@@ -72,8 +72,20 @@ This is enforced in `phpunit.xml` via each suite's `suffix` attribute. Files tha
 
 Every test file must also declare the namespace matching its directory (`Tests\Feature\...`, `Tests\Unit\...`), and import globals explicitly (e.g. `Illuminate\Support\Facades\Schema`).
 
+## 8. Model conventions
+
+- Every model must use section comment blocks in the same style as `app/Models/Account.php`: `Relationships`, `Accessors, Mutators & Casts`, `Scopes`, `Custom Functions`. The blocks must exist even when the section has no methods.
+- Order relationships, casts, accessors, and scopes by the column order of the model's migration. For example, if `account_id` is the first column, the `account()` relationship comes first. Relationships driven by other tables' foreign keys follow the relative order of those migrations.
+- Every model must have a unit test at `tests/Unit/Models/<Model>UnitTest.php` (namespace `Tests\Unit\Models`) covering its factory, attributes/accessors, casts, relationships, and scopes. Use `RefreshDatabase` when the model touches the database.
+- Every model must implement `label(): string` returning the human-readable name for that record (`name`, `display_name`, `title`, or a composed description chosen by the model). Callers use `label()` instead of guessing columns with `?->`, `??`, or `match`.
+
+## 9. Test structure
+
+Every test file must wrap all of its `it()` tests in a single `describe()` block. The description must be short and match the file's focus (e.g. `describe('Company model', ...)`, `describe('Account CRUD', ...)`). Imports, `uses()`, and helper functions stay at the file's top level, outside the block.
+
 ## Workflow
 
 - Work step by step as instructed.
+- When a task says to apply a change to all models or files, apply it across the whole codebase in that step instead of one file at a time.
 - After each task, if a recurring pattern looks like it should be a project rule, propose it for this file instead of silently applying it.
 - Do not commit unless explicitly asked.

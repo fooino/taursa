@@ -56,7 +56,6 @@ final class Trade extends Model
     | Relationships
     |--------------------------------------------------------------------------
     */
-
     public function account(): BelongsTo
     {
         return $this->belongsTo(related: Account::class);
@@ -87,9 +86,24 @@ final class Trade extends Model
         return $this->hasMany(related: TradeAdjustment::class)->orderBy(column: (new TradeAdjustment)->qualifyColumn(column: 'occurred_at'));
     }
 
+    public function stopLossAdjustments(): HasMany
+    {
+        return $this->adjustments()->stopLoss();
+    }
+
+    public function takeProfitAdjustments(): HasMany
+    {
+        return $this->adjustments()->takeProfit();
+    }
+
     public function tags(): BelongsToMany
     {
         return $this->belongsToMany(related: Tag::class, table: 'trade_tag')->withTimestamps();
+    }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(related: TradeAttachment::class)->orderBy(column: (new TradeAttachment)->qualifyColumn(column: 'sort_order'))->orderBy(column: (new TradeAttachment)->qualifyColumn(column: 'id'));
     }
 
     public function emotions(): BelongsToMany
@@ -110,21 +124,6 @@ final class Trade extends Model
         return $this->emotions()->wherePivot(column: 'phase', value: 'after');
     }
 
-    public function attachments(): HasMany
-    {
-        return $this->hasMany(related: TradeAttachment::class)->orderBy(column: (new TradeAttachment)->qualifyColumn(column: 'sort_order'))->orderBy(column: (new TradeAttachment)->qualifyColumn(column: 'id'));
-    }
-
-    public function stopLossAdjustments(): HasMany
-    {
-        return $this->adjustments()->stopLoss();
-    }
-
-    public function takeProfitAdjustments(): HasMany
-    {
-        return $this->adjustments()->takeProfit();
-    }
-
     /*
     |--------------------------------------------------------------------------
     | Accessors, Mutators & Casts
@@ -136,10 +135,8 @@ final class Trade extends Model
             'direction'           => Direction::class,
             'order_type'          => OrderType::class,
             'status'              => TradeStatus::class,
-            'source'              => TradeSource::class,
             'opened_at'           => 'datetime',
             'closed_at'           => 'datetime',
-            'became_risk_free_at' => 'datetime',
             'entry_price'         => 'decimal:10',
             'initial_stop_loss'   => 'decimal:10',
             'initial_take_profit' => 'decimal:10',
@@ -161,14 +158,41 @@ final class Trade extends Model
             'exited_lots'         => 'decimal:10',
             'mae_price'           => 'decimal:10',
             'mfe_price'           => 'decimal:10',
+            'became_risk_free_at' => 'datetime',
+            'source'              => TradeSource::class,
         ];
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Prettified Values
-    |--------------------------------------------------------------------------
-    */
+    protected function openedAtLocal(): Attribute
+    {
+        return Attribute::get(fn(): string|null => $this->toLocalTime(value: $this->opened_at));
+    }
+
+    protected function openedAtTz(): Attribute
+    {
+        return Attribute::get(fn(): string|null => $this->toCalendarLocal(value: $this->opened_at));
+    }
+
+    protected function openedAtIso(): Attribute
+    {
+        return Attribute::get(fn(): string|null => $this->toUtcIso(value: $this->opened_at));
+    }
+
+    protected function closedAtLocal(): Attribute
+    {
+        return Attribute::get(fn(): string|null => $this->toLocalTime(value: $this->closed_at));
+    }
+
+    protected function closedAtTz(): Attribute
+    {
+        return Attribute::get(fn(): string|null => $this->toCalendarLocal(value: $this->closed_at));
+    }
+
+    protected function closedAtIso(): Attribute
+    {
+        return Attribute::get(fn(): string|null => $this->toUtcIso(value: $this->closed_at));
+    }
+
     protected function getEntryPricePrettifiedAttribute(): string
     {
         return numberFormat(number: $this->entry_price);
@@ -214,6 +238,16 @@ final class Trade extends Model
         return $this->balance_at_entry === null ? null : numberFormat(number: $this->balance_at_entry);
     }
 
+    protected function getGrossPnlPrettifiedAttribute(): string|null
+    {
+        return $this->gross_pnl === null ? null : numberFormat(number: $this->gross_pnl);
+    }
+
+    protected function getNetPnlPrettifiedAttribute(): string|null
+    {
+        return $this->net_pnl === null ? null : numberFormat(number: $this->net_pnl);
+    }
+
     protected function getPnlPercentPrettifiedAttribute(): string
     {
         return $this->pnl_percent === null ? '—' : numberFormat(number: $this->pnl_percent) . '%';
@@ -237,16 +271,6 @@ final class Trade extends Model
     protected function getSwapPrettifiedAttribute(): string
     {
         return numberFormat(number: $this->swap);
-    }
-
-    protected function getGrossPnlPrettifiedAttribute(): string|null
-    {
-        return $this->gross_pnl === null ? null : numberFormat(number: $this->gross_pnl);
-    }
-
-    protected function getNetPnlPrettifiedAttribute(): string|null
-    {
-        return $this->net_pnl === null ? null : numberFormat(number: $this->net_pnl);
     }
 
     protected function getRMultiplePrettifiedAttribute(): string|null
@@ -274,6 +298,11 @@ final class Trade extends Model
         return $this->mfe_price === null ? null : numberFormat(number: $this->mfe_price);
     }
 
+    protected function becameRiskFreeAtLocal(): Attribute
+    {
+        return Attribute::get(fn(): string|null => $this->toLocalTime(value: $this->became_risk_free_at));
+    }
+
     /*
     |--------------------------------------------------------------------------
     | Scopes
@@ -296,14 +325,6 @@ final class Trade extends Model
     }
 
     #[Scope]
-    public function withStatus(Builder $query, TradeStatus|string|null $status = null): void
-    {
-        if ($status !== null) {
-            $query->where(column: $query->qualifyColumn(column: 'status'), value: $status instanceof TradeStatus ? $status->value : $status);
-        }
-    }
-
-    #[Scope]
     public function withDirection(Builder $query, Direction|string|null $direction = null): void
     {
         if ($direction !== null) {
@@ -317,6 +338,26 @@ final class Trade extends Model
         if ($orderType !== null) {
             $query->where(column: $query->qualifyColumn(column: 'order_type'), value: $orderType instanceof OrderType ? $orderType->value : $orderType);
         }
+    }
+
+    #[Scope]
+    public function withStatus(Builder $query, TradeStatus|string|null $status = null): void
+    {
+        if ($status !== null) {
+            $query->where(column: $query->qualifyColumn(column: 'status'), value: $status instanceof TradeStatus ? $status->value : $status);
+        }
+    }
+
+    #[Scope]
+    public function open(Builder $query): void
+    {
+        $query->where(column: $this->qualifyColumn(column: 'status'), value: TradeStatus::Open->value);
+    }
+
+    #[Scope]
+    public function closed(Builder $query): void
+    {
+        $query->where(column: $this->qualifyColumn(column: 'status'), value: TradeStatus::Closed->value);
     }
 
     #[Scope]
@@ -342,40 +383,9 @@ final class Trade extends Model
     }
 
     #[Scope]
-    public function search(Builder $query, string $search): void
-    {
-        $search = trim($search);
-
-        if ($search === '') {
-            return;
-        }
-
-        $query->where(function (Builder $query) use ($search): void {
-            $query->where(column: $query->qualifyColumn(column: 'notes'), operator: 'like', value: '%' . $search . '%')
-                ->orWhereHas(relation: 'symbol', callback: fn(Builder $symbolQuery) => $symbolQuery->where(column: $symbolQuery->qualifyColumn(column: 'name'), operator: 'like', value: '%' . $search . '%'))
-                ->orWhereHas(relation: 'account', callback: fn(Builder $accountQuery) => $accountQuery
-                    ->where(column: $accountQuery->qualifyColumn(column: 'name'), operator: 'like', value: '%' . $search . '%')
-                    ->orWhere(column: $accountQuery->qualifyColumn(column: 'client_id'), operator: 'like', value: '%' . $search . '%'))
-                ->orWhereHas(relation: 'tags', callback: fn(Builder $tagQuery) => $tagQuery->where(column: $tagQuery->qualifyColumn(column: 'name'), operator: 'like', value: '%' . $search . '%'));
-        });
-    }
-
-    #[Scope]
     public function orderedByOpened(Builder $query): void
     {
         $query->orderByDesc(column: $query->qualifyColumn(column: 'opened_at'))->orderByDesc(column: $query->qualifyColumn(column: 'id'));
-    }
-
-    #[Scope]
-    public function open(Builder $query): void
-    {
-        $query->where(column: $this->qualifyColumn(column: 'status'), value: TradeStatus::Open->value);
-    }
-
-    #[Scope]
-    public function closed(Builder $query): void
-    {
-        $query->where(column: $this->qualifyColumn(column: 'status'), value: TradeStatus::Closed->value);
     }
 
     #[Scope]
@@ -396,6 +406,25 @@ final class Trade extends Model
         if ($to !== null) {
             $query->where(column: $query->qualifyColumn(column: 'closed_at'), operator: '<', value: $to);
         }
+    }
+
+    #[Scope]
+    public function search(Builder $query, string $search): void
+    {
+        $search = trim($search);
+
+        if ($search === '') {
+            return;
+        }
+
+        $query->where(function (Builder $query) use ($search): void {
+            $query->where(column: $query->qualifyColumn(column: 'notes'), operator: 'like', value: '%' . $search . '%')
+                ->orWhereHas(relation: 'symbol', callback: fn(Builder $symbolQuery) => $symbolQuery->where(column: $symbolQuery->qualifyColumn(column: 'name'), operator: 'like', value: '%' . $search . '%'))
+                ->orWhereHas(relation: 'account', callback: fn(Builder $accountQuery) => $accountQuery
+                    ->where(column: $accountQuery->qualifyColumn(column: 'name'), operator: 'like', value: '%' . $search . '%')
+                    ->orWhere(column: $accountQuery->qualifyColumn(column: 'client_id'), operator: 'like', value: '%' . $search . '%'))
+                ->orWhereHas(relation: 'tags', callback: fn(Builder $tagQuery) => $tagQuery->where(column: $tagQuery->qualifyColumn(column: 'name'), operator: 'like', value: '%' . $search . '%'));
+        });
     }
 
     #[Scope]
@@ -441,38 +470,8 @@ final class Trade extends Model
         });
     }
 
-    protected function openedAtLocal(): Attribute
+    public function label(): string
     {
-        return Attribute::get(fn(): string|null => $this->toLocalTime(value: $this->opened_at));
-    }
-
-    protected function openedAtTz(): Attribute
-    {
-        return Attribute::get(fn(): string|null => $this->toCalendarLocal(value: $this->opened_at));
-    }
-
-    protected function closedAtLocal(): Attribute
-    {
-        return Attribute::get(fn(): string|null => $this->toLocalTime(value: $this->closed_at));
-    }
-
-    protected function closedAtTz(): Attribute
-    {
-        return Attribute::get(fn(): string|null => $this->toCalendarLocal(value: $this->closed_at));
-    }
-
-    protected function becameRiskFreeAtLocal(): Attribute
-    {
-        return Attribute::get(fn(): string|null => $this->toLocalTime(value: $this->became_risk_free_at));
-    }
-
-    protected function openedAtIso(): Attribute
-    {
-        return Attribute::get(fn(): string|null => $this->toUtcIso(value: $this->opened_at));
-    }
-
-    protected function closedAtIso(): Attribute
-    {
-        return Attribute::get(fn(): string|null => $this->toUtcIso(value: $this->closed_at));
+        return sprintf('%s · %s', $this->symbol?->name ?? ('#' . $this->id), $this->direction->label());
     }
 }

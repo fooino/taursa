@@ -5,17 +5,48 @@ namespace App\Models;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Support\Str;
 use Spatie\Activitylog\Models\Activity as SpatieActivity;
 use Throwable;
 
 final class ActivityLog extends SpatieActivity
 {
+    use HasFactory;
+
     /*
     |--------------------------------------------------------------------------
-    | Accessors
+    | Relationships
     |--------------------------------------------------------------------------
     */
+
+    /*
+    |--------------------------------------------------------------------------
+    | Accessors, Mutators & Casts
+    |--------------------------------------------------------------------------
+    */
+    public function getSubjectTypeLabelAttribute(): string
+    {
+        return $this->subject_type === null
+            ? 'Record'
+            : Str::headline(class_basename($this->subject_type));
+    }
+
+    public function getSubjectLabelAttribute(): string|null
+    {
+        $subject = $this->subject;
+
+        return $subject?->name
+            ?? $subject?->display_name
+            ?? ($this->subject_id !== null ? '#' . $this->subject_id : null);
+    }
+
+    public function getSubjectTitleAttribute(): string
+    {
+        return $this->subject_type_label
+            . ($this->subject_label !== null ? ' · ' . $this->subject_label : '');
+    }
+
     public function getEventLabelAttribute(): string
     {
         return Str::headline($this->event ?? 'updated');
@@ -40,28 +71,6 @@ final class ActivityLog extends SpatieActivity
             'restored' => 'rotate-ccw',
             default    => 'pencil',
         };
-    }
-
-    public function getSubjectTypeLabelAttribute(): string
-    {
-        return $this->subject_type === null
-            ? 'Record'
-            : Str::headline(class_basename($this->subject_type));
-    }
-
-    public function getSubjectLabelAttribute(): string|null
-    {
-        $subject = $this->subject;
-
-        return $subject?->name
-            ?? $subject?->display_name
-            ?? ($this->subject_id !== null ? '#' . $this->subject_id : null);
-    }
-
-    public function getSubjectTitleAttribute(): string
-    {
-        return $this->subject_type_label
-            . ($this->subject_label !== null ? ' · ' . $this->subject_label : '');
     }
 
     public function getCauserLabelAttribute(): string
@@ -126,18 +135,18 @@ final class ActivityLog extends SpatieActivity
     |--------------------------------------------------------------------------
     */
     #[Scope]
-    public function forEvent(Builder $query, string|null $event): void
-    {
-        if ($event !== null && $event !== '') {
-            $query->where(column: $query->qualifyColumn('event'), value: $event);
-        }
-    }
-
-    #[Scope]
     public function forSubjectType(Builder $query, string|null $subjectType): void
     {
         if ($subjectType !== null && $subjectType !== '') {
             $query->where(column: $query->qualifyColumn('subject_type'), value: $subjectType);
+        }
+    }
+
+    #[Scope]
+    public function forEvent(Builder $query, string|null $event): void
+    {
+        if ($event !== null && $event !== '') {
+            $query->where(column: $query->qualifyColumn('event'), value: $event);
         }
     }
 
@@ -171,6 +180,16 @@ final class ActivityLog extends SpatieActivity
         } catch (Throwable) {
             //
         }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Custom Functions
+    |--------------------------------------------------------------------------
+    */
+    public function label(): string
+    {
+        return $this->subject_title;
     }
 
     private function formatValue(mixed $value): string

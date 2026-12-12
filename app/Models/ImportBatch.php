@@ -6,6 +6,7 @@ use App\Models\Concerns\HasActivityLog;
 use App\Enums\ImportStatus;
 use App\Enums\TradeSource;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,7 +14,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Guarded('id')]
 final class ImportBatch extends Model
 {
-    use HasActivityLog;
+    use HasActivityLog,
+        HasFactory;
 
     /*
     |--------------------------------------------------------------------------
@@ -47,5 +49,21 @@ final class ImportBatch extends Model
     public function trades(): HasMany
     {
         return $this->hasMany(related: Trade::class);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Scopes
+    |--------------------------------------------------------------------------
+    */
+
+    /*
+    |--------------------------------------------------------------------------
+    | Custom Functions
+    |--------------------------------------------------------------------------
+    */
+    public function label(): string
+    {
+        return $this->original_filename;
     }
 }

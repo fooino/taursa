@@ -5,62 +5,65 @@ namespace Tests\Feature\Auth;
 use App\Models\User;
 use Database\Seeders\UserSeeder;
 
-it('the login screen can be rendered without registration links', function (): void {
-    $this->get('/login')
-        ->assertOk()
-        ->assertSee('Welcome back.')
-        ->assertDontSee('Sign up')
-        ->assertDontSee('Forgot your password');
-});
+describe('Authentication', function (): void {
 
-it('the seeded user can sign in', function (): void {
-    $this->seed(UserSeeder::class);
+    it('the login screen can be rendered without registration links', function (): void {
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('Welcome back.')
+            ->assertDontSee('Sign up')
+            ->assertDontSee('Forgot your password');
+    });
 
-    $this->post('/login', [
-        'email'    => 'sajadsholidev@gmail.com',
-        'password' => 'Sajad!123',
-    ])->assertRedirect('/dashboard');
+    it('the seeded user can sign in', function (): void {
+        $this->seed(UserSeeder::class);
 
-    $this->assertAuthenticated();
-});
+        $this->post('/login', [
+            'email'    => 'sajadsholidev@gmail.com',
+            'password' => 'Sajad!123',
+        ])->assertRedirect('/dashboard');
 
-it('a user can authenticate with a known password', function (): void {
-    $user = User::factory()->create([
-        'email'    => 'trader@example.com',
-        'password' => 'secret-password',
-    ]);
+        $this->assertAuthenticated();
+    });
 
-    $this->post('/login', [
-        'email'    => $user->email,
-        'password' => 'secret-password',
-    ])->assertRedirect('/dashboard');
+    it('a user can authenticate with a known password', function (): void {
+        $user = User::factory()->create([
+            'email'    => 'trader@example.com',
+            'password' => 'secret-password',
+        ]);
 
-    $this->assertAuthenticatedAs($user);
-});
+        $this->post('/login', [
+            'email'    => $user->email,
+            'password' => 'secret-password',
+        ])->assertRedirect('/dashboard');
 
-it('invalid credentials do not authenticate', function (): void {
-    $user = User::factory()->create();
+        $this->assertAuthenticatedAs($user);
+    });
 
-    $this->post('/login', [
-        'email'    => $user->email,
-        'password' => 'wrong-password',
-    ])->assertSessionHasErrors('email');
+    it('invalid credentials do not authenticate', function (): void {
+        $user = User::factory()->create();
 
-    $this->assertGuest();
-});
+        $this->post('/login', [
+            'email'    => $user->email,
+            'password' => 'wrong-password',
+        ])->assertSessionHasErrors('email');
 
-it('authenticated users can log out', function (): void {
-    $user = User::factory()->create();
+        $this->assertGuest();
+    });
 
-    $this->actingAs($user)
-        ->post('/logout')
-        ->assertRedirect('/');
+    it('authenticated users can log out', function (): void {
+        $user = User::factory()->create();
 
-    $this->assertGuest();
-});
+        $this->actingAs($user)
+            ->post('/logout')
+            ->assertRedirect('/');
 
-it('registration and password reset routes are disabled', function (): void {
-    foreach (['/register', '/forgot-password', '/reset-password/example-token'] as $uri) {
-        $this->get($uri)->assertNotFound();
-    }
+        $this->assertGuest();
+    });
+
+    it('registration and password reset routes are disabled', function (): void {
+        foreach (['/register', '/forgot-password', '/reset-password/example-token'] as $uri) {
+            $this->get($uri)->assertNotFound();
+        }
+    });
 });

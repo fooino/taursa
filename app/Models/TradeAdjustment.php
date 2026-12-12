@@ -22,6 +22,16 @@ final class TradeAdjustment extends Model
 
     /*
     |--------------------------------------------------------------------------
+    | Relationships
+    |--------------------------------------------------------------------------
+    */
+    public function trade(): BelongsTo
+    {
+        return $this->belongsTo(related: Trade::class);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
     | Accessors, Mutators & Casts
     |--------------------------------------------------------------------------
     */
@@ -31,33 +41,6 @@ final class TradeAdjustment extends Model
             'type'        => AdjustmentType::class,
             'occurred_at' => 'datetime',
         ];
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Scopes
-    |--------------------------------------------------------------------------
-    */
-    #[Scope]
-    public function stopLoss(Builder $query): void
-    {
-        $query->where(column: $query->qualifyColumn(column: 'type'), value: AdjustmentType::StopLossMoved->value);
-    }
-
-    #[Scope]
-    public function takeProfit(Builder $query): void
-    {
-        $query->where(column: $query->qualifyColumn(column: 'type'), value: AdjustmentType::TakeProfitMoved->value);
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Relationships
-    |--------------------------------------------------------------------------
-    */
-    public function trade(): BelongsTo
-    {
-        return $this->belongsTo(related: Trade::class);
     }
 
     protected function occurredAtLocal(): Attribute
@@ -83,5 +66,32 @@ final class TradeAdjustment extends Model
     protected function getToPricePrettifiedAttribute(): string
     {
         return numberFormat(number: $this->to_price);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Scopes
+    |--------------------------------------------------------------------------
+    */
+    #[Scope]
+    public function stopLoss(Builder $query): void
+    {
+        $query->where(column: $query->qualifyColumn(column: 'type'), value: AdjustmentType::StopLossMoved->value);
+    }
+
+    #[Scope]
+    public function takeProfit(Builder $query): void
+    {
+        $query->where(column: $query->qualifyColumn(column: 'type'), value: AdjustmentType::TakeProfitMoved->value);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Custom Functions
+    |--------------------------------------------------------------------------
+    */
+    public function label(): string
+    {
+        return $this->type->label();
     }
 }

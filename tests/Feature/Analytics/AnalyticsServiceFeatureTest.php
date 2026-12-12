@@ -88,171 +88,174 @@ function analyticsFixture(): array
     return ['account' => $account, 'symbol' => $symbol, 'tag' => $tag, 'win' => $win, 'loss' => $loss];
 }
 
-it('it aggregates the performance summary from closed trades', function (): void {
-    ['account' => $account, 'tag' => $tag] = analyticsFixture();
+describe('Analytics service', function (): void {
 
-    $report = app(AnalyticsService::class)->build(filter: new ReportFilter(timezone: 'UTC'));
-    $summary = $report->summary;
+    it('it aggregates the performance summary from closed trades', function (): void {
+        ['account' => $account, 'tag' => $tag] = analyticsFixture();
 
-    expect($summary->totalTrades)->toBe(3)
-        ->and($summary->wins)->toBe(1)
-        ->and($summary->losses)->toBe(1)
-        ->and($summary->breakevens)->toBe(1)
-        ->and($summary->netPnl)->toBe('50')
-        ->and($summary->grossProfit)->toBe('100')
-        ->and($summary->grossLoss)->toBe('50')
-        ->and($summary->profitFactor)->toBe('2')
-        ->and(numberFormat(roundClose($summary->winRate, 2)))->toBe('33.33')
-        ->and(number(roundClose((string) $summary->avgR, 4)))->toBe('0.3333')
-        ->and($summary->startingBalance)->toBe('10000')
-        ->and($summary->endingBalance)->toBe('10050')
-        ->and($summary->maxDrawdown)->toBe('50')
-        ->and($summary->movedStopCount)->toBe(1)
-        ->and($summary->partialExitCount)->toBe(1)
-        ->and($summary->maxWinStreak)->toBe(1)
-        ->and($summary->maxLossStreak)->toBe(1);
+        $report = app(AnalyticsService::class)->build(filter: new ReportFilter(timezone: 'UTC'));
+        $summary = $report->summary;
 
-    expect($report->equityCurve)->toHaveCount(4)
-        ->and($report->equityCurve[0]->label)->toBe('Start')
-        ->and($report->equityCurve[3]->equity)->toBe('10050');
+        expect($summary->totalTrades)->toBe(3)
+            ->and($summary->wins)->toBe(1)
+            ->and($summary->losses)->toBe(1)
+            ->and($summary->breakevens)->toBe(1)
+            ->and($summary->netPnl)->toBe('50')
+            ->and($summary->grossProfit)->toBe('100')
+            ->and($summary->grossLoss)->toBe('50')
+            ->and($summary->profitFactor)->toBe('2')
+            ->and(numberFormat(roundClose($summary->winRate, 2)))->toBe('33.33')
+            ->and(number(roundClose((string) $summary->avgR, 4)))->toBe('0.3333')
+            ->and($summary->startingBalance)->toBe('10000')
+            ->and($summary->endingBalance)->toBe('10050')
+            ->and($summary->maxDrawdown)->toBe('50')
+            ->and($summary->movedStopCount)->toBe(1)
+            ->and($summary->partialExitCount)->toBe(1)
+            ->and($summary->maxWinStreak)->toBe(1)
+            ->and($summary->maxLossStreak)->toBe(1);
 
-    $tagBreakdown = collect($report->breakdowns['tag'])->firstWhere('key', 'A+ setup');
-    expect($tagBreakdown?->count)->toBe(1)
-        ->and($tagBreakdown?->netPnl)->toBe('100');
+        expect($report->equityCurve)->toHaveCount(4)
+            ->and($report->equityCurve[0]->label)->toBe('Start')
+            ->and($report->equityCurve[3]->equity)->toBe('10050');
 
-    $symbolBreakdown = collect($report->breakdowns['symbol'])->firstWhere('key', 'XAUUSD');
-    expect($symbolBreakdown)->not->toBeNull();
+        $tagBreakdown = collect($report->breakdowns['tag'])->firstWhere('key', 'A+ setup');
+        expect($tagBreakdown?->count)->toBe(1)
+            ->and($tagBreakdown?->netPnl)->toBe('100');
 
-    expect($report->management->stopMoved->count)->toBe(1)
-        ->and($report->management->stopNotMoved->count)->toBe(2)
-        ->and($report->management->partialExits->count)->toBe(1);
+        $symbolBreakdown = collect($report->breakdowns['symbol'])->firstWhere('key', 'XAUUSD');
+        expect($symbolBreakdown)->not->toBeNull();
 
-    expect(collect($report->rDistribution)->firstWhere('label', '2 to 3R')?->count)->toBe(1);
-});
+        expect($report->management->stopMoved->count)->toBe(1)
+            ->and($report->management->stopNotMoved->count)->toBe(2)
+            ->and($report->management->partialExits->count)->toBe(1);
 
-it('it filters reports by account, tag and closed date', function (): void {
-    ['tag' => $tag] = analyticsFixture();
-    $otherAccount = Account::factory()->create(['balance' => '5000']);
+        expect(collect($report->rDistribution)->firstWhere('label', '2 to 3R')?->count)->toBe(1);
+    });
 
-    $tagReport = app(AnalyticsService::class)->build(filter: new ReportFilter(tagId: $tag->id, timezone: 'UTC'));
-    expect($tagReport->summary->totalTrades)->toBe(1);
+    it('it filters reports by account, tag and closed date', function (): void {
+        ['tag' => $tag] = analyticsFixture();
+        $otherAccount = Account::factory()->create(['balance' => '5000']);
 
-    $emptyReport = app(AnalyticsService::class)->build(filter: new ReportFilter(accountId: $otherAccount->id, timezone: 'UTC'));
-    expect($emptyReport->summary->totalTrades)->toBe(0)
-        ->and($emptyReport->summary->startingBalance)->toBe('5000');
+        $tagReport = app(AnalyticsService::class)->build(filter: new ReportFilter(tagId: $tag->id, timezone: 'UTC'));
+        expect($tagReport->summary->totalTrades)->toBe(1);
 
-    $dateReport = app(AnalyticsService::class)->build(filter: new ReportFilter(
-        fromUtc: CarbonImmutable::parse('2026-12-02 00:00:00', 'UTC'),
-        toUtc: CarbonImmutable::parse('2026-12-03 00:00:00', 'UTC'),
-        timezone: 'UTC',
-    ));
-    expect($dateReport->summary->totalTrades)->toBe(1)
-        ->and($dateReport->summary->netPnl)->toBe('-50');
-});
+        $emptyReport = app(AnalyticsService::class)->build(filter: new ReportFilter(accountId: $otherAccount->id, timezone: 'UTC'));
+        expect($emptyReport->summary->totalTrades)->toBe(0)
+            ->and($emptyReport->summary->startingBalance)->toBe('5000');
 
-it('the analytics page renders a filtered report', function (): void {
-    $user = User::factory()->create();
-    analyticsFixture();
+        $dateReport = app(AnalyticsService::class)->build(filter: new ReportFilter(
+            fromUtc: CarbonImmutable::parse('2026-12-02 00:00:00', 'UTC'),
+            toUtc: CarbonImmutable::parse('2026-12-03 00:00:00', 'UTC'),
+            timezone: 'UTC',
+        ));
+        expect($dateReport->summary->totalTrades)->toBe(1)
+            ->and($dateReport->summary->netPnl)->toBe('-50');
+    });
 
-    $this->actingAs($user)
-        ->get('/analytics')
-        ->assertOk()
-        ->assertSee('Analytics')
-        ->assertSee('The result curve')
-        ->assertSee('Against baseline')
-        ->assertSee('XAUUSD');
-});
+    it('the analytics page renders a filtered report', function (): void {
+        $user = User::factory()->create();
+        analyticsFixture();
 
-it('it exposes risk bands, emotions, exit efficiency, concentration and advanced metrics', function (): void {
-    $account = Account::factory()->create(['balance' => '10000']);
-    $symbol = Symbol::factory()->gold()->create();
-    $fomo = Emotion::query()->create(['name' => 'fomo']);
-    $relieved = Emotion::query()->create(['name' => 'relieved']);
+        $this->actingAs($user)
+            ->get('/analytics')
+            ->assertOk()
+            ->assertSee('Analytics')
+            ->assertSee('The result curve')
+            ->assertSee('Against baseline')
+            ->assertSee('XAUUSD');
+    });
 
-    foreach (range(1, 6) as $index) {
-        $trade = Trade::factory()->create([
-            'account_id'          => $account->id,
-            'symbol_id'           => $symbol->id,
-            'status'              => TradeStatus::Closed,
-            'opened_at'           => '2026-12-0' . $index . ' 09:00:00',
-            'closed_at'           => '2026-12-0' . $index . ' 10:00:00',
-            'entry_price'         => '4020',
-            'initial_stop_loss'   => '4010',
-            'initial_take_profit' => '4040',
-            'lot_size'            => '0.05',
-            'risk_percent'        => $index <= 3 ? '0.50000' : '0.25000',
-            'planned_rr'          => $index <= 3 ? '2' : '1',
-            'gross_pnl'           => $index <= 3 ? '100' : '-50',
-            'net_pnl'             => $index <= 3 ? '100' : '-50',
-            'r_multiple'          => $index <= 3 ? '2' : '-1',
-            'mae_price'           => $index <= 3 ? '4012' : '4010',
-            'mfe_price'           => $index <= 3 ? '4060' : '4030',
-            'exited_lots'         => '0.05',
+    it('it exposes risk bands, emotions, exit efficiency, concentration and advanced metrics', function (): void {
+        $account = Account::factory()->create(['balance' => '10000']);
+        $symbol = Symbol::factory()->gold()->create();
+        $fomo = Emotion::query()->create(['name' => 'fomo']);
+        $relieved = Emotion::query()->create(['name' => 'relieved']);
+
+        foreach (range(1, 6) as $index) {
+            $trade = Trade::factory()->create([
+                'account_id'          => $account->id,
+                'symbol_id'           => $symbol->id,
+                'status'              => TradeStatus::Closed,
+                'opened_at'           => '2026-12-0' . $index . ' 09:00:00',
+                'closed_at'           => '2026-12-0' . $index . ' 10:00:00',
+                'entry_price'         => '4020',
+                'initial_stop_loss'   => '4010',
+                'initial_take_profit' => '4040',
+                'lot_size'            => '0.05',
+                'risk_percent'        => $index <= 3 ? '0.50000' : '0.25000',
+                'planned_rr'          => $index <= 3 ? '2' : '1',
+                'gross_pnl'           => $index <= 3 ? '100' : '-50',
+                'net_pnl'             => $index <= 3 ? '100' : '-50',
+                'r_multiple'          => $index <= 3 ? '2' : '-1',
+                'mae_price'           => $index <= 3 ? '4012' : '4010',
+                'mfe_price'           => $index <= 3 ? '4060' : '4030',
+                'exited_lots'         => '0.05',
+            ]);
+
+            $trade->emotions()->attach($fomo->id, ['phase' => 'before']);
+            $trade->emotions()->attach($relieved->id, ['phase' => 'after']);
+        }
+
+        $report = app(AnalyticsService::class)->build(
+            filter: new ReportFilter(timezone: 'UTC'),
+        );
+
+        expect($report->exitEfficiency->total)->toBe(6)
+            ->and($report->exitEfficiency->points)->toHaveCount(6)
+            ->and($report->concentration->netWithoutTop1)->toBe('50')
+            ->and($report->advanced->standardDeviationR)->not->toBeNull()
+            ->and($report->advanced->rrrBuckets)->not->toBeEmpty()
+            ->and($report->monteCarlo->hasData())->toBeTrue()
+            ->and($report->monteCarlo->bands)->not->toBeEmpty()
+            ->and(collect($report->breakdowns['risk'])->firstWhere('key', '0.50'))->not->toBeNull()
+            ->and(collect($report->breakdowns['emotion_before'])->firstWhere('key', 'fomo'))->not->toBeNull()
+            ->and(collect($report->breakdowns['emotion_after'])->firstWhere('key', 'relieved'))->not->toBeNull();
+    });
+
+    it('it compares the selected period with the preceding baseline period', function (): void {
+        $account = Account::factory()->create(['balance' => '10000']);
+        $symbol = Symbol::factory()->gold()->create();
+
+        Trade::factory()->closedWin()->create([
+            'account_id' => $account->id,
+            'symbol_id'  => $symbol->id,
+            'closed_at'  => '2026-12-09 10:00:00',
+        ]);
+        Trade::factory()->closedLoss()->create([
+            'account_id' => $account->id,
+            'symbol_id'  => $symbol->id,
+            'closed_at'  => '2026-12-02 10:00:00',
         ]);
 
-        $trade->emotions()->attach($fomo->id, ['phase' => 'before']);
-        $trade->emotions()->attach($relieved->id, ['phase' => 'after']);
-    }
+        $comparison = app(AnalyticsService::class)->compare(
+            filter: new ReportFilter(
+                fromUtc: CarbonImmutable::parse('2026-12-05 00:00:00', 'UTC'),
+                toUtc: CarbonImmutable::parse('2026-12-10 00:00:00', 'UTC'),
+                timezone: 'UTC',
+            ),
+            baselineDays: 30,
+        );
 
-    $report = app(AnalyticsService::class)->build(
-        filter: new ReportFilter(timezone: 'UTC'),
-    );
+        expect($comparison->current->totalTrades)->toBe(1)
+            ->and($comparison->baseline->totalTrades)->toBe(1)
+            ->and($comparison->metrics)->not->toBeEmpty()
+            ->and($comparison->lowSample)->toBeTrue();
+    });
 
-    expect($report->exitEfficiency->total)->toBe(6)
-        ->and($report->exitEfficiency->points)->toHaveCount(6)
-        ->and($report->concentration->netWithoutTop1)->toBe('50')
-        ->and($report->advanced->standardDeviationR)->not->toBeNull()
-        ->and($report->advanced->rrrBuckets)->not->toBeEmpty()
-        ->and($report->monteCarlo->hasData())->toBeTrue()
-        ->and($report->monteCarlo->bands)->not->toBeEmpty()
-        ->and(collect($report->breakdowns['risk'])->firstWhere('key', '0.50'))->not->toBeNull()
-        ->and(collect($report->breakdowns['emotion_before'])->firstWhere('key', 'fomo'))->not->toBeNull()
-        ->and(collect($report->breakdowns['emotion_after'])->firstWhere('key', 'relieved'))->not->toBeNull();
-});
+    it('every analytics tab renders without errors', function (): void {
+        analyticsFixture();
+        $this->actingAs(User::factory()->create());
 
-it('it compares the selected period with the preceding baseline period', function (): void {
-    $account = Account::factory()->create(['balance' => '10000']);
-    $symbol = Symbol::factory()->gold()->create();
-
-    Trade::factory()->closedWin()->create([
-        'account_id' => $account->id,
-        'symbol_id'  => $symbol->id,
-        'closed_at'  => '2026-12-09 10:00:00',
-    ]);
-    Trade::factory()->closedLoss()->create([
-        'account_id' => $account->id,
-        'symbol_id'  => $symbol->id,
-        'closed_at'  => '2026-12-02 10:00:00',
-    ]);
-
-    $comparison = app(AnalyticsService::class)->compare(
-        filter: new ReportFilter(
-            fromUtc: CarbonImmutable::parse('2026-12-05 00:00:00', 'UTC'),
-            toUtc: CarbonImmutable::parse('2026-12-10 00:00:00', 'UTC'),
-            timezone: 'UTC',
-        ),
-        baselineDays: 30,
-    );
-
-    expect($comparison->current->totalTrades)->toBe(1)
-        ->and($comparison->baseline->totalTrades)->toBe(1)
-        ->and($comparison->metrics)->not->toBeEmpty()
-        ->and($comparison->lowSample)->toBeTrue();
-});
-
-it('every analytics tab renders without errors', function (): void {
-    analyticsFixture();
-    $this->actingAs(User::factory()->create());
-
-    Livewire::test(AnalyticsIndex::class)
-        ->assertOk()
-        ->assertSee('Against baseline')
-        ->set('tab', 'performance')
-        ->assertSee('By risk band')
-        ->set('tab', 'behavior')
-        ->assertSee('Management analysis')
-        ->set('tab', 'timing')
-        ->assertSee('By weekday')
-        ->set('tab', 'advanced')
-        ->assertSee('Monte Carlo');
+        Livewire::test(AnalyticsIndex::class)
+            ->assertOk()
+            ->assertSee('Against baseline')
+            ->set('tab', 'performance')
+            ->assertSee('By risk band')
+            ->set('tab', 'behavior')
+            ->assertSee('Management analysis')
+            ->set('tab', 'timing')
+            ->assertSee('By weekday')
+            ->set('tab', 'advanced')
+            ->assertSee('Monte Carlo');
+    });
 });

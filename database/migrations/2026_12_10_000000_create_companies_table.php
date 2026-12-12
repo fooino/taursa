@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create(table: 'companies', callback: function (Blueprint $table): void {
             $table->id();
 
-            $table->string(column: 'name', length: 100);
+            $table->string(column: 'name');
             $table->string(column: 'unique_name')->unique();
 
             $table->timestamps();

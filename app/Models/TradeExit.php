@@ -19,6 +19,16 @@ final class TradeExit extends Model
 
     /*
     |--------------------------------------------------------------------------
+    | Relationships
+    |--------------------------------------------------------------------------
+    */
+    public function trade(): BelongsTo
+    {
+        return $this->belongsTo(related: Trade::class);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
     | Accessors, Mutators & Casts
     |--------------------------------------------------------------------------
     */
@@ -27,16 +37,6 @@ final class TradeExit extends Model
         return [
             'exited_at' => 'datetime',
         ];
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Relationships
-    |--------------------------------------------------------------------------
-    */
-    public function trade(): BelongsTo
-    {
-        return $this->belongsTo(related: Trade::class);
     }
 
     protected function exitedAtLocal(): Attribute
@@ -62,5 +62,21 @@ final class TradeExit extends Model
     protected function getLotSizePrettifiedAttribute(): string
     {
         return numberFormat(number: $this->lot_size);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Scopes
+    |--------------------------------------------------------------------------
+    */
+
+    /*
+    |--------------------------------------------------------------------------
+    | Custom Functions
+    |--------------------------------------------------------------------------
+    */
+    public function label(): string
+    {
+        return 'Exit ' . numberFormat(number: $this->price);
     }
 }

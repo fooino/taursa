@@ -29,160 +29,163 @@ function tradeFormContext(): array
     ];
 }
 
-it('the trades index and create pages render', function (): void {
-    $user = User::factory()->create();
-    $account = Account::factory()->create();
-    $symbol = Symbol::factory()->gold()->create();
+describe('Trade UI', function (): void {
 
-    $this->actingAs($user)->get('/trades')->assertOk()->assertSee('Trades');
-    $this->actingAs($user)->get('/trades/create')->assertOk()->assertSee('New trade')->assertSee('Risk preview');
+    it('the trades index and create pages render', function (): void {
+        $user = User::factory()->create();
+        $account = Account::factory()->create();
+        $symbol = Symbol::factory()->gold()->create();
 
-    $trade = Trade::factory()->create([
-        'account_id' => $account->id,
-        'symbol_id'  => $symbol->id,
-    ]);
+        $this->actingAs($user)->get('/trades')->assertOk()->assertSee('Trades');
+        $this->actingAs($user)->get('/trades/create')->assertOk()->assertSee('New trade')->assertSee('Risk preview');
 
-    $this->actingAs($user)->get('/trades/' . $trade->id)->assertOk()->assertSee($symbol->name);
-    $this->actingAs($user)->get('/trades/' . $trade->id . '/edit')->assertOk()->assertSee('Edit trade');
-});
+        $trade = Trade::factory()->create([
+            'account_id' => $account->id,
+            'symbol_id'  => $symbol->id,
+        ]);
 
-it('the form logs an open trade with a live risk calculation', function (): void {
-    ['account' => $account, 'symbol' => $symbol] = tradeFormContext();
+        $this->actingAs($user)->get('/trades/' . $trade->id)->assertOk()->assertSee($symbol->name);
+        $this->actingAs($user)->get('/trades/' . $trade->id . '/edit')->assertOk()->assertSee('Edit trade');
+    });
 
-    Livewire::test(Form::class)
-        ->set('account_id', $account->id)
-        ->set('symbol_id', $symbol->id)
-        ->set('direction', 'buy')
-        ->set('order_type', 'market')
-        ->set('status', 'open')
-        ->set('opened_at_local', '2026-11-29T14:07')
-        ->set('entry_price', '4020')
-        ->set('initial_stop_loss', '4010')
-        ->set('initial_take_profit', '4040')
-        ->set('lot_size', '0.05')
-        ->call('save')
-        ->assertHasNoErrors()
-        ->assertRedirect();
+    it('the form logs an open trade with a live risk calculation', function (): void {
+        ['account' => $account, 'symbol' => $symbol] = tradeFormContext();
 
-    $trade = Trade::query()->firstOrFail();
+        Livewire::test(Form::class)
+            ->set('account_id', $account->id)
+            ->set('symbol_id', $symbol->id)
+            ->set('direction', 'buy')
+            ->set('order_type', 'market')
+            ->set('status', 'open')
+            ->set('opened_at_local', '2026-11-29T14:07')
+            ->set('entry_price', '4020')
+            ->set('initial_stop_loss', '4010')
+            ->set('initial_take_profit', '4040')
+            ->set('lot_size', '0.05')
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertRedirect();
 
-    expect(number($trade->entry_price))->toBe('4020')
-        ->and(number((string) $trade->risk_amount))->toBe('50')
-        ->and(number((string) $trade->risk_percent))->toBe('0.5')
-        ->and($trade->opened_at?->format(STANDARD_DATE_TIME_FORMAT))->toBe('2026-11-29 10:37:00');
-});
+        $trade = Trade::query()->firstOrFail();
 
-it('the form logs a closed backfill with its first exit', function (): void {
-    ['account' => $account, 'symbol' => $symbol] = tradeFormContext();
+        expect(number($trade->entry_price))->toBe('4020')
+            ->and(number((string) $trade->risk_amount))->toBe('50')
+            ->and(number((string) $trade->risk_percent))->toBe('0.5')
+            ->and($trade->opened_at?->format(STANDARD_DATE_TIME_FORMAT))->toBe('2026-11-29 10:37:00');
+    });
 
-    Livewire::test(Form::class)
-        ->set('account_id', $account->id)
-        ->set('symbol_id', $symbol->id)
-        ->set('status', 'closed')
-        ->set('opened_at_local', '2026-11-29T14:07')
-        ->set('entry_price', '4020')
-        ->set('initial_stop_loss', '4010')
-        ->set('initial_take_profit', '4040')
-        ->set('lot_size', '0.05')
-        ->set('exit_at_local', '2026-11-29T15:07')
-        ->set('exit_price', '4040')
-        ->set('exit_lots', '0.05')
-        ->call('save')
-        ->assertHasNoErrors()
-        ->assertRedirect();
+    it('the form logs a closed backfill with its first exit', function (): void {
+        ['account' => $account, 'symbol' => $symbol] = tradeFormContext();
 
-    $trade = Trade::query()->firstOrFail();
+        Livewire::test(Form::class)
+            ->set('account_id', $account->id)
+            ->set('symbol_id', $symbol->id)
+            ->set('status', 'closed')
+            ->set('opened_at_local', '2026-11-29T14:07')
+            ->set('entry_price', '4020')
+            ->set('initial_stop_loss', '4010')
+            ->set('initial_take_profit', '4040')
+            ->set('lot_size', '0.05')
+            ->set('exit_at_local', '2026-11-29T15:07')
+            ->set('exit_price', '4040')
+            ->set('exit_lots', '0.05')
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertRedirect();
 
-    expect($trade->isClosed())->toBeTrue()
-        ->and(number((string) $trade->net_pnl))->toBe('100')
-        ->and(number((string) $trade->r_multiple))->toBe('2')
-        ->and($trade->exits)->toHaveCount(1);
-});
+        $trade = Trade::query()->firstOrFail();
 
-it('the form can create and select tags', function (): void {
-    ['account' => $account, 'symbol' => $symbol] = tradeFormContext();
+        expect($trade->isClosed())->toBeTrue()
+            ->and(number((string) $trade->net_pnl))->toBe('100')
+            ->and(number((string) $trade->r_multiple))->toBe('2')
+            ->and($trade->exits)->toHaveCount(1);
+    });
 
-    Livewire::test(Form::class)
-        ->set('account_id', $account->id)
-        ->set('symbol_id', $symbol->id)
-        ->set('entry_price', '4020')
-        ->set('initial_stop_loss', '4010')
-        ->set('lot_size', '0.05')
-        ->set('tag_search', 'Early entry')
-        ->call('addTagFromSearch')
-        ->assertSet('tag_search', '')
-        ->call('save')
-        ->assertHasNoErrors();
+    it('the form can create and select tags', function (): void {
+        ['account' => $account, 'symbol' => $symbol] = tradeFormContext();
 
-    expect(Tag::query()->where('name', 'Early entry')->exists())->toBeTrue()
-        ->and(Trade::query()->firstOrFail()->tags)->toHaveCount(1);
-});
+        Livewire::test(Form::class)
+            ->set('account_id', $account->id)
+            ->set('symbol_id', $symbol->id)
+            ->set('entry_price', '4020')
+            ->set('initial_stop_loss', '4010')
+            ->set('lot_size', '0.05')
+            ->set('tag_search', 'Early entry')
+            ->call('addTagFromSearch')
+            ->assertSet('tag_search', '')
+            ->call('save')
+            ->assertHasNoErrors();
 
-it('the trade page records a partial exit and a stop move', function (): void {
-    ['account' => $account, 'symbol' => $symbol] = tradeFormContext();
+        expect(Tag::query()->where('name', 'Early entry')->exists())->toBeTrue()
+            ->and(Trade::query()->firstOrFail()->tags)->toHaveCount(1);
+    });
 
-    $trade = app(CreateTradeAction::class)->execute(
-        data: new TradeData(
-            accountId: $account->id,
-            symbolId: $symbol->id,
-            direction: Direction::Buy,
-            orderType: OrderType::Market,
-            status: TradeStatus::Open,
-            openedAt: CarbonImmutable::parse('2026-11-29 10:37:00', 'UTC'),
-            entryPrice: '4020',
-            initialStopLoss: '4010',
-            initialTakeProfit: '4040',
-            lotSize: '0.05',
-            conversionRate: '1',
-            commission: '0',
-            swap: '0',
-            maePrice: null,
-            mfePrice: null,
-            notes: null,
-            tagIds: [],
-        ),
-    );
+    it('the trade page records a partial exit and a stop move', function (): void {
+        ['account' => $account, 'symbol' => $symbol] = tradeFormContext();
 
-    Livewire::test(Show::class, ['trade' => $trade])
-        ->call('openAction', 'reduce')
-        ->set('exit_price', '4030')
-        ->set('exit_lots', '0.02')
-        ->set('exit_at_local', '2026-11-29T15:00')
-        ->call('recordExit')
-        ->assertHasNoErrors();
+        $trade = app(CreateTradeAction::class)->execute(
+            data: new TradeData(
+                accountId: $account->id,
+                symbolId: $symbol->id,
+                direction: Direction::Buy,
+                orderType: OrderType::Market,
+                status: TradeStatus::Open,
+                openedAt: CarbonImmutable::parse('2026-11-29 10:37:00', 'UTC'),
+                entryPrice: '4020',
+                initialStopLoss: '4010',
+                initialTakeProfit: '4040',
+                lotSize: '0.05',
+                conversionRate: '1',
+                commission: '0',
+                swap: '0',
+                maePrice: null,
+                mfePrice: null,
+                notes: null,
+                tagIds: [],
+            ),
+        );
 
-    Livewire::test(Show::class, ['trade' => $trade])
-        ->call('openAction', 'stop')
-        ->set('level_price', '4020')
-        ->set('level_at_local', '2026-11-29T15:10')
-        ->call('moveStop')
-        ->assertHasNoErrors();
+        Livewire::test(Show::class, ['trade' => $trade])
+            ->call('openAction', 'reduce')
+            ->set('exit_price', '4030')
+            ->set('exit_lots', '0.02')
+            ->set('exit_at_local', '2026-11-29T15:00')
+            ->call('recordExit')
+            ->assertHasNoErrors();
 
-    $trade = $trade->fresh();
+        Livewire::test(Show::class, ['trade' => $trade])
+            ->call('openAction', 'stop')
+            ->set('level_price', '4020')
+            ->set('level_at_local', '2026-11-29T15:10')
+            ->call('moveStop')
+            ->assertHasNoErrors();
 
-    expect($trade->exits)->toHaveCount(1)
-        ->and(number((string) $trade->current_stop_loss))->toBe('4020')
-        ->and($trade->became_risk_free_at)->not->toBeNull();
-});
+        $trade = $trade->fresh();
 
-it('the trade form stores before and after emotions', function (): void {
-    ['account' => $account, 'symbol' => $symbol] = tradeFormContext();
-    $before = Emotion::query()->create(['name' => 'fomo']);
-    $after = Emotion::query()->create(['name' => 'relieved']);
+        expect($trade->exits)->toHaveCount(1)
+            ->and(number((string) $trade->current_stop_loss))->toBe('4020')
+            ->and($trade->became_risk_free_at)->not->toBeNull();
+    });
 
-    Livewire::test(Form::class)
-        ->set('account_id', $account->id)
-        ->set('symbol_id', $symbol->id)
-        ->set('entry_price', '4020')
-        ->set('initial_stop_loss', '4010')
-        ->set('lot_size', '0.05')
-        ->set('emotion_ids_before', [$before->id])
-        ->set('emotion_ids_after', [$after->id])
-        ->call('save')
-        ->assertHasNoErrors();
+    it('the trade form stores before and after emotions', function (): void {
+        ['account' => $account, 'symbol' => $symbol] = tradeFormContext();
+        $before = Emotion::query()->create(['name' => 'fomo']);
+        $after = Emotion::query()->create(['name' => 'relieved']);
 
-    $trade = Trade::query()->firstOrFail()->load('emotions');
+        Livewire::test(Form::class)
+            ->set('account_id', $account->id)
+            ->set('symbol_id', $symbol->id)
+            ->set('entry_price', '4020')
+            ->set('initial_stop_loss', '4010')
+            ->set('lot_size', '0.05')
+            ->set('emotion_ids_before', [$before->id])
+            ->set('emotion_ids_after', [$after->id])
+            ->call('save')
+            ->assertHasNoErrors();
 
-    expect($trade->emotionsBefore)->toHaveCount(1)
-        ->and($trade->emotionsAfter)->toHaveCount(1);
+        $trade = Trade::query()->firstOrFail()->load('emotions');
+
+        expect($trade->emotionsBefore)->toHaveCount(1)
+            ->and($trade->emotionsAfter)->toHaveCount(1);
+    });
 });

@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\HasActivityLog;
 use App\Enums\AccountTransactionType;
-use Illuminate\Database\Eloquent\Attributes\Guarded;
+use App\Models\Concerns\HasActivityLog;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 final class AccountTransaction extends Model
 {
     use HasActivityLog,
+        HasFactory,
         SoftDeletes;
 
     /*
@@ -69,5 +71,15 @@ final class AccountTransaction extends Model
         if ($at !== null) {
             $query->where(column: $query->qualifyColumn(column: 'occurred_at'), operator: '<=', value: $at);
         }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Custom Functions
+    |--------------------------------------------------------------------------
+    */
+    public function label(): string
+    {
+        return $this->type->label() . ' ' . numberFormat(number: $this->amount);
     }
 }

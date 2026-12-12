@@ -20,62 +20,65 @@ function tradeResultCalculator(): TradeResultCalculator
     );
 }
 
-it('it calculates r multiple and signed excursions for a long', function (): void {
-    $result = tradeResultCalculator()->calculate(
-        pnl: new PnlInput(
-            direction: Direction::Buy,
-            entryPrice: '100',
-            contractSize: '10',
-            conversionRate: '1',
-            exits: [new ExitInput(price: '120', lotSize: '1')],
-            commission: '0',
-            swap: '0',
-        ),
-        initialRiskAmount: '100',
-        initialStopLoss: '90',
-        maePrice: '95',
-        mfePrice: '130',
-    );
+describe('Trade result', function (): void {
 
-    expect($result->pnl->netPnl)->toBe('200')
-        ->and($result->rMultiple)->toBe('2')
-        ->and($result->maeR)->toBe('-0.5')
-        ->and($result->mfeR)->toBe('3');
-});
+    it('it calculates r multiple and signed excursions for a long', function (): void {
+        $result = tradeResultCalculator()->calculate(
+            pnl: new PnlInput(
+                direction: Direction::Buy,
+                entryPrice: '100',
+                contractSize: '10',
+                conversionRate: '1',
+                exits: [new ExitInput(price: '120', lotSize: '1')],
+                commission: '0',
+                swap: '0',
+            ),
+            initialRiskAmount: '100',
+            initialStopLoss: '90',
+            maePrice: '95',
+            mfePrice: '130',
+        );
 
-it('it calculates signed excursions for a short', function (): void {
-    $result = tradeResultCalculator()->calculate(
-        pnl: new PnlInput(
-            direction: Direction::Sell,
-            entryPrice: '100',
-            contractSize: '1',
-            conversionRate: '1',
-            exits: [new ExitInput(price: '95', lotSize: '1')],
-            commission: '0',
-            swap: '0',
-        ),
-        initialRiskAmount: '10',
-        initialStopLoss: '110',
-        maePrice: '105',
-        mfePrice: '90',
-    );
+        expect($result->pnl->netPnl)->toBe('200')
+            ->and($result->rMultiple)->toBe('2')
+            ->and($result->maeR)->toBe('-0.5')
+            ->and($result->mfeR)->toBe('3');
+    });
 
-    expect($result->maeR)->toBe('-0.5')
-        ->and($result->mfeR)->toBe('1')
-        ->and($result->rMultiple)->toBe('0.5');
-});
+    it('it calculates signed excursions for a short', function (): void {
+        $result = tradeResultCalculator()->calculate(
+            pnl: new PnlInput(
+                direction: Direction::Sell,
+                entryPrice: '100',
+                contractSize: '1',
+                conversionRate: '1',
+                exits: [new ExitInput(price: '95', lotSize: '1')],
+                commission: '0',
+                swap: '0',
+            ),
+            initialRiskAmount: '10',
+            initialStopLoss: '110',
+            maePrice: '105',
+            mfePrice: '90',
+        );
 
-it('it calculates planned reward to risk', function (): void {
-    $calculator = new PlannedRewardRiskCalculator;
+        expect($result->maeR)->toBe('-0.5')
+            ->and($result->mfeR)->toBe('1')
+            ->and($result->rMultiple)->toBe('0.5');
+    });
 
-    expect($calculator->calculate(
-        entryPrice: '4020',
-        initialStopLoss: '4030',
-        takeProfit: '4000',
-    ))->toBe('2')
-        ->and($calculator->calculate(
+    it('it calculates planned reward to risk', function (): void {
+        $calculator = new PlannedRewardRiskCalculator;
+
+        expect($calculator->calculate(
             entryPrice: '4020',
             initialStopLoss: '4030',
-            takeProfit: null,
-        ))->toBeNull();
+            takeProfit: '4000',
+        ))->toBe('2')
+            ->and($calculator->calculate(
+                entryPrice: '4020',
+                initialStopLoss: '4030',
+                takeProfit: null,
+            ))->toBeNull();
+    });
 });

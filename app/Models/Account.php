@@ -2,17 +2,17 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\HasActivityLog;
 use App\Enums\AccountType;
+use App\Models\Concerns\HasActivityLog;
 use App\Models\Concerns\HasPriority;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Guarded('id')]
 final class Account extends Model
@@ -79,24 +79,14 @@ final class Account extends Model
         return 'USD';
     }
 
-    protected function getLabelAttribute(): string
+    protected function getBalancePrettifiedAttribute(): string
     {
-        return $this->client_id . ' - ' . $this->name;
+        return numberFormat(number: $this->balance);
     }
 
-    protected function getDailyMaxDrawdownPercentPrettifiedAttribute(): string
+    protected function getCurrentBalancePrettifiedAttribute(): string
     {
-        return $this->daily_max_drawdown_percent === null ? '—' : numberFormat(number: $this->daily_max_drawdown_percent) . '%';
-    }
-
-    protected function getDailyMaxDrawdownAmountPrettifiedAttribute(): string|null
-    {
-        return $this->daily_max_drawdown_amount === null ? null : numberFormat(number: $this->daily_max_drawdown_amount);
-    }
-
-    protected function getDailyStartBalancePrettifiedAttribute(): string|null
-    {
-        return $this->daily_start_balance === null ? null : numberFormat(number: $this->daily_start_balance);
+        return numberFormat(number: $this->current_balance);
     }
 
     protected function getMaxDrawdownPercentPrettifiedAttribute(): string
@@ -109,6 +99,16 @@ final class Account extends Model
         return $this->max_drawdown_amount === null ? null : numberFormat(number: $this->max_drawdown_amount);
     }
 
+    protected function getDailyMaxDrawdownPercentPrettifiedAttribute(): string
+    {
+        return $this->daily_max_drawdown_percent === null ? '—' : numberFormat(number: $this->daily_max_drawdown_percent) . '%';
+    }
+
+    protected function getDailyMaxDrawdownAmountPrettifiedAttribute(): string|null
+    {
+        return $this->daily_max_drawdown_amount === null ? null : numberFormat(number: $this->daily_max_drawdown_amount);
+    }
+
     protected function getTargetPercentPrettifiedAttribute(): string
     {
         return $this->target_percent === null ? '—' : numberFormat(number: $this->target_percent) . '%';
@@ -119,14 +119,9 @@ final class Account extends Model
         return $this->target_amount === null ? null : numberFormat(number: $this->target_amount);
     }
 
-    protected function getBalancePrettifiedAttribute(): string
+    protected function getDailyStartBalancePrettifiedAttribute(): string|null
     {
-        return numberFormat(number: $this->balance);
-    }
-
-    protected function getCurrentBalancePrettifiedAttribute(): string
-    {
-        return numberFormat(number: $this->current_balance);
+        return $this->daily_start_balance === null ? null : numberFormat(number: $this->daily_start_balance);
     }
 
     /*
@@ -147,6 +142,11 @@ final class Account extends Model
     | Custom Functions
     |--------------------------------------------------------------------------
     */
+    public function label(): string
+    {
+        return $this->client_id . ' - ' . $this->name;
+    }
+
     public function maxDrawdownFloor(): string|null
     {
         if ($this->max_drawdown_amount === null) {

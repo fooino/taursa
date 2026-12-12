@@ -8,8 +8,8 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Guarded('id')]
 final class Tag extends Model
@@ -17,6 +17,22 @@ final class Tag extends Model
     use HasActivityLog,
         HasFactory,
         SoftDeletes;
+
+    /*
+    |--------------------------------------------------------------------------
+    | Relationships
+    |--------------------------------------------------------------------------
+    */
+    public function trades(): BelongsToMany
+    {
+        return $this->belongsToMany(related: Trade::class, table: 'trade_tag')->withTimestamps();
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Accessors, Mutators & Casts
+    |--------------------------------------------------------------------------
+    */
 
     /*
     |--------------------------------------------------------------------------
@@ -35,11 +51,11 @@ final class Tag extends Model
 
     /*
     |--------------------------------------------------------------------------
-    | Relationships
+    | Custom Functions
     |--------------------------------------------------------------------------
     */
-    public function trades(): BelongsToMany
+    public function label(): string
     {
-        return $this->belongsToMany(related: Trade::class, table: 'trade_tag')->withTimestamps();
+        return $this->name;
     }
 }

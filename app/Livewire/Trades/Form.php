@@ -674,7 +674,7 @@ final class Form extends Component
             ->get()
             ->map(static fn(Account $account): array => [
                 'id'              => $account->id,
-                'name'            => $account->label,
+                'name'            => $account->label(),
                 'currency'        => $account->currency,
                 'balance'         => $account->balance,
                 'balance_display' => $account->balance_prettified,
@@ -691,7 +691,7 @@ final class Form extends Component
             ->map(static fn(Symbol $symbol): array => [
                 'id'             => $symbol->id,
                 'name'           => $symbol->name,
-                'display_name'   => $symbol->label,
+                'display_name'   => $symbol->label(),
                 'contract_sizes' => $symbol->companies
                     ->mapWithKeys(static fn(Company $company): array => [$company->id => (string) $company->pivot->contract_size])
                     ->all(),

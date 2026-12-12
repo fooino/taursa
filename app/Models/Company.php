@@ -27,11 +27,6 @@ final class Company extends Model
         return $this->hasMany(related: Account::class);
     }
 
-    public function trades(): HasMany
-    {
-        return $this->hasMany(related: Trade::class);
-    }
-
     public function symbols(): BelongsToMany
     {
         return $this->belongsToMany(related: Symbol::class, table: 'company_symbol')
@@ -39,12 +34,29 @@ final class Company extends Model
             ->withTimestamps();
     }
 
+    public function trades(): HasMany
+    {
+        return $this->hasMany(related: Trade::class);
+    }
+
     /*
     |--------------------------------------------------------------------------
-    | Accessors & Mutators
+    | Accessors, Mutators & Casts
     |--------------------------------------------------------------------------
     */
-    protected function getLabelAttribute(): string
+
+    /*
+    |--------------------------------------------------------------------------
+    | Scopes
+    |--------------------------------------------------------------------------
+    */
+
+    /*
+    |--------------------------------------------------------------------------
+    | Custom Functions
+    |--------------------------------------------------------------------------
+    */
+    public function label(): string
     {
         return $this->name;
     }
