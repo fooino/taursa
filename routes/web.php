@@ -1,10 +1,24 @@
 <?php
 
 use App\Http\Controllers\AccountSelectionController;
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\TradeAttachmentController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect(uri: '/', destination: '/dashboard')->name(name: 'home');
+
+Route::middleware(['guest'])->group(function (): void {
+
+    Route::get(uri: 'login', action: [AuthenticatedSessionController::class, 'create'])->name(name: 'login');
+
+    Route::post(uri: 'login', action: [AuthenticatedSessionController::class, 'store'])
+        ->middleware('throttle:login')
+        ->name(name: 'login.store');
+});
+
+Route::post(uri: 'logout', action: [AuthenticatedSessionController::class, 'destroy'])
+    ->middleware(['auth'])
+    ->name(name: 'logout');
 
 Route::middleware(['auth'])->group(function (): void {
 

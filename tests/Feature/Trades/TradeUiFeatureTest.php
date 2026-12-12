@@ -1,5 +1,7 @@
 <?php
 
+namespace Tests\Feature\Trades;
+
 use App\Actions\Trades\CreateTradeAction;
 use App\Domain\Data\TradeData;
 use App\Enums\Direction;

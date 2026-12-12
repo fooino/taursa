@@ -1,5 +1,7 @@
 <?php
 
+namespace Tests\Feature\Library;
+
 use App\Livewire\Companies\Index as CompaniesIndex;
 use App\Models\Company;
 use App\Models\User;

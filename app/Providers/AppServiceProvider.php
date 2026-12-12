@@ -7,11 +7,15 @@ use App\Listeners\RecalculateAccountBalanceListener;
 use App\Support\Accounts\SelectedAccount;
 use App\Support\Timezone\TimezoneContext;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
@@ -41,6 +45,7 @@ class AppServiceProvider extends ServiceProvider
         Blueprint::macro(name: 'percent', macro: fn(string $column) => $this->decimal(column: $column, total: 10, places: 5));
 
         $this->configureDefaults();
+        $this->configureRateLimiting();
 
         Event::listen(TradeClosed::class, RecalculateAccountBalanceListener::class);
     }
@@ -64,5 +69,19 @@ class AppServiceProvider extends ServiceProvider
                     ->uncompromised()
                 : null,
         );
+    }
+
+    /**
+     * Throttle login attempts by email and IP.
+     */
+    protected function configureRateLimiting(): void
+    {
+        RateLimiter::for(name: 'login', callback: static function (Request $request): Limit {
+            $throttleKey = Str::transliterate(
+                Str::lower((string) $request->input(key: 'email')) . '|' . $request->ip(),
+            );
+
+            return Limit::perMinute(maxAttempts: 5)->by(key: $throttleKey);
+        });
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+namespace Tests\Feature\Library;
+
 use App\Enums\SymbolType;
 use App\Livewire\Symbols\Index as SymbolsIndex;
 use App\Models\Company;

@@ -1,5 +1,7 @@
 <?php
 
+namespace Tests\Feature\Calendar;
+
 use App\Livewire\Calendar;
 use App\Models\Account;
 use App\Models\DailyNote;

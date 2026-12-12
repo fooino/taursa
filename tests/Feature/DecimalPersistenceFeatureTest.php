@@ -1,8 +1,10 @@
 <?php
 
+namespace Tests\Feature;
+
 use App\Models\Trade;
 
-it('decimal columns keep ten decimals through a mysql round trip', function (): void {
+it('decimal columns keep ten decimals through a database round trip', function (): void {
     $trade = Trade::factory()->create([
         'entry_price'       => '4020.1234567890',
         'initial_stop_loss' => '4010.9876543210',

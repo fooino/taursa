@@ -1,5 +1,7 @@
 <?php
 
+namespace Tests\Feature\Library;
+
 use App\Enums\AccountType;
 use App\Livewire\Accounts\Form as AccountForm;
 use App\Livewire\Accounts\Index as AccountsIndex;

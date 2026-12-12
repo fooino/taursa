@@ -1,5 +1,7 @@
 <?php
 
+namespace Tests\Feature;
+
 it('the login page carries the Taursa brand and slogan', function (): void {
     $this->get('/login')
         ->assertOk()

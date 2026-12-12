@@ -1,5 +1,7 @@
 <?php
 
+namespace Tests\Unit\Domain;
+
 use App\Domain\Data\ExitInput;
 use App\Domain\Data\PnlInput;
 use App\Domain\Services\DefaultPnlCalculator;

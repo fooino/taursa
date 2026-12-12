@@ -1,5 +1,7 @@
 <?php
 
+namespace Tests\Feature\News;
+
 use App\Actions\News\SyncEconomicEventsAction;
 use App\Domain\Exceptions\EconomicCalendarUnavailableException;
 use App\Models\Account;

@@ -1,0 +1,79 @@
+# AGENTS.md — journal (Taursa)
+
+Guidance for agents working on this repository. Read this before changing code.
+
+## 1. Development stage vs. production stage
+
+This project is in **development**. Its current version is **0.x.y**.
+
+- In the 0.x.y stage we are free to change anything: schema, APIs, class names, file layout, config. No backward-compatibility guarantees.
+- "Free to change" does **not** mean "free to break behavior". Every change must still be correct and covered by tests. Refactoring is allowed; introducing bugs is not.
+- In the 0.x.y stage it is acceptable to reset local data with:
+
+  ```bash
+  php artisan migrate:fresh --seed
+  ```
+
+- The project enters **production at 1.x.y**. From 1.x.y onward:
+  - Never remove or destructively alter existing data (no destructive migrations, no data loss).
+  - Never make breaking changes (no removed/renamed public APIs, no incompatible schema or config changes).
+  - Any required change must be additive or go through a documented migration/deprecation path.
+
+## 2. Rely on `fooino/core`
+
+The project must use `fooino/core` (`fooino/core:^1.6`) helpers and functionality instead of hand-rolling equivalents.
+
+- **Date/time:** use `Fooino\Core\Facades\Date` and its helpers (`dateConvert()`, etc.). Do not duplicate timezone/calendar conversion logic. Note: this is not `Illuminate\Support\Facades\Date`.
+- **Math:** use `Fooino\Core\Facades\Math` and its helpers (`math()`, `sum()`, `number()`, etc.) for arithmetic, rounding, and precision. Do not do money/precision-critical math with raw floats.
+- **JSON:** use `Fooino\Core\Facades\Json` and its helpers (`jsonEncode()`, `jsonDecode()`, `jsonDecodeToArray()`, `isJson()`, etc.) instead of raw `json_encode()`/`json_decode()` where the package offers an equivalent.
+- **Input normalization:** use the `Fooino\Core\Concerns\NormalizesInputs` trait (and its helpers such as `removeComma()`, `removeWhitespace()`, `sanitizeNumber()`) for normalizing request input.
+- Every facade method has a helper equivalent. Prefer the helper form (`dateConvert()`, `sum()`, `jsonEncode()`) over calling the facade directly, unless the method has no helper — then use the facade.
+- Prefer the package facade/helper over reimplementing package behavior in `app/`. If the package is missing something, extend/wrap it rather than fork its logic.
+
+## 3. No `->with()` or `dataset()` in tests
+
+Do not use Pest's `->with()` dataset provider syntax or `dataset()`. Both slow down the test suite. Use a plain `foreach` loop inside the test instead.
+
+## 4. Test command
+
+Run the fast command first:
+
+```bash
+./vendor/bin/pest --tia --parallel
+```
+
+If a test fails and this command does not provide enough diagnostic data, rerun without the fast flags:
+
+```bash
+./vendor/bin/pest
+```
+
+## 5. Types are required
+
+Method input and output types matter and must be explicit.
+
+- Declare parameter types and return types on every method (including `void`, `never`, nullable, and union types where appropriate).
+- Do not leave methods untyped or fall back to `mixed`/`array` when a precise type is possible.
+- Prefer typed DTOs, enums, and typed collections over loosely-shaped arrays.
+- Keep types accurate: do not widen a return type to make an error go away.
+
+## 6. Code style
+
+Run `./vendor/bin/pint --parallel` to make the code style follow the rules in `pint.json`. Run it after making changes, before considering the task done. Do not hand-format around Pint or edit `pint.json` unless explicitly asked.
+
+## 7. Test file naming
+
+Every test file name must carry the suffix of its suite:
+
+- Unit tests live in `tests/Unit` and must end with `UnitTest.php` (e.g. `RiskCalculatorUnitTest.php`).
+- Feature tests live in `tests/Feature` and must end with `FeatureTest.php` (e.g. `DashboardFeatureTest.php`).
+
+This is enforced in `phpunit.xml` via each suite's `suffix` attribute. Files that do not match are not discovered.
+
+Every test file must also declare the namespace matching its directory (`Tests\Feature\...`, `Tests\Unit\...`), and import globals explicitly (e.g. `Illuminate\Support\Facades\Schema`).
+
+## Workflow
+
+- Work step by step as instructed.
+- After each task, if a recurring pattern looks like it should be a project rule, propose it for this file instead of silently applying it.
+- Do not commit unless explicitly asked.

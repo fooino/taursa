@@ -1,5 +1,7 @@
 <?php
 
+namespace Tests\Feature;
+
 use App\Models\Account;
 use App\Models\User;
 use Spatie\Activitylog\Models\Activity;

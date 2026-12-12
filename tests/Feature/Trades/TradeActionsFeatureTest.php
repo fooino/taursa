@@ -1,5 +1,7 @@
 <?php
 
+namespace Tests\Feature\Trades;
+
 use App\Actions\Trades\CreateTradeAction;
 use App\Actions\Trades\MoveStopLossAction;
 use App\Actions\Trades\RecordTradeExitAction;

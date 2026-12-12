@@ -1,7 +1,10 @@
 <?php
 
+namespace Tests\Feature;
+
 use App\Models\Trade;
 use App\Support\Timezone\TimezoneContext;
+use Illuminate\Support\Facades\Schema;
 
 it('trade timestamps have gregorian and calendar-aware local accessors', function (): void {
     app(TimezoneContext::class)->set(timezone: 'Asia/Tehran');

@@ -1,5 +1,7 @@
 <?php
 
+namespace Tests\Feature\Trades;
+
 use App\Livewire\Trades\Attachments;
 use App\Models\Account;
 use App\Models\Symbol;

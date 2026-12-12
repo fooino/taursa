@@ -33,8 +33,6 @@ yarn-error.log
 /.kiro
 /.pi
 /.mcp.json
-/AGENTS.md
-/CLAUDE.md
 /boost.json
 /opencode.json
 /opencode.jsonc
@@ -47,3 +45,5 @@ yarn-error.log
 /2026-11-28_2026-12-04.png
 /storage/app/private/imports
 /storage/app/private/trades
+/composer.lock
+/package-lock.json

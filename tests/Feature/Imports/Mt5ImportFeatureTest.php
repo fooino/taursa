@@ -1,5 +1,7 @@
 <?php
 
+namespace Tests\Feature\Imports;
+
 use App\Domain\Contracts\StatementParser;
 use App\Enums\TradeStatus;
 use App\Models\Account;

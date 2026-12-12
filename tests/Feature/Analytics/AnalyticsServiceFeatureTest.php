@@ -1,5 +1,7 @@
 <?php
 
+namespace Tests\Feature\Analytics;
+
 use App\Domain\Data\ReportFilter;
 use App\Enums\AdjustmentType;
 use App\Enums\Direction;

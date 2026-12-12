@@ -1,5 +1,7 @@
 <?php
 
+namespace Tests\Unit\Domain;
+
 use App\Domain\Data\RiskInput;
 use App\Domain\Exceptions\InvalidRiskException;
 use App\Domain\Services\DefaultRiskCalculator;
