@@ -3,7 +3,6 @@
 namespace Tests\Unit\Models;
 
 use App\Models\EconomicEvent;
-use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -31,8 +30,8 @@ describe('Economic event model', function (): void {
             ->and($event->title)->toBe('Non-Farm Payrolls')
             ->and($event->currency)->toBe('USD')
             ->and($event->impact)->toBe('high')
-            ->and($event->scheduled_at)->toBeInstanceOf(CarbonImmutable::class)
-            ->and($event->scheduled_at->format('Y-m-d H:i:s'))->toBe('2026-12-12 13:30:00')
+            ->and($event->scheduled_at)->toBeString()
+            ->and($event->scheduled_at)->toBe('2026-12-12 13:30:00')
             ->and($event->actual)->toBe('250K')
             ->and($event->forecast)->toBe('200K')
             ->and($event->previous)->toBe('180K')
@@ -47,8 +46,8 @@ describe('Economic event model', function (): void {
         $inside = EconomicEvent::factory()->create(['scheduled_at' => '2026-12-12 12:00:00']);
         EconomicEvent::factory()->create(['scheduled_at' => '2026-12-12 14:00:00']);
 
-        $from = CarbonImmutable::parse('2026-12-12 11:00:00');
-        $to = CarbonImmutable::parse('2026-12-12 13:00:00');
+        $from = '2026-12-12 11:00:00';
+        $to = '2026-12-12 13:00:00';
 
         expect(EconomicEvent::query()->betweenUtc($from, $to)->pluck('id')->all())->toBe([$inside->id]);
     });

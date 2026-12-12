@@ -2,8 +2,6 @@
 
 namespace App\Domain\Data;
 
-use Carbon\CarbonImmutable;
-
 /**
  * Provider-neutral high-impact economic event.
  */
@@ -17,7 +15,7 @@ final readonly class EconomicEventData
         public string $externalId,
         public string $title,
         public string $currency,
-        public CarbonImmutable $scheduledAt,
+        public string $scheduledAt,
         public string|null $actual = null,
         public string|null $forecast = null,
         public string|null $previous = null,

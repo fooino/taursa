@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\HasActivityLog;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
@@ -64,7 +65,7 @@ final class TradeAttachment extends Model
     {
         try {
             return Storage::disk(name: $this->disk)
-                ->temporaryUrl(path: $this->path, expiration: now()->addMinutes($minutes));
+                ->temporaryUrl(path: $this->path, expiration: new DateTimeImmutable(datetime: '+' . $minutes . ' minutes'));
         } catch (Throwable) {
             return null;
         }

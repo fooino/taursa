@@ -10,18 +10,10 @@
 
 @php
     $isJalali = app(App\Support\Timezone\TimezoneContext::class)->get() === 'Asia/Tehran';
-    $date = filled($value) ? Carbon\CarbonImmutable::parse($value) : null;
-    $gregorianDate = $date?->format(STANDARD_DATE_FORMAT) ?? '';
-    $time = $date?->format('H:i') ?? '';
-    $jalaliDate = $isJalali && $gregorianDate !== ''
-        ? dateConvert(
-            date: $gregorianDate,
-            format: 'Y/m/d',
-            from: 'UTC',
-            to: 'Asia/Tehran',
-            fallback: '',
-        )
-        : '';
+    $parts = filled($value) ? preg_split('/\s+/', trim((string) $value), 2) : [];
+    $datePart = $parts[0] ?? '';
+    $displayDate = $isJalali ? str_replace('-', '/', $datePart) : $datePart;
+    $time = substr($parts[1] ?? '', 0, 5);
     $hasError = isset($errors) && $errors->has($name);
     $inputClass = 'h-10 w-full rounded-[4px] border bg-canvas px-3 text-sm text-ink placeholder:text-muted transition-colors duration-150 focus:outline-none focus:ring-1 '
         .($hasError ? 'border-negative/70 focus:border-negative focus:ring-negative/25' : 'border-line focus:border-brand/70 focus:ring-brand/30');
@@ -39,12 +31,11 @@
             <input
                 id="{{ $name }}"
                 type="text"
-                value="{{ $jalaliDate }}"
+                value="{{ $displayDate }}"
                 placeholder="1404/01/01"
                 autocomplete="off"
                 dir="ltr"
                 data-jalali-date
-                data-gregorian="{{ $gregorianDate }}"
                 wire:ignore
                 class="min-w-0 flex-1 {{ $inputClass }} pardis-input"
             />
@@ -52,7 +43,7 @@
             <input
                 id="{{ $name }}"
                 type="date"
-                value="{{ $gregorianDate }}"
+                value="{{ $displayDate }}"
                 data-native-date
                 wire:ignore
                 class="min-w-0 flex-1 {{ $inputClass }}"

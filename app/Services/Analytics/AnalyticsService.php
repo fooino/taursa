@@ -19,7 +19,6 @@ use App\Domain\Data\ReportDataset;
 use App\Domain\Data\ReportFilter;
 use App\Domain\Services\ExcursionCalculator;
 use App\Queries\Analytics\ClosedTradeReportQuery;
-use Carbon\CarbonImmutable;
 use Throwable;
 
 final readonly class AnalyticsService
@@ -51,8 +50,8 @@ final readonly class AnalyticsService
                 'risk'           => $this->riskBreakdown(rows: $dataset->rows),
                 'direction'      => $this->breakdown(rows: $dataset->rows, key: static fn(ClosedTradeRow $row): string => $row->direction->value, label: static fn(ClosedTradeRow $row): string => $row->direction->label()),
                 'order_type'     => $this->breakdown(rows: $dataset->rows, key: static fn(ClosedTradeRow $row): string => $row->orderType->value, label: static fn(ClosedTradeRow $row): string => $row->orderType->label()),
-                'weekday'        => $this->breakdown(rows: $dataset->rows, key: static fn(ClosedTradeRow $row): string => $row->closedAt->setTimezone($filter->timezone)->format('D'), label: static fn(ClosedTradeRow $row): string => $row->closedAt->setTimezone($filter->timezone)->format('l')),
-                'hour'           => $this->breakdown(rows: $dataset->rows, key: static fn(ClosedTradeRow $row): string => $row->closedAt->setTimezone($filter->timezone)->format('H:00'), label: static fn(ClosedTradeRow $row): string => $row->closedAt->setTimezone($filter->timezone)->format('H:00')),
+                'weekday'        => $this->breakdown(rows: $dataset->rows, key: static fn(ClosedTradeRow $row): string => dateConvert($row->closedAt, 'D', 'UTC', $filter->timezone), label: static fn(ClosedTradeRow $row): string => dateConvert($row->closedAt, 'l', 'UTC', $filter->timezone)),
+                'hour'           => $this->breakdown(rows: $dataset->rows, key: static fn(ClosedTradeRow $row): string => dateConvert($row->closedAt, 'H:00', 'UTC', $filter->timezone), label: static fn(ClosedTradeRow $row): string => dateConvert($row->closedAt, 'H:00', 'UTC', $filter->timezone)),
             ],
             management: $this->management(rows: $dataset->rows),
             exitEfficiency: $this->exitEfficiency(rows: $dataset->rows),
@@ -92,7 +91,7 @@ final readonly class AnalyticsService
                 : '0';
 
             $points[] = new EquityPoint(
-                label: $row->closedAt->setTimezone($timezone)->format('M j'),
+                label: dateConvert($row->closedAt, 'M j', 'UTC', $timezone),
                 equity: $equity,
                 drawdown: $drawdown,
                 drawdownPercent: $drawdownPercent,
@@ -201,7 +200,7 @@ final readonly class AnalyticsService
                 }
             }
 
-            $holdSum += (int) $row->openedAt->diffInSeconds($row->closedAt, true);
+            $holdSum += abs(strtotime($row->closedAt . ' UTC') - strtotime($row->openedAt . ' UTC'));
             $holdCount++;
 
             if ($row->stopAdjustmentCount > 0) {
@@ -286,12 +285,13 @@ final readonly class AnalyticsService
      */
     public function compare(ReportFilter $filter, int $baselineDays = 30): BaselineComparison
     {
-        $now = CarbonImmutable::now();
-        $currentTo = $filter->toUtc ?? $now;
-        $currentFrom = $filter->fromUtc ?? $currentTo->subDays($baselineDays);
-        $duration = max(1, (int) $currentFrom->diffInSeconds($currentTo));
+        $currentTo = $filter->toUtc ?? nowUtc();
+        $currentFrom = $filter->fromUtc ?? utcAddDays($currentTo, -$baselineDays);
+        $currentFromTs = strtotime($currentFrom . ' UTC');
+        $currentToTs = strtotime($currentTo . ' UTC');
+        $duration = max(1, $currentToTs - $currentFromTs);
         $baselineTo = $currentFrom;
-        $baselineFrom = $currentFrom->subSeconds($duration);
+        $baselineFrom = gmdate(STANDARD_DATE_TIME_FORMAT, $currentFromTs - $duration);
 
         $currentSummary = $this->summary(filter: new ReportFilter(
             accountId: $filter->accountId,
@@ -328,7 +328,7 @@ final readonly class AnalyticsService
             currentTo: $currentTo,
             baselineFrom: $baselineFrom,
             baselineTo: $baselineTo,
-            baselineDays: max(1, (int) $baselineFrom->diffInDays($baselineTo)),
+            baselineDays: max(1, (int) ((strtotime($baselineTo . ' UTC') - strtotime($baselineFrom . ' UTC')) / 86400)),
             metrics: $metrics,
             lowSample: $currentSummary->totalTrades < 20 || $baselineSummary->totalTrades < 20,
         );

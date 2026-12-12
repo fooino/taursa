@@ -8,7 +8,6 @@ use App\Models\Tag;
 use App\Services\Analytics\AnalyticsService;
 use App\Services\Analytics\ChartData;
 use App\Support\Accounts\SelectedAccount;
-use App\Support\Timezone\LocalDateTime;
 use App\Support\Timezone\TimezoneContext;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Title;
@@ -56,13 +55,12 @@ final class Index extends Component
             return view(view: 'livewire.analytics.empty')->title('Analytics');
         }
 
-        $localDateTime = app(LocalDateTime::class);
         $fromUtc = null;
         $toUtc = null;
 
         try {
-            $fromUtc = $this->from === '' ? null : $localDateTime->toUtc(value: $this->from);
-            $toUtc = $this->to === '' ? null : $localDateTime->toUtc(value: $this->to)->addDay();
+            $fromUtc = $this->from === '' ? null : localDayStartUtc($this->from);
+            $toUtc = $this->to === '' ? null : utcAddDays(localDayStartUtc($this->to), 1);
         } catch (Throwable) {
             $fromUtc = null;
             $toUtc = null;

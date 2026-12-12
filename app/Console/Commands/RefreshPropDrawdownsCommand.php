@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Models\Account;
 use App\Services\Accounts\AccountBalanceService;
-use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 
 final class RefreshPropDrawdownsCommand extends Command
@@ -15,7 +14,7 @@ final class RefreshPropDrawdownsCommand extends Command
 
     public function handle(AccountBalanceService $balanceService): int
     {
-        $today = CarbonImmutable::now()->utc()->startOfDay();
+        $today = substr(nowUtc(), 0, 10) . ' 00:00:00';
         $accounts = Account::query()
             ->where(function ($query): void {
                 $query->whereNotNull(columns: $query->qualifyColumn(column: 'daily_max_drawdown_percent'))
@@ -24,7 +23,7 @@ final class RefreshPropDrawdownsCommand extends Command
             })
             ->where(function ($query) use ($today): void {
                 $query->whereNull(columns: $query->qualifyColumn(column: 'drawdowns_calculated_on'))
-                    ->orWhereDate(column: $query->qualifyColumn(column: 'drawdowns_calculated_on'), operator: '<', value: $today->toDateString());
+                    ->orWhereDate(column: $query->qualifyColumn(column: 'drawdowns_calculated_on'), operator: '<', value: substr($today, 0, 10));
             })
             ->get();
 
@@ -45,7 +44,7 @@ final class RefreshPropDrawdownsCommand extends Command
                 'daily_max_drawdown_amount' => $dailyAmount,
                 'max_drawdown_amount'       => $maxAmount,
                 'target_amount'             => $targetAmount,
-                'drawdowns_calculated_on'   => $today->toDateString(),
+                'drawdowns_calculated_on'   => substr($today, 0, 10),
             ]);
 
             $this->info(sprintf('Calculated prop limits for %s.', $account->name));

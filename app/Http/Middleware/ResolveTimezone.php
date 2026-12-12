@@ -33,7 +33,7 @@ final readonly class ResolveTimezone
         $response->headers->setCookie(new Cookie(
             name: 'taursa_timezone',
             value: $timezone,
-            expire: now()->addYear()->getTimestamp(),
+            expire: time() + 31536000,
             path: '/',
             secure: $request->isSecure(),
             httpOnly: true,

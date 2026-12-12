@@ -86,8 +86,8 @@ describe('MT5 import', function (): void {
             ->and(number((string) $gold->current_stop_loss))->toBe('1995')
             ->and(number((string) $gold->net_pnl))->toBe('99')
             ->and(number(roundClose((string) $gold->r_multiple, 4)))->toBe('0.99')
-            ->and($gold->opened_at?->format(STANDARD_DATE_TIME_FORMAT))->toBe('2026-11-29 10:37:06')
-            ->and($gold->closed_at?->format(STANDARD_DATE_TIME_FORMAT))->toBe('2026-11-29 12:37:06');
+            ->and($gold->opened_at)->toBe('2026-11-29 10:37:06')
+            ->and($gold->closed_at)->toBe('2026-11-29 12:37:06');
 
         $eur = Trade::query()->where('external_id', 'position:2222')->firstOrFail();
         expect(number((string) $eur->initial_stop_loss))->toBe('1.105')
@@ -96,7 +96,7 @@ describe('MT5 import', function (): void {
 
         $cancelled = Trade::query()->where('external_id', 'order:3333')->firstOrFail();
         expect($cancelled->status)->toBe(TradeStatus::Cancelled)
-            ->and($cancelled->closed_at?->format(STANDARD_DATE_TIME_FORMAT))->toBe('2026-12-01 06:30:00')
+            ->and($cancelled->closed_at)->toBe('2026-12-01 06:30:00')
             ->and(number((string) $cancelled->risk_percent))->toBe('0.5');
     });
 

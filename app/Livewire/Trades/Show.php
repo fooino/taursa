@@ -11,7 +11,6 @@ use App\Domain\Exceptions\InvalidTradeException;
 use App\Domain\Services\ExcursionCalculator;
 use App\Models\Trade;
 use App\Services\Trades\TradeTimeline;
-use App\Support\Timezone\LocalDateTime;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
@@ -61,10 +60,10 @@ final class Show extends Component
         $this->activeAction = $action;
         $this->resetValidation();
         $this->exit_price = null;
-        $this->exit_at_local = app(LocalDateTime::class)->nowForInput();
+        $this->exit_at_local = nowLocal();
         $this->exit_note = null;
         $this->level_note = null;
-        $this->level_at_local = app(LocalDateTime::class)->nowForInput();
+        $this->level_at_local = nowLocal();
 
         if (in_array($action, ['reduce', 'close'], true)) {
             $this->exit_lots = $trade->remainingLots();
@@ -131,9 +130,9 @@ final class Show extends Component
 
         $trade = $this->trade();
 
-        try {
-            $exitedAt = app(LocalDateTime::class)->toUtc(value: $validated['exit_at_local']);
-        } catch (Throwable) {
+        $exitedAt = localToUtc($validated['exit_at_local']);
+
+        if ($exitedAt === null) {
             $this->addError(name: 'exit_at_local', message: 'Enter a valid exit time.');
 
             return;
@@ -184,9 +183,9 @@ final class Show extends Component
             ],
         ]);
 
-        try {
-            $occurredAt = app(LocalDateTime::class)->toUtc(value: $validated['level_at_local']);
-        } catch (Throwable) {
+        $occurredAt = localToUtc($validated['level_at_local']);
+
+        if ($occurredAt === null) {
             $this->addError(name: 'level_at_local', message: 'Enter a valid time.');
 
             return;
@@ -232,9 +231,9 @@ final class Show extends Component
             ],
         ]);
 
-        try {
-            $occurredAt = app(LocalDateTime::class)->toUtc(value: $validated['level_at_local']);
-        } catch (Throwable) {
+        $occurredAt = localToUtc($validated['level_at_local']);
+
+        if ($occurredAt === null) {
             $this->addError(name: 'level_at_local', message: 'Enter a valid time.');
 
             return;

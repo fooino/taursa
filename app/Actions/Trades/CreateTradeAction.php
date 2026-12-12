@@ -155,7 +155,7 @@ final readonly class CreateTradeAction
                 throw InvalidTradeException::field(field: 'exit_lots', message: 'A trade created as closed must exit the full lot size.');
             }
 
-            if ($exit->exitedAt->lessThan($data->openedAt)) {
+            if ($exit->exitedAt < $data->openedAt) {
                 throw InvalidTradeException::field(field: 'exit_at', message: 'The exit time can not be before the entry time.');
             }
         }

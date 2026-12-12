@@ -4,7 +4,6 @@ namespace Tests\Unit\Models;
 
 use App\Models\Trade;
 use App\Models\TradeExit;
-use App\Support\Timezone\TimezoneContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -19,23 +18,10 @@ describe('Trade exit model', function (): void {
             'lot_size'  => '0.0500000000',
         ])->fresh();
 
-        expect($tradeExit->exited_at->format('Y-m-d H:i:s'))->toBe('2026-11-29 10:37:00')
+        expect($tradeExit->exited_at)->toBe('2026-11-29 10:37:00')
             ->and($tradeExit->label())->toBe('Exit 4,040.1')
             ->and($tradeExit->price_prettified)->toBe('4,040.1')
             ->and($tradeExit->lot_size_prettified)->toBe('0.05');
-    });
-
-    it('exposes localized exited at accessors', function (): void {
-
-        app(TimezoneContext::class)->set(timezone: 'Asia/Tehran');
-
-        $tradeExit = TradeExit::factory()->create([
-            'exited_at' => '2026-11-29 10:37:00',
-        ])->fresh();
-
-        expect($tradeExit->exited_at_local)->toBe('2026-11-29 14:07:00')
-            ->and($tradeExit->exited_at_tz)->toBe('1405-09-08 14:07:00')
-            ->and($tradeExit->exited_at_iso)->toBe('2026-11-29T10:37:00+00:00');
     });
 
     it('belongs to a trade', function (): void {

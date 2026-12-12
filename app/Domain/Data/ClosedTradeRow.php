@@ -4,7 +4,6 @@ namespace App\Domain\Data;
 
 use App\Enums\Direction;
 use App\Enums\OrderType;
-use Carbon\CarbonImmutable;
 
 /**
  * Flat, analytics-ready snapshot of a closed trade.
@@ -23,8 +22,8 @@ final readonly class ClosedTradeRow
         public string $currency,
         public Direction $direction,
         public OrderType $orderType,
-        public CarbonImmutable $openedAt,
-        public CarbonImmutable $closedAt,
+        public string $openedAt,
+        public string $closedAt,
         public string $entryPrice,
         public string|null $initialStopLoss,
         public string|null $initialTakeProfit,

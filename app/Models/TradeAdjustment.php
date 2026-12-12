@@ -4,11 +4,9 @@ namespace App\Models;
 
 use App\Models\Concerns\HasActivityLog;
 use App\Enums\AdjustmentType;
-use App\Support\Timezone\HasLocalizedTimestamps;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,8 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 final class TradeAdjustment extends Model
 {
     use HasActivityLog,
-        HasFactory,
-        HasLocalizedTimestamps;
+        HasFactory;
 
     /*
     |--------------------------------------------------------------------------
@@ -38,24 +35,8 @@ final class TradeAdjustment extends Model
     protected function casts(): array
     {
         return [
-            'type'        => AdjustmentType::class,
-            'occurred_at' => 'datetime',
+            'type' => AdjustmentType::class,
         ];
-    }
-
-    protected function occurredAtLocal(): Attribute
-    {
-        return Attribute::get(fn(): string => $this->toLocalTime(value: $this->occurred_at) ?? '—');
-    }
-
-    protected function occurredAtTz(): Attribute
-    {
-        return Attribute::get(fn(): string => $this->toCalendarLocal(value: $this->occurred_at) ?? '—');
-    }
-
-    protected function occurredAtIso(): Attribute
-    {
-        return Attribute::get(fn(): string|null => $this->toUtcIso(value: $this->occurred_at));
     }
 
     protected function getFromPricePrettifiedAttribute(): string|null

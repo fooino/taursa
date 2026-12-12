@@ -9,7 +9,6 @@ use App\Models\Symbol;
 use App\Models\Trade;
 use App\Models\User;
 use App\Services\News\ForexFactoryEconomicCalendarProvider;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
@@ -19,7 +18,7 @@ function forexFactoryPayload(): array
         [
             'title'    => 'US CPI',
             'country'  => 'USD',
-            'date'     => CarbonImmutable::now()->subDay()->setTimezone('America/New_York')->format('Y-m-d\T12:30:00P'),
+            'date'     => date('Y-m-d', strtotime('-1 day')) . 'T12:30:00-05:00',
             'impact'   => 'High',
             'actual'   => '3.1%',
             'forecast' => '3.0%',
@@ -28,7 +27,7 @@ function forexFactoryPayload(): array
         [
             'title'   => 'Low impact event',
             'country' => 'EUR',
-            'date'    => CarbonImmutable::now()->subDay()->setTimezone('America/New_York')->format('Y-m-d\T09:00:00P'),
+            'date'    => date('Y-m-d', strtotime('-1 day')) . 'T09:00:00-05:00',
             'impact'  => 'Low',
         ],
     ];
@@ -43,14 +42,14 @@ describe('News providers', function (): void {
         ]);
 
         $events = app(ForexFactoryEconomicCalendarProvider::class)->fetch(
-            from: CarbonImmutable::now()->subDays(7),
-            to: CarbonImmutable::now()->addDays(7),
+            from: utcAddDays(nowUtc(), -7),
+            to: utcAddDays(nowUtc(), 7),
         );
 
         expect($events)->toHaveCount(1)
             ->and($events[0]->title)->toBe('US CPI')
             ->and($events[0]->currency)->toBe('USD')
-            ->and($events[0]->scheduledAt->timezoneName)->toBe('UTC');
+            ->and($events[0]->scheduledAt)->toBeString();
     });
 
     it('the sync action upserts high impact events idempotently', function (): void {

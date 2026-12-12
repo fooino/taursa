@@ -6,7 +6,6 @@ use App\Enums\Direction;
 use App\Enums\OrderType;
 use App\Enums\TradeSource;
 use App\Enums\TradeStatus;
-use Carbon\CarbonImmutable;
 
 /**
  * Typed plan for creating or updating a trade.
@@ -24,7 +23,7 @@ final readonly class TradeData
         public Direction $direction,
         public OrderType $orderType,
         public TradeStatus $status,
-        public CarbonImmutable|null $openedAt,
+        public string|null $openedAt,
         public string $entryPrice,
         public string|null $initialStopLoss,
         public string|null $initialTakeProfit,

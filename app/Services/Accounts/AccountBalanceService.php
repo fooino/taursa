@@ -3,14 +3,13 @@
 namespace App\Services\Accounts;
 
 use App\Models\Account;
-use Carbon\CarbonImmutable;
 
 final readonly class AccountBalanceService
 {
     /**
      * Calculate the account balance at a point in time, or now when null.
      */
-    public function balanceAt(Account $account, CarbonImmutable|null $at = null): string
+    public function balanceAt(Account $account, string|null $at = null): string
     {
         $trades = $account->closedTrades()->closedBefore(at: $at);
 

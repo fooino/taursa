@@ -5,7 +5,6 @@ namespace Tests\Unit\Models;
 use App\Enums\AdjustmentType;
 use App\Models\Trade;
 use App\Models\TradeAdjustment;
-use App\Support\Timezone\TimezoneContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -22,23 +21,10 @@ describe('Trade adjustment model', function (): void {
         ])->fresh();
 
         expect($adjustment->type)->toBe(AdjustmentType::TakeProfitMoved)
-            ->and($adjustment->occurred_at->format('Y-m-d H:i:s'))->toBe('2026-11-29 10:37:00')
+            ->and($adjustment->occurred_at)->toBe('2026-11-29 10:37:00')
             ->and($adjustment->label())->toBe('Take profit moved')
             ->and($adjustment->from_price_prettified)->toBe('4,030.1')
             ->and($adjustment->to_price_prettified)->toBe('4,040.2');
-    });
-
-    it('exposes localized occurred at accessors', function (): void {
-
-        app(TimezoneContext::class)->set(timezone: 'Asia/Tehran');
-
-        $adjustment = TradeAdjustment::factory()->create([
-            'occurred_at' => '2026-11-29 10:37:00',
-        ])->fresh();
-
-        expect($adjustment->occurred_at_local)->toBe('2026-11-29 14:07:00')
-            ->and($adjustment->occurred_at_tz)->toBe('1405-09-08 14:07:00')
-            ->and($adjustment->occurred_at_iso)->toBe('2026-11-29T10:37:00+00:00');
     });
 
     it('returns null for a missing from price prettified value', function (): void {

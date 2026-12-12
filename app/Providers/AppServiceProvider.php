@@ -6,12 +6,10 @@ use App\Events\TradeClosed;
 use App\Listeners\RecalculateAccountBalanceListener;
 use App\Support\Accounts\SelectedAccount;
 use App\Support\Timezone\TimezoneContext;
-use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -55,8 +53,6 @@ class AppServiceProvider extends ServiceProvider
      */
     protected function configureDefaults(): void
     {
-        Date::use(CarbonImmutable::class);
-
         Model::shouldBeStrict(!app()->isProduction());
 
         Password::defaults(

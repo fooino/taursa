@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -158,7 +157,7 @@ final class ActivityLog extends SpatieActivity
         }
 
         try {
-            $from = CarbonImmutable::parse($date)->startOfDay();
+            $from = $date . ' 00:00:00';
 
             $query->where(column: $query->qualifyColumn('created_at'), operator: '>=', value: $from);
         } catch (Throwable) {
@@ -174,7 +173,7 @@ final class ActivityLog extends SpatieActivity
         }
 
         try {
-            $to = CarbonImmutable::parse($date)->endOfDay();
+            $to = $date . ' 23:59:59';
 
             $query->where(column: $query->qualifyColumn('created_at'), operator: '<=', value: $to);
         } catch (Throwable) {

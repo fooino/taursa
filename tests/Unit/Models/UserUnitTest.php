@@ -3,7 +3,6 @@
 namespace Tests\Unit\Models;
 
 use App\Models\User;
-use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 
@@ -27,7 +26,7 @@ describe('User model', function (): void {
 
         $user = User::factory()->create(['password' => 'secret-password']);
 
-        expect($user->email_verified_at)->toBeInstanceOf(CarbonImmutable::class)
+        expect($user->email_verified_at)->toBeString()
             ->and($user->password)->not->toBe('secret-password')
             ->and(Hash::check('secret-password', $user->password))->toBeTrue();
     });

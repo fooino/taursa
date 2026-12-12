@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Enums\AccountTransactionType;
 use App\Models\Concerns\HasActivityLog;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -38,8 +37,7 @@ final class AccountTransaction extends Model
     protected function casts(): array
     {
         return [
-            'type'        => AccountTransactionType::class,
-            'occurred_at' => 'datetime',
+            'type' => AccountTransactionType::class,
         ];
     }
 
@@ -66,7 +64,7 @@ final class AccountTransaction extends Model
     }
 
     #[Scope]
-    public function occurredAtOrBefore(Builder $query, CarbonImmutable|null $at): void
+    public function occurredAtOrBefore(Builder $query, string|null $at): void
     {
         if ($at !== null) {
             $query->where(column: $query->qualifyColumn(column: 'occurred_at'), operator: '<=', value: $at);

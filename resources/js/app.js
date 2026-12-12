@@ -137,9 +137,9 @@ function updateJalaliDatetimeField(field) {
     const hidden = field.querySelector('[data-jalali-datetime-hidden]');
     if (!dateInput || !timeInput || !hidden) return;
 
-    const date = dateInput.dataset.gregorian || '';
+    const date = dateInput.value || '';
     const time = normalizeTime24(timeInput.value) || '00:00';
-    hidden.value = date === '' ? '' : `${date}T${time}`;
+    hidden.value = date === '' ? '' : `${date} ${time}:00`;
     hidden.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
@@ -150,7 +150,7 @@ function updateNativeDatetimeField(field) {
     if (!dateInput || !timeInput || !hidden) return;
 
     const time = normalizeTime24(timeInput.value) || '00:00';
-    hidden.value = dateInput.value === '' ? '' : `${dateInput.value}T${time}`;
+    hidden.value = dateInput.value === '' ? '' : `${dateInput.value} ${time}:00`;
     hidden.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
@@ -227,7 +227,7 @@ function initJalaliDatepickers(root = document) {
                 } else {
                     const hidden = field.querySelector('[data-jalali-hidden]');
                     if (hidden) {
-                        hidden.value = payload.iso;
+                        hidden.value = input.value;
                         hidden.dispatchEvent(new Event('input', { bubbles: true }));
                     }
                 }

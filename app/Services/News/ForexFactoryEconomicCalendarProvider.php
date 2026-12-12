@@ -5,7 +5,6 @@ namespace App\Services\News;
 use App\Domain\Contracts\EconomicCalendarProvider;
 use App\Domain\Data\EconomicEventData;
 use App\Domain\Exceptions\EconomicCalendarUnavailableException;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -14,7 +13,7 @@ final readonly class ForexFactoryEconomicCalendarProvider implements EconomicCal
     /**
      * Fetch the free Forex Factory weekly JSON feed.
      */
-    public function fetch(CarbonImmutable $from, CarbonImmutable $to): array
+    public function fetch(string $from, string $to): array
     {
         try {
             $response = Http::timeout(15)
@@ -42,12 +41,19 @@ final readonly class ForexFactoryEconomicCalendarProvider implements EconomicCal
             }
 
             try {
-                $scheduledAt = CarbonImmutable::parse((string) ($row['date'] ?? ''))->utc();
+                $rawDate = trim((string) ($row['date'] ?? ''));
+                $timestamp = strtotime($rawDate);
+
+                if ($timestamp === false) {
+                    continue;
+                }
+
+                $scheduledAt = gmdate(STANDARD_DATE_TIME_FORMAT, $timestamp);
             } catch (Throwable) {
                 continue;
             }
 
-            if ($scheduledAt->lessThan($from) || $scheduledAt->greaterThan($to)) {
+            if ($scheduledAt < $from || $scheduledAt > $to) {
                 continue;
             }
 
@@ -60,7 +66,7 @@ final readonly class ForexFactoryEconomicCalendarProvider implements EconomicCal
 
             $events[] = new EconomicEventData(
                 source: 'forexfactory',
-                externalId: sha1($scheduledAt->format(STANDARD_DATE_TIME_FORMAT) . '|' . $currency . '|' . $title),
+                externalId: sha1($scheduledAt . '|' . $currency . '|' . $title),
                 title: $title,
                 currency: $currency,
                 scheduledAt: $scheduledAt,

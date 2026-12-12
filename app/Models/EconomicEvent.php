@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasActivityLog;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -30,8 +29,7 @@ final class EconomicEvent extends Model
     protected function casts(): array
     {
         return [
-            'scheduled_at' => 'datetime',
-            'raw'          => 'array',
+            'raw' => 'array',
         ];
     }
 
@@ -41,7 +39,7 @@ final class EconomicEvent extends Model
     |--------------------------------------------------------------------------
     */
     #[Scope]
-    public function betweenUtc(Builder $query, CarbonImmutable $from, CarbonImmutable $to): void
+    public function betweenUtc(Builder $query, string $from, string $to): void
     {
         $query->where(column: $query->qualifyColumn(column: 'scheduled_at'), operator: '>=', value: $from)->where(column: $query->qualifyColumn(column: 'scheduled_at'), operator: '<=', value: $to);
     }

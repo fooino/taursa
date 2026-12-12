@@ -17,7 +17,6 @@ use App\Models\Account;
 use App\Models\Emotion;
 use App\Models\Symbol;
 use App\Models\Tag;
-use Carbon\CarbonImmutable;
 
 function tradeData(Account $account, Symbol $symbol, array $overrides = []): TradeData
 {
@@ -27,7 +26,7 @@ function tradeData(Account $account, Symbol $symbol, array $overrides = []): Tra
         direction: $overrides['direction'] ?? Direction::Buy,
         orderType: $overrides['orderType'] ?? OrderType::Market,
         status: $overrides['status'] ?? TradeStatus::Open,
-        openedAt: $overrides['openedAt'] ?? CarbonImmutable::parse('2026-11-29 10:37:00', 'UTC'),
+        openedAt: $overrides['openedAt'] ?? '2026-11-29 10:37:00',
         entryPrice: $overrides['entryPrice'] ?? '4020',
         initialStopLoss: $overrides['initialStopLoss'] ?? '4010',
         initialTakeProfit: array_key_exists('initialTakeProfit', $overrides)
@@ -93,7 +92,7 @@ describe('Trade actions', function (): void {
         $trade = app(CreateTradeAction::class)->execute(
             data: tradeData(account: $account, symbol: $symbol, overrides: ['status' => TradeStatus::Closed]),
             exit: new TradeExitInput(
-                exitedAt: CarbonImmutable::parse('2026-11-29 12:07:00', 'UTC'),
+                exitedAt: '2026-11-29 12:07:00',
                 price: '4040',
                 lotSize: '0.05',
             ),
@@ -104,7 +103,7 @@ describe('Trade actions', function (): void {
             ->and(number((string) $trade->net_pnl))->toBe('100')
             ->and(number((string) $trade->r_multiple))->toBe('2')
             ->and(number((string) $trade->average_exit_price))->toBe('4040')
-            ->and($trade->closed_at?->format(STANDARD_DATE_TIME_FORMAT))->toBe('2026-11-29 12:07:00');
+            ->and($trade->closed_at)->toBe('2026-11-29 12:07:00');
     });
 
     it('it records partial exits and closes the trade on the final lot', function (): void {
@@ -115,7 +114,7 @@ describe('Trade actions', function (): void {
         $trade = app(RecordTradeExitAction::class)->execute(
             trade: $trade,
             input: new TradeExitInput(
-                exitedAt: CarbonImmutable::parse('2026-11-29 12:00:00', 'UTC'),
+                exitedAt: '2026-11-29 12:00:00',
                 price: '4030',
                 lotSize: '0.02',
                 note: 'TP1',
@@ -130,7 +129,7 @@ describe('Trade actions', function (): void {
         $trade = app(RecordTradeExitAction::class)->execute(
             trade: $trade,
             input: new TradeExitInput(
-                exitedAt: CarbonImmutable::parse('2026-11-29 13:00:00', 'UTC'),
+                exitedAt: '2026-11-29 13:00:00',
                 price: '4040',
                 lotSize: '0.03',
                 note: 'TP2',
@@ -151,13 +150,13 @@ describe('Trade actions', function (): void {
 
         $trade = app(MoveStopLossAction::class)->execute(
             trade: $trade,
-            occurredAt: CarbonImmutable::parse('2026-11-29 12:00:00', 'UTC'),
+            occurredAt: '2026-11-29 12:00:00',
             price: '4020',
             note: 'Risk free',
         );
 
         expect(number((string) $trade->current_stop_loss))->toBe('4020')
-            ->and($trade->became_risk_free_at?->format(STANDARD_DATE_TIME_FORMAT))->toBe('2026-11-29 12:00:00')
+            ->and($trade->became_risk_free_at)->toBe('2026-11-29 12:00:00')
             ->and($trade->adjustments)->toHaveCount(1);
     });
 
@@ -178,7 +177,7 @@ describe('Trade actions', function (): void {
         app(RecordTradeExitAction::class)->execute(
             trade: $trade,
             input: new TradeExitInput(
-                exitedAt: CarbonImmutable::parse('2026-11-29 12:00:00', 'UTC'),
+                exitedAt: '2026-11-29 12:00:00',
                 price: '4040',
                 lotSize: '0.06',
             ),
@@ -193,7 +192,7 @@ describe('Trade actions', function (): void {
         $trade = app(RecordTradeExitAction::class)->execute(
             trade: $trade,
             input: new TradeExitInput(
-                exitedAt: CarbonImmutable::parse('2026-11-29 12:00:00', 'UTC'),
+                exitedAt: '2026-11-29 12:00:00',
                 price: '4040',
                 lotSize: '0.04',
             ),

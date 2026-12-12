@@ -10,12 +10,9 @@ use App\Enums\TradeOutcome;
 use App\Enums\TradeSource;
 use App\Enums\TradeStatus;
 use App\Events\TradeClosed;
-use App\Support\Timezone\HasLocalizedTimestamps;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -28,7 +25,6 @@ final class Trade extends Model
 {
     use HasActivityLog,
         HasFactory,
-        HasLocalizedTimestamps,
         SoftDeletes;
 
     /*
@@ -135,8 +131,6 @@ final class Trade extends Model
             'direction'           => Direction::class,
             'order_type'          => OrderType::class,
             'status'              => TradeStatus::class,
-            'opened_at'           => 'datetime',
-            'closed_at'           => 'datetime',
             'entry_price'         => 'decimal:10',
             'initial_stop_loss'   => 'decimal:10',
             'initial_take_profit' => 'decimal:10',
@@ -158,39 +152,8 @@ final class Trade extends Model
             'exited_lots'         => 'decimal:10',
             'mae_price'           => 'decimal:10',
             'mfe_price'           => 'decimal:10',
-            'became_risk_free_at' => 'datetime',
             'source'              => TradeSource::class,
         ];
-    }
-
-    protected function openedAtLocal(): Attribute
-    {
-        return Attribute::get(fn(): string|null => $this->toLocalTime(value: $this->opened_at));
-    }
-
-    protected function openedAtTz(): Attribute
-    {
-        return Attribute::get(fn(): string|null => $this->toCalendarLocal(value: $this->opened_at));
-    }
-
-    protected function openedAtIso(): Attribute
-    {
-        return Attribute::get(fn(): string|null => $this->toUtcIso(value: $this->opened_at));
-    }
-
-    protected function closedAtLocal(): Attribute
-    {
-        return Attribute::get(fn(): string|null => $this->toLocalTime(value: $this->closed_at));
-    }
-
-    protected function closedAtTz(): Attribute
-    {
-        return Attribute::get(fn(): string|null => $this->toCalendarLocal(value: $this->closed_at));
-    }
-
-    protected function closedAtIso(): Attribute
-    {
-        return Attribute::get(fn(): string|null => $this->toUtcIso(value: $this->closed_at));
     }
 
     protected function getEntryPricePrettifiedAttribute(): string
@@ -298,11 +261,6 @@ final class Trade extends Model
         return $this->mfe_price === null ? null : numberFormat(number: $this->mfe_price);
     }
 
-    protected function becameRiskFreeAtLocal(): Attribute
-    {
-        return Attribute::get(fn(): string|null => $this->toLocalTime(value: $this->became_risk_free_at));
-    }
-
     /*
     |--------------------------------------------------------------------------
     | Scopes
@@ -361,7 +319,7 @@ final class Trade extends Model
     }
 
     #[Scope]
-    public function openedBetween(Builder $query, CarbonImmutable|null $from = null, CarbonImmutable|null $to = null): void
+    public function openedBetween(Builder $query, string|null $from = null, string|null $to = null): void
     {
         if ($from !== null) {
 
@@ -389,7 +347,7 @@ final class Trade extends Model
     }
 
     #[Scope]
-    public function closedBefore(Builder $query, CarbonImmutable|null $at): void
+    public function closedBefore(Builder $query, string|null $at): void
     {
         if ($at !== null) {
             $query->where(column: $query->qualifyColumn(column: 'closed_at'), operator: '<', value: $at);
@@ -397,7 +355,7 @@ final class Trade extends Model
     }
 
     #[Scope]
-    public function closedBetween(Builder $query, CarbonImmutable|null $from, CarbonImmutable|null $to): void
+    public function closedBetween(Builder $query, string|null $from, string|null $to): void
     {
         if ($from !== null) {
             $query->where(column: $query->qualifyColumn(column: 'closed_at'), operator: '>=', value: $from);

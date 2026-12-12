@@ -7,7 +7,6 @@ use App\Enums\TradeSource;
 use App\Models\Account;
 use App\Models\ImportBatch;
 use App\Models\Trade;
-use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -38,10 +37,10 @@ describe('Import batch model', function (): void {
             ->and($batch->original_filename)->toBe('statement.html')
             ->and($batch->status)->toBe(ImportStatus::Completed)
             ->and($batch->statement_timezone)->toBe('Europe/London')
-            ->and($batch->statement_from)->toBeInstanceOf(CarbonImmutable::class)
-            ->and($batch->statement_from->format('Y-m-d H:i:s'))->toBe('2026-12-01 00:00:00')
-            ->and($batch->statement_to)->toBeInstanceOf(CarbonImmutable::class)
-            ->and($batch->statement_to->format('Y-m-d H:i:s'))->toBe('2026-12-10 00:00:00')
+            ->and($batch->statement_from)->toBeString()
+            ->and($batch->statement_from)->toBe('2026-12-01 00:00:00')
+            ->and($batch->statement_to)->toBeString()
+            ->and($batch->statement_to)->toBe('2026-12-10 00:00:00')
             ->and($batch->imported_count)->toBe(12)
             ->and($batch->updated_count)->toBe(3)
             ->and($batch->skipped_count)->toBe(1)

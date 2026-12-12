@@ -27,7 +27,6 @@ final class DailyNote extends Model
     protected function casts(): array
     {
         return [
-            'note_date' => 'date',
         ];
     }
 
@@ -44,6 +43,6 @@ final class DailyNote extends Model
     */
     public function label(): string
     {
-        return $this->note_date?->format('Y-m-d') ?? 'Daily note';
+        return $this->note_date ?? 'Daily note';
     }
 }

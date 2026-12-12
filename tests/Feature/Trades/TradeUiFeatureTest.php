@@ -16,7 +16,6 @@ use App\Models\Tag;
 use App\Models\Trade;
 use App\Models\User;
 use App\Support\Timezone\TimezoneContext;
-use Carbon\CarbonImmutable;
 use Livewire\Livewire;
 
 function tradeFormContext(): array
@@ -57,7 +56,7 @@ describe('Trade UI', function (): void {
             ->set('direction', 'buy')
             ->set('order_type', 'market')
             ->set('status', 'open')
-            ->set('opened_at_local', '2026-11-29T14:07')
+            ->set('opened_at_local', '1405-09-08T14:07')
             ->set('entry_price', '4020')
             ->set('initial_stop_loss', '4010')
             ->set('initial_take_profit', '4040')
@@ -71,7 +70,7 @@ describe('Trade UI', function (): void {
         expect(number($trade->entry_price))->toBe('4020')
             ->and(number((string) $trade->risk_amount))->toBe('50')
             ->and(number((string) $trade->risk_percent))->toBe('0.5')
-            ->and($trade->opened_at?->format(STANDARD_DATE_TIME_FORMAT))->toBe('2026-11-29 10:37:00');
+            ->and($trade->opened_at)->toBe('2026-11-29 10:37:00');
     });
 
     it('the form logs a closed backfill with its first exit', function (): void {
@@ -81,12 +80,12 @@ describe('Trade UI', function (): void {
             ->set('account_id', $account->id)
             ->set('symbol_id', $symbol->id)
             ->set('status', 'closed')
-            ->set('opened_at_local', '2026-11-29T14:07')
+            ->set('opened_at_local', '1405-09-08T14:07')
             ->set('entry_price', '4020')
             ->set('initial_stop_loss', '4010')
             ->set('initial_take_profit', '4040')
             ->set('lot_size', '0.05')
-            ->set('exit_at_local', '2026-11-29T15:07')
+            ->set('exit_at_local', '1405-09-08T15:07')
             ->set('exit_price', '4040')
             ->set('exit_lots', '0.05')
             ->call('save')
@@ -130,7 +129,7 @@ describe('Trade UI', function (): void {
                 direction: Direction::Buy,
                 orderType: OrderType::Market,
                 status: TradeStatus::Open,
-                openedAt: CarbonImmutable::parse('2026-11-29 10:37:00', 'UTC'),
+                openedAt: '2026-11-29 10:37:00',
                 entryPrice: '4020',
                 initialStopLoss: '4010',
                 initialTakeProfit: '4040',
@@ -149,14 +148,14 @@ describe('Trade UI', function (): void {
             ->call('openAction', 'reduce')
             ->set('exit_price', '4030')
             ->set('exit_lots', '0.02')
-            ->set('exit_at_local', '2026-11-29T15:00')
+            ->set('exit_at_local', '1405-09-08T15:00')
             ->call('recordExit')
             ->assertHasNoErrors();
 
         Livewire::test(Show::class, ['trade' => $trade])
             ->call('openAction', 'stop')
             ->set('level_price', '4020')
-            ->set('level_at_local', '2026-11-29T15:10')
+            ->set('level_at_local', '1405-09-08T15:10')
             ->call('moveStop')
             ->assertHasNoErrors();
 

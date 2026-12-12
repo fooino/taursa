@@ -22,7 +22,6 @@ use App\Models\Symbol;
 use App\Models\Tag;
 use App\Models\Trade;
 use App\Support\Accounts\SelectedAccount;
-use App\Support\Timezone\LocalDateTime;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -125,8 +124,8 @@ final class Form extends Component
             $this->order_type = $trade->order_type->value;
             $this->status = $trade->status->value;
             $this->opened_at_local = $trade->opened_at === null
-                ? app(LocalDateTime::class)->nowForInput()
-                : app(LocalDateTime::class)->toInput(value: $trade->opened_at);
+                ? nowLocal()
+                : utcToLocal($trade->opened_at);
             $this->entry_price = $trade->entry_price;
             $this->initial_stop_loss = nullIfBlank(value: $trade->initial_stop_loss);
             $this->initial_take_profit = nullIfBlank(value: $trade->initial_take_profit);
@@ -158,8 +157,8 @@ final class Form extends Component
 
         $this->account_id = app(SelectedAccount::class)->id() ?? ($this->accounts[0]['id'] ?? null);
         $this->symbol_id = $this->symbols[0]['id'] ?? null;
-        $this->opened_at_local = app(LocalDateTime::class)->nowForInput();
-        $this->exit_at_local = app(LocalDateTime::class)->nowForInput();
+        $this->opened_at_local = nowLocal();
+        $this->exit_at_local = nowLocal();
 
         if ($this->symbol_id !== null) {
             $this->lot_size = '0.01';
@@ -173,9 +172,9 @@ final class Form extends Component
     {
         $validated = $this->doValidation();
 
-        try {
-            $openedAt = app(LocalDateTime::class)->toUtc(value: $validated['opened_at_local']);
-        } catch (Throwable) {
+        $openedAt = localToUtc($validated['opened_at_local']);
+
+        if ($openedAt === null) {
             $this->addError(name: 'opened_at_local', message: 'Enter a valid entry date and time.');
 
             return;
@@ -184,18 +183,20 @@ final class Form extends Component
         $exit = null;
 
         if ($this->requiresExit()) {
-            try {
-                $exit = new TradeExitInput(
-                    exitedAt: app(LocalDateTime::class)->toUtc(value: $validated['exit_at_local'] !== '' ? $validated['exit_at_local'] : $validated['opened_at_local']),
-                    price: $validated['exit_price'],
-                    lotSize: $validated['exit_lots'] === null ? $validated['lot_size'] : $validated['exit_lots'],
-                    note: $validated['exit_note'],
-                );
-            } catch (Throwable) {
+            $exitedAt = localToUtc($validated['exit_at_local'] !== '' ? $validated['exit_at_local'] : $validated['opened_at_local']);
+
+            if ($exitedAt === null) {
                 $this->addError(name: 'exit_at_local', message: 'Enter a valid exit date and time.');
 
                 return;
             }
+
+            $exit = new TradeExitInput(
+                exitedAt: $exitedAt,
+                price: $validated['exit_price'],
+                lotSize: $validated['exit_lots'] === null ? $validated['lot_size'] : $validated['exit_lots'],
+                note: $validated['exit_note'],
+            );
         }
 
         $data = new TradeData(

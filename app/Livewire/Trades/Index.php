@@ -8,8 +8,6 @@ use App\Enums\TradeStatus;
 use App\Support\Accounts\SelectedAccount;
 use App\Models\Symbol;
 use App\Queries\Trades\TradeIndexQuery;
-use App\Support\Timezone\LocalDateTime;
-use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -69,13 +67,12 @@ final class Index extends Component
      */
     public function render(): View
     {
-        $localDateTime = app(LocalDateTime::class);
         $fromUtc = null;
         $toUtc = null;
 
         try {
-            $fromUtc = $this->from === '' ? null : $localDateTime->toUtc(value: $this->from);
-            $toUtc = $this->to === '' ? null : $localDateTime->toUtc(value: $this->to)->addDay();
+            $fromUtc = $this->from === '' ? null : localDayStartUtc($this->from);
+            $toUtc = $this->to === '' ? null : utcAddDays(localDayStartUtc($this->to), 1);
         } catch (Throwable) {
             $fromUtc = null;
             $toUtc = null;
@@ -88,8 +85,8 @@ final class Index extends Component
             direction: $this->direction === 'all' ? null : Direction::tryFrom($this->direction),
             orderType: $this->orderType === 'all' ? null : OrderType::tryFrom($this->orderType),
             search: trim($this->search),
-            fromUtc: $fromUtc instanceof CarbonImmutable ? $fromUtc : null,
-            toUtc: $toUtc instanceof CarbonImmutable ? $toUtc : null,
+            fromUtc: $fromUtc,
+            toUtc: $toUtc,
             perPage: $this->perPage,
         );
 

@@ -9,9 +9,7 @@ use App\Models\Symbol;
 use App\Models\Trade;
 use App\Services\Analytics\ForexSessionResolver;
 use App\Support\Accounts\SelectedAccount;
-use App\Support\Timezone\LocalDateTime;
 use App\Support\Timezone\TimezoneContext;
-use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Title;
@@ -40,14 +38,12 @@ final class Timeline extends Component
      */
     public function mount(): void
     {
-        $timezone = app(TimezoneContext::class)->get();
-
         if ($this->from === '') {
-            $this->from = CarbonImmutable::now($timezone)->subDays(14)->toDateString();
+            $this->from = utcToLocal(utcAddDays(nowUtc(), -14), 'Y-m-d') ?? '';
         }
 
         if ($this->to === '') {
-            $this->to = CarbonImmutable::now($timezone)->toDateString();
+            $this->to = utcToLocal(nowUtc(), 'Y-m-d') ?? '';
         }
 
         if (!app()->runningUnitTests()) {
@@ -73,7 +69,7 @@ final class Timeline extends Component
         try {
             $sync = app(SyncEconomicEventsAction::class);
             $sync->execute();
-            $this->lastSyncedAt = $sync->lastSyncedAt()?->setTimezone(app(TimezoneContext::class)->get())->format('M j, H:i');
+            $this->lastSyncedAt = utcToLocal($sync->lastSyncedAt(), 'M j, H:i');
             $this->newsError = null;
 
             if (!app()->runningUnitTests()) {
@@ -145,7 +141,7 @@ final class Timeline extends Component
                 continue;
             }
 
-            $end = $trade->closed_at ?? CarbonImmutable::now();
+            $end = $trade->closed_at ?? nowUtc();
             $pnl = $trade->net_pnl;
             $pnlValue = $pnl === null ? null : (float) $pnl;
             $color = $pnl !== null && greaterThan($pnl, 0) ? '#30d158' : ($pnl !== null && lessThan($pnl, 0) ? '#ff453a' : '#ff6b00');
@@ -156,8 +152,8 @@ final class Timeline extends Component
                 'account'  => $account->name,
                 'side'     => $trade->direction->label(),
                 'status'   => $trade->status->label(),
-                'start'    => $trade->opened_at->getTimestampMs(),
-                'end'      => $end->getTimestampMs(),
+                'start'    => strtotime($trade->opened_at . ' UTC') * 1000,
+                'end'      => strtotime($end . ' UTC') * 1000,
                 'open'     => $trade->closed_at === null,
                 'pnl'      => $pnlValue,
                 'pnlLabel' => $pnl !== null ? numberFormat($pnl) : '—',
@@ -174,8 +170,8 @@ final class Timeline extends Component
             $events[] = [
                 'title'     => $event->title,
                 'currency'  => $event->currency,
-                'time'      => $event->scheduled_at->getTimestampMs(),
-                'timeLabel' => $event->scheduled_at->setTimezone($timezone)->format('M j, H:i'),
+                'time'      => strtotime($event->scheduled_at . ' UTC') * 1000,
+                'timeLabel' => utcToLocal($event->scheduled_at, 'M j, H:i'),
                 'actual'    => $event->actual,
                 'forecast'  => $event->forecast,
                 'previous'  => $event->previous,
@@ -189,8 +185,8 @@ final class Timeline extends Component
             'events'    => $events,
             'sessions'  => app(ForexSessionResolver::class)->between(from: $fromUtc, to: $toUtc),
             'range'     => [
-                'min' => $fromUtc->getTimestampMs(),
-                'max' => $toUtc->getTimestampMs(),
+                'min' => strtotime($fromUtc . ' UTC') * 1000,
+                'max' => strtotime($toUtc . ' UTC') * 1000,
             ],
         ];
     }
@@ -198,7 +194,7 @@ final class Timeline extends Component
     /**
      * @return Collection<int, EconomicEvent>
      */
-    private function events(CarbonImmutable $from, CarbonImmutable $to): Collection
+    private function events(string $from, string $to): Collection
     {
         return EconomicEvent::query()
             ->where(column: (new EconomicEvent)->qualifyColumn(column: 'impact'), value: 'high')
@@ -207,21 +203,15 @@ final class Timeline extends Component
             ->get();
     }
 
-    private function fromUtc(): CarbonImmutable
+    private function fromUtc(): string
     {
-        try {
-            return app(LocalDateTime::class)->toUtc(value: $this->from);
-        } catch (Throwable) {
-            return CarbonImmutable::now()->subDays(14)->startOfDay();
-        }
+        return localDayStartUtc($this->from)
+            ?? substr(utcAddDays(nowUtc(), -14), 0, 10) . ' 00:00:00';
     }
 
-    private function toUtc(): CarbonImmutable
+    private function toUtc(): string
     {
-        try {
-            return app(LocalDateTime::class)->toUtc(value: $this->to)->addDay();
-        } catch (Throwable) {
-            return CarbonImmutable::now()->endOfDay();
-        }
+        return utcAddDays(localDayStartUtc($this->to), 1)
+            ?? substr(nowUtc(), 0, 10) . ' 23:59:59';
     }
 }

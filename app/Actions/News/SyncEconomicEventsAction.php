@@ -4,7 +4,6 @@ namespace App\Actions\News;
 
 use App\Models\EconomicEvent;
 use App\Services\News\EconomicCalendarManager;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Throwable;
 
@@ -22,7 +21,7 @@ final readonly class SyncEconomicEventsAction
 
         if (!$force && is_string($lastSync)) {
             try {
-                if (CarbonImmutable::parse($lastSync)->greaterThan(now()->subMinutes($ttlMinutes))) {
+                if (strtotime($lastSync . ' UTC') > strtotime(nowUtc() . ' UTC') - ($ttlMinutes * 60)) {
                     return 0;
                 }
             } catch (Throwable) {
@@ -37,8 +36,8 @@ final readonly class SyncEconomicEventsAction
         }
 
         try {
-            $from = CarbonImmutable::now()->subDays(7)->startOfDay();
-            $to = CarbonImmutable::now()->addDays(7)->endOfDay();
+            $from = substr(utcAddDays(nowUtc(), -7), 0, 10) . ' 00:00:00';
+            $to = substr(utcAddDays(nowUtc(), 7), 0, 10) . ' 23:59:59';
             $events = $this->calendarManager->fetch(from: $from, to: $to);
 
             foreach ($events as $event) {
@@ -63,8 +62,8 @@ final readonly class SyncEconomicEventsAction
 
             Cache::put(
                 key: 'economic-calendar:last-sync',
-                value: CarbonImmutable::now()->toIso8601String(),
-                ttl: now()->addDays(2),
+                value: nowUtc(),
+                ttl: 172800,
             );
 
             return count($events);
@@ -76,7 +75,7 @@ final readonly class SyncEconomicEventsAction
     /**
      * Return when the calendar was last refreshed.
      */
-    public function lastSyncedAt(): CarbonImmutable|null
+    public function lastSyncedAt(): string|null
     {
         $value = Cache::get('economic-calendar:last-sync');
 
@@ -84,10 +83,6 @@ final readonly class SyncEconomicEventsAction
             return null;
         }
 
-        try {
-            return CarbonImmutable::parse($value);
-        } catch (Throwable) {
-            return null;
-        }
+        return $value;
     }
 }

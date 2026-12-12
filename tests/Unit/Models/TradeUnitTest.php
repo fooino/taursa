@@ -18,8 +18,6 @@ use App\Models\Trade;
 use App\Models\TradeAdjustment;
 use App\Models\TradeAttachment;
 use App\Models\TradeExit;
-use App\Support\Timezone\TimezoneContext;
-use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -43,7 +41,7 @@ describe('Trade model', function (): void {
             ->and($trade->order_type)->toBe(OrderType::Market)
             ->and($trade->status)->toBe(TradeStatus::Open)
             ->and($trade->source)->toBe(TradeSource::Manual)
-            ->and($trade->opened_at->format('Y-m-d H:i:s'))->toBe('2026-11-29 10:37:00')
+            ->and($trade->opened_at)->toBe('2026-11-29 10:37:00')
             ->and($trade->closed_at)->toBeNull()
             ->and($trade->entry_price)->toBe('4020.0000000000')
             ->and($trade->initial_stop_loss)->toBe('4010.0000000000')
@@ -141,37 +139,6 @@ describe('Trade model', function (): void {
             ->and($empty->average_exit_price_prettified)->toBeNull()
             ->and($empty->mae_price_prettified)->toBeNull()
             ->and($empty->mfe_price_prettified)->toBeNull();
-    });
-
-    it('exposes localized opened at, closed at and risk free accessors', function (): void {
-
-        app(TimezoneContext::class)->set(timezone: 'Asia/Tehran');
-
-        $trade = Trade::factory()->create([
-            'opened_at'           => '2026-11-29 10:37:00',
-            'closed_at'           => '2026-11-29 12:37:00',
-            'became_risk_free_at' => '2026-11-29 11:37:00',
-        ])->fresh();
-
-        expect($trade->opened_at_local)->toBe('2026-11-29 14:07:00')
-            ->and($trade->opened_at_tz)->toBe('1405-09-08 14:07:00')
-            ->and($trade->opened_at_iso)->toBe('2026-11-29T10:37:00+00:00')
-            ->and($trade->closed_at->format('Y-m-d H:i:s'))->toBe('2026-11-29 12:37:00')
-            ->and($trade->closed_at_local)->toBe('2026-11-29 16:07:00')
-            ->and($trade->closed_at_tz)->toBe('1405-09-08 16:07:00')
-            ->and($trade->closed_at_iso)->toBe('2026-11-29T12:37:00+00:00')
-            ->and($trade->became_risk_free_at->format('Y-m-d H:i:s'))->toBe('2026-11-29 11:37:00')
-            ->and($trade->became_risk_free_at_local)->toBe('2026-11-29 15:07:00');
-
-        $open = Trade::factory()->create([
-            'closed_at'           => null,
-            'became_risk_free_at' => null,
-        ]);
-
-        expect($open->closed_at_local)->toBeNull()
-            ->and($open->closed_at_tz)->toBeNull()
-            ->and($open->closed_at_iso)->toBeNull()
-            ->and($open->became_risk_free_at_local)->toBeNull();
     });
 
     it('belongs to an account, company, symbol and import batch', function (): void {
@@ -347,11 +314,11 @@ describe('Trade model', function (): void {
         $last = Trade::factory()->create(['opened_at' => '2026-12-01 00:00:00']);
 
         expect(Trade::query()->openedBetween(
-            from: CarbonImmutable::parse('2026-11-10 00:00:00'),
-            to: CarbonImmutable::parse('2026-12-01 00:00:00'),
+            from: '2026-11-10 00:00:00',
+            to: '2026-12-01 00:00:00',
         )->pluck('id')->all())->toBe([$middle->id])
-            ->and(Trade::query()->openedBetween(from: CarbonImmutable::parse('2026-11-10 00:00:00'))->pluck('id')->all())->toBe([$middle->id, $last->id])
-            ->and(Trade::query()->openedBetween(to: CarbonImmutable::parse('2026-11-10 00:00:00'))->count())->toBe(1);
+            ->and(Trade::query()->openedBetween(from: '2026-11-10 00:00:00')->pluck('id')->all())->toBe([$middle->id, $last->id])
+            ->and(Trade::query()->openedBetween(to: '2026-11-10 00:00:00')->count())->toBe(1);
     });
 
     it('orders trades by the opened timestamp and id', function (): void {
@@ -369,11 +336,11 @@ describe('Trade model', function (): void {
         $second = Trade::factory()->closedWin()->create(['closed_at' => '2026-11-20 00:00:00']);
         Trade::factory()->closedWin()->create(['closed_at' => '2026-12-01 00:00:00']);
 
-        expect(Trade::query()->closedBefore(CarbonImmutable::parse('2026-11-15 00:00:00'))->pluck('id')->all())->toBe([$first->id])
+        expect(Trade::query()->closedBefore('2026-11-15 00:00:00')->pluck('id')->all())->toBe([$first->id])
             ->and(Trade::query()->closedBefore(null)->count())->toBe(3)
             ->and(Trade::query()->closedBetween(
-                from: CarbonImmutable::parse('2026-11-15 00:00:00'),
-                to: CarbonImmutable::parse('2026-12-01 00:00:00'),
+                from: '2026-11-15 00:00:00',
+                to: '2026-12-01 00:00:00',
             )->pluck('id')->all())->toBe([$second->id]);
     });
 

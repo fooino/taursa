@@ -6,7 +6,6 @@ use App\Enums\Direction;
 use App\Enums\OrderType;
 use App\Enums\TradeStatus;
 use App\Models\Trade;
-use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 final readonly class TradeIndexQuery
@@ -21,8 +20,8 @@ final readonly class TradeIndexQuery
         Direction|null $direction = null,
         OrderType|null $orderType = null,
         string $search = '',
-        CarbonImmutable|null $fromUtc = null,
-        CarbonImmutable|null $toUtc = null,
+        string|null $fromUtc = null,
+        string|null $toUtc = null,
         int $perPage = 20,
     ): LengthAwarePaginator {
         return Trade::query()

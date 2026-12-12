@@ -5,7 +5,6 @@ namespace App\Services\News;
 use App\Domain\Contracts\EconomicCalendarProvider;
 use App\Domain\Data\EconomicEventData;
 use App\Domain\Exceptions\EconomicCalendarUnavailableException;
-use Carbon\CarbonImmutable;
 
 final readonly class EconomicCalendarManager
 {
@@ -27,7 +26,7 @@ final readonly class EconomicCalendarManager
      *
      * @return list<EconomicEventData>
      */
-    public function fetch(CarbonImmutable $from, CarbonImmutable $to): array
+    public function fetch(string $from, string $to): array
     {
         return $this->driver()->fetch(from: $from, to: $to);
     }

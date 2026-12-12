@@ -8,7 +8,6 @@ use App\Domain\Data\ReportFilter;
 use App\Enums\AdjustmentType;
 use App\Models\Account;
 use App\Models\Trade;
-use Carbon\CarbonImmutable;
 use RuntimeException;
 
 final readonly class ClosedTradeReportQuery
@@ -70,8 +69,8 @@ final readonly class ClosedTradeReportQuery
                 currency: $currency,
                 direction: $trade->direction,
                 orderType: $trade->order_type,
-                openedAt: CarbonImmutable::instance($trade->opened_at ?? $trade->closed_at),
-                closedAt: CarbonImmutable::instance($trade->closed_at),
+                openedAt: (string) ($trade->opened_at ?? $trade->closed_at),
+                closedAt: (string) $trade->closed_at,
                 entryPrice: $trade->entry_price,
                 initialStopLoss: $trade->initial_stop_loss,
                 initialTakeProfit: $trade->initial_take_profit,

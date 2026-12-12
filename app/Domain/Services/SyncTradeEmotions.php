@@ -17,7 +17,7 @@ final readonly class SyncTradeEmotions
     {
         DB::table('trade_emotions')->where(column: 'trade_emotions.trade_id', value: $trade->id)->delete();
 
-        $now = now();
+        $now = nowUtc();
         $rows = [];
 
         foreach (['before' => $beforeIds, 'after' => $afterIds] as $phase => $ids) {

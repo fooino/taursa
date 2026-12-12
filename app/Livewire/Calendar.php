@@ -2,15 +2,15 @@
 
 namespace App\Livewire;
 
-use App\Enums\TradeStatus;
 use App\Actions\Calendar\SaveDailyNoteAction;
 use App\Domain\Data\DailyNoteData;
+use App\Enums\TradeStatus;
 use App\Models\DailyNote;
 use App\Models\Trade;
 use App\Support\Accounts\SelectedAccount;
-use App\Support\Timezone\LocalDateTime;
 use App\Support\Timezone\TimezoneContext;
-use Carbon\CarbonImmutable;
+use DateTimeImmutable;
+use DateTimeZone;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Title;
@@ -38,7 +38,7 @@ final class Calendar extends Component
     public function mount(): void
     {
         if (!$this->isValidMonth(month: $this->month)) {
-            $this->month = CarbonImmutable::now(app(TimezoneContext::class)->get())->format('Y-m');
+            $this->month = $this->nowLocal()->format('Y-m');
         }
     }
 
@@ -47,7 +47,7 @@ final class Calendar extends Component
      */
     public function previousMonth(): void
     {
-        $this->month = $this->monthStart()->subMonthNoOverflow()->format('Y-m');
+        $this->month = $this->monthStart()->modify('-1 month')->format('Y-m');
         $this->closeDay();
     }
 
@@ -56,7 +56,7 @@ final class Calendar extends Component
      */
     public function nextMonth(): void
     {
-        $this->month = $this->monthStart()->addMonthNoOverflow()->format('Y-m');
+        $this->month = $this->monthStart()->modify('+1 month')->format('Y-m');
         $this->closeDay();
     }
 
@@ -65,8 +65,10 @@ final class Calendar extends Component
      */
     public function goToToday(): void
     {
-        $this->month = CarbonImmutable::now(app(TimezoneContext::class)->get())->format('Y-m');
-        $this->selectDay(date: CarbonImmutable::now(app(TimezoneContext::class)->get())->toDateString());
+        $today = $this->nowLocal();
+
+        $this->month = $today->format('Y-m');
+        $this->selectDay(date: $today->format('Y-m-d'));
     }
 
     /**
@@ -74,18 +76,18 @@ final class Calendar extends Component
      */
     public function selectDay(string $date): void
     {
-        try {
-            $selected = CarbonImmutable::createFromFormat(STANDARD_DATE_FORMAT, $date, app(TimezoneContext::class)->get());
-        } catch (Throwable) {
+        $selected = DateTimeImmutable::createFromFormat(
+            format: '!Y-m-d',
+            datetime: $date,
+            timezone: $this->timezone(),
+        );
+
+        if (!$selected instanceof DateTimeImmutable || $selected->format('Y-m-d') !== $date) {
             return;
         }
 
-        if (!$selected instanceof CarbonImmutable) {
-            return;
-        }
-
-        $this->selectedDate = $selected->toDateString();
-        $note = DailyNote::query()->where(column: (new DailyNote)->qualifyColumn(column: 'note_date'), value: $this->selectedDate)->first();
+        $this->selectedDate = $date;
+        $note = DailyNote::query()->where(column: (new DailyNote)->qualifyColumn(column: 'note_date'), value: $date)->first();
 
         $this->preSessionNotes = $note?->pre_session_notes;
         $this->postSessionNotes = $note?->post_session_notes;
@@ -116,7 +118,7 @@ final class Calendar extends Component
         $validated = $this->doValidation();
 
         app(SaveDailyNoteAction::class)->execute(data: new DailyNoteData(
-            date: CarbonImmutable::parse($validated['selectedDate']),
+            date: $validated['selectedDate'],
             preSessionNotes: $validated['preSessionNotes'],
             postSessionNotes: $validated['postSessionNotes'],
             marketNotes: $validated['marketNotes'],
@@ -163,14 +165,12 @@ final class Calendar extends Component
      */
     public function render(): View
     {
-        $timezone = app(TimezoneContext::class)->get();
         $monthStart = $this->monthStart();
-        $monthEnd = $monthStart->endOfMonth();
-        $gridStart = $monthStart->startOfWeek(CarbonImmutable::MONDAY);
-        $gridEnd = $monthEnd->endOfWeek(CarbonImmutable::SUNDAY);
-        $localDateTime = app(LocalDateTime::class);
-        $startUtc = $localDateTime->toUtc(value: $gridStart->toDateString());
-        $endUtc = $localDateTime->toUtc(value: $gridEnd->toDateString())->addDay();
+        $monthEnd = $monthStart->modify('last day of this month');
+        $gridStart = $monthStart->modify('-' . ((int) $monthStart->format('N') - 1) . ' days');
+        $gridEnd = $monthEnd->modify('+' . (7 - (int) $monthEnd->format('N')) . ' days');
+        $startUtc = localToUtc($gridStart->format('Y-m-d') . ' 00:00:00');
+        $endUtc = utcAddDays(localToUtc($gridEnd->format('Y-m-d') . ' 00:00:00'), 1);
         $accountId = app(SelectedAccount::class)->id();
 
         $openedTrades = Trade::query()
@@ -188,26 +188,18 @@ final class Calendar extends Component
             ->forAccount($accountId)
             ->get();
 
-        $openedByDate = $openedTrades->groupBy(static function (Trade $trade) use ($timezone): string {
-            if ($trade->opened_at === null) {
-                return 'unknown';
-            }
-
-            return CarbonImmutable::instance($trade->opened_at)->setTimezone($timezone)->toDateString();
+        $openedByDate = $openedTrades->groupBy(static function (Trade $trade): string {
+            return utcToLocal($trade->opened_at, 'Y-m-d') ?? 'unknown';
         });
 
-        $closedByDate = $closedTrades->groupBy(static function (Trade $trade) use ($timezone): string {
-            if ($trade->closed_at === null) {
-                return 'unknown';
-            }
-
-            return CarbonImmutable::instance($trade->closed_at)->setTimezone($timezone)->toDateString();
+        $closedByDate = $closedTrades->groupBy(static function (Trade $trade): string {
+            return utcToLocal($trade->closed_at, 'Y-m-d') ?? 'unknown';
         });
 
         $notes = DailyNote::query()
-            ->whereBetween(column: (new DailyNote)->qualifyColumn(column: 'note_date'), values: [$gridStart->toDateString(), $gridEnd->toDateString()])
+            ->whereBetween(column: (new DailyNote)->qualifyColumn(column: 'note_date'), values: [$gridStart->format('Y-m-d'), $gridEnd->format('Y-m-d')])
             ->get()
-            ->keyBy(static fn(DailyNote $note): string => $note->note_date->toDateString());
+            ->keyBy(static fn(DailyNote $note): string => (string) $note->note_date);
 
         $days = [];
         $monthlyNet = '0';
@@ -218,14 +210,15 @@ final class Calendar extends Component
         $redDays = 0;
         $bestDay = null;
         $worstDay = null;
+        $today = $this->nowLocal()->format('Y-m-d');
 
-        for ($date = $gridStart; $date->lessThanOrEqualTo($gridEnd); $date = $date->addDay()) {
-            $key = $date->toDateString();
+        for ($date = $gridStart; $date <= $gridEnd; $date = $date->modify('+1 day')) {
+            $key = $date->format('Y-m-d');
             $openGroup = $openedByDate->get($key, collect());
             $closedGroup = $closedByDate->get($key, collect());
             $net = $this->sumNet(rows: $closedGroup);
             $r = $this->sumR(rows: $closedGroup);
-            $isInMonth = $date->month === $monthStart->month && $date->year === $monthStart->year;
+            $isInMonth = $date->format('Y-m') === $monthStart->format('Y-m');
 
             if ($isInMonth) {
                 $monthlyNet = sum($monthlyNet, $net);
@@ -250,9 +243,9 @@ final class Calendar extends Component
 
             $days[] = [
                 'date'      => $key,
-                'day'       => $date->day,
+                'day'       => (int) $date->format('j'),
                 'in_month'  => $isInMonth,
-                'is_today'  => $date->isToday(),
+                'is_today'  => $key === $today,
                 'net'       => $net,
                 'r'         => $r,
                 'positions' => $openGroup->count(),
@@ -265,24 +258,24 @@ final class Calendar extends Component
 
         if ($this->selectedDate !== null) {
             try {
-                $selectedStart = $localDateTime->toUtc(value: $this->selectedDate);
-                $selectedEnd = $selectedStart->addDay();
+                $selectedStart = localToUtc($this->selectedDate . ' 00:00:00');
+                $selectedEnd = utcAddDays($selectedStart, 1);
 
-                $selectedTrades = Trade::query()
-                    ->with(relations: ['symbol', 'account'])
-                    ->where(function ($query) use ($selectedStart, $selectedEnd): void {
-                        $query->whereBetween(column: $query->qualifyColumn(column: 'opened_at'), values: [$selectedStart, $selectedEnd])
-                            ->orWhereBetween(column: $query->qualifyColumn(column: 'closed_at'), values: [$selectedStart, $selectedEnd]);
-                    })
-                    ->forAccount($accountId)
-                    ->orderBy(column: (new Trade)->qualifyColumn(column: 'opened_at'))
-                    ->get();
+                if ($selectedStart !== null && $selectedEnd !== null) {
+                    $selectedTrades = Trade::query()
+                        ->with(relations: ['symbol', 'account'])
+                        ->where(function ($query) use ($selectedStart, $selectedEnd): void {
+                            $query->whereBetween(column: $query->qualifyColumn(column: 'opened_at'), values: [$selectedStart, $selectedEnd])
+                                ->orWhereBetween(column: $query->qualifyColumn(column: 'closed_at'), values: [$selectedStart, $selectedEnd]);
+                        })
+                        ->forAccount($accountId)
+                        ->orderBy(column: (new Trade)->qualifyColumn(column: 'opened_at'))
+                        ->get();
+                }
             } catch (Throwable) {
                 $selectedTrades = collect();
             }
         }
-
-        $currency = 'USD';
 
         return view(view: 'livewire.calendar.index', data: [
             'days'             => $days,
@@ -298,7 +291,7 @@ final class Calendar extends Component
             'bestDay'          => $bestDay,
             'worstDay'         => $worstDay,
             'selectedTrades'   => $selectedTrades,
-            'currency'         => $currency,
+            'currency'         => 'USD',
         ])->title('Calendar');
     }
 
@@ -331,17 +324,17 @@ final class Calendar extends Component
     /**
      * Resolve the selected month start in the browser timezone.
      */
-    private function monthStart(): CarbonImmutable
+    private function monthStart(): DateTimeImmutable
     {
-        try {
-            $date = CarbonImmutable::createFromFormat(STANDARD_DATE_FORMAT, $this->month . '-01', app(TimezoneContext::class)->get());
-        } catch (Throwable) {
-            $date = null;
-        }
+        $date = DateTimeImmutable::createFromFormat(
+            format: '!Y-m-d',
+            datetime: $this->month . '-01',
+            timezone: $this->timezone(),
+        );
 
-        return $date instanceof CarbonImmutable
-            ? $date->startOfMonth()
-            : CarbonImmutable::now(app(TimezoneContext::class)->get())->startOfMonth();
+        return $date instanceof DateTimeImmutable
+            ? $date
+            : $this->nowLocal()->modify('first day of this month');
     }
 
     /**
@@ -350,5 +343,15 @@ final class Calendar extends Component
     private function isValidMonth(string $month): bool
     {
         return preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month) === 1;
+    }
+
+    private function nowLocal(): DateTimeImmutable
+    {
+        return new DateTimeImmutable(datetime: 'now', timezone: $this->timezone());
+    }
+
+    private function timezone(): DateTimeZone
+    {
+        return new DateTimeZone(app(TimezoneContext::class)->get());
     }
 }

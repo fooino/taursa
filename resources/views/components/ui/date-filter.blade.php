@@ -6,15 +6,7 @@
 
 @php
     $isJalali = app(App\Support\Timezone\TimezoneContext::class)->get() === 'Asia/Tehran';
-    $jalaliValue = $isJalali && $value
-        ? dateConvert(
-            date: $value,
-            format: 'Y/m/d',
-            from: 'UTC',
-            to: 'Asia/Tehran',
-            fallback: '',
-        )
-        : '';
+    $jalaliValue = $isJalali && $value ? str_replace('-', '/', (string) $value) : '';
     $class = 'h-10 min-w-0 flex-1 rounded-[4px] border border-line bg-canvas px-2 text-[12px] text-muted focus:border-brand/60 focus:outline-none';
 @endphp
 

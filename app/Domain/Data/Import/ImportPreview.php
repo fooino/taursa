@@ -2,8 +2,6 @@
 
 namespace App\Domain\Data\Import;
 
-use Carbon\CarbonImmutable;
-
 /**
  * Safe, display-oriented summary of a statement before committing it.
  */
@@ -22,8 +20,8 @@ final readonly class ImportPreview
         public int $duplicateCount,
         public array $unresolvedSymbols,
         public array $warnings,
-        public CarbonImmutable|null $firstOpenedAtUtc,
-        public CarbonImmutable|null $lastClosedAtUtc,
+        public string|null $firstOpenedAtUtc,
+        public string|null $lastClosedAtUtc,
         public int $accountId,
         public string $statementTimezone,
         public bool $includeCancelledOrders,
@@ -51,8 +49,8 @@ final readonly class ImportPreview
             'duplicate_count'          => $this->duplicateCount,
             'unresolved_symbols'       => $this->unresolvedSymbols,
             'warnings'                 => $this->warnings,
-            'first_opened_at_utc'      => $this->firstOpenedAtUtc?->format(STANDARD_DATE_TIME_FORMAT) . ' UTC',
-            'last_closed_at_utc'       => $this->lastClosedAtUtc?->format(STANDARD_DATE_TIME_FORMAT) . ' UTC',
+            'first_opened_at_utc'      => $this->firstOpenedAtUtc === null ? null : $this->firstOpenedAtUtc . ' UTC',
+            'last_closed_at_utc'       => $this->lastClosedAtUtc === null ? null : $this->lastClosedAtUtc . ' UTC',
             'account_id'               => $this->accountId,
             'statement_timezone'       => $this->statementTimezone,
             'include_cancelled_orders' => $this->includeCancelledOrders,

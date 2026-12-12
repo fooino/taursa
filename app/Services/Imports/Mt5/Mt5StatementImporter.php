@@ -22,7 +22,8 @@ use App\Models\Company;
 use App\Models\ImportBatch;
 use App\Models\Symbol;
 use App\Models\Trade;
-use Carbon\CarbonImmutable;
+use DateTimeImmutable;
+use DateTimeZone;
 use Fooino\Core\Facades\Date as FooinoDate;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -329,13 +330,13 @@ final readonly class Mt5StatementImporter
         foreach ($trades as $trade) {
             $openedAt = $trade->data->openedAt;
 
-            if ($openedAt !== null && ($firstOpenedAt === null || $openedAt->lessThan($firstOpenedAt))) {
+            if ($openedAt !== null && ($firstOpenedAt === null || $openedAt < $firstOpenedAt)) {
                 $firstOpenedAt = $openedAt;
             }
 
             $closedAt = $trade->closedAt ?? $trade->exit?->exitedAt;
 
-            if ($closedAt !== null && ($lastClosedAt === null || $closedAt->greaterThan($lastClosedAt))) {
+            if ($closedAt !== null && ($lastClosedAt === null || $closedAt > $lastClosedAt)) {
                 $lastClosedAt = $closedAt;
             }
         }
@@ -543,14 +544,20 @@ final readonly class Mt5StatementImporter
     /**
      * Convert a statement wall-clock timestamp into UTC.
      */
-    private function toUtc(string $local, string $timezone): CarbonImmutable|null
+    private function toUtc(string $local, string $timezone): string|null
     {
         try {
-            $parsed = CarbonImmutable::createFromFormat('Y.m.d H:i:s', $local, $timezone);
+            $parsed = DateTimeImmutable::createFromFormat(
+                format: 'Y.m.d H:i:s',
+                datetime: $local,
+                timezone: new DateTimeZone($timezone),
+            );
         } catch (Throwable) {
             return null;
         }
 
-        return $parsed instanceof CarbonImmutable ? $parsed->utc() : null;
+        return $parsed instanceof DateTimeImmutable
+            ? $parsed->setTimezone(new DateTimeZone('UTC'))->format(STANDARD_DATE_TIME_FORMAT)
+            : null;
     }
 }

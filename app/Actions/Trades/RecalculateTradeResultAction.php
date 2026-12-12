@@ -12,7 +12,6 @@ use App\Domain\Services\PlannedRewardRiskCalculator;
 use App\Domain\Services\TradeResultCalculator;
 use App\Enums\TradeStatus;
 use App\Models\Trade;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 final readonly class RecalculateTradeResultAction
@@ -124,7 +123,7 @@ final readonly class RecalculateTradeResultAction
                 $attributes['average_exit_price'] = $result->pnl->averageExitPrice;
 
                 $isFullyExited = greaterThanOrEqual($result->pnl->exitedLots, $trade->lot_size);
-                $closedAt = $trade->exits->max(static fn($exit): CarbonImmutable => $exit->exited_at);
+                $closedAt = $trade->exits->max(static fn($exit): string => $exit->exited_at);
 
                 if ($isFullyExited && !$trade->status->isUnfilled()) {
                     $attributes['status'] = TradeStatus::Closed;

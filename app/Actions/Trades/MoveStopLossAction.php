@@ -7,7 +7,6 @@ use App\Enums\AdjustmentType;
 use App\Enums\Direction;
 use App\Enums\TradeStatus;
 use App\Models\Trade;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 final readonly class MoveStopLossAction
@@ -15,7 +14,7 @@ final readonly class MoveStopLossAction
     /**
      * Record a stop-loss change and detect the risk-free moment.
      */
-    public function execute(Trade $trade, CarbonImmutable $occurredAt, string $price, string|null $note = null): Trade
+    public function execute(Trade $trade, string $occurredAt, string $price, string|null $note = null): Trade
     {
         if (!greaterThan($price, 0)) {
             throw InvalidTradeException::field(field: 'stop_loss', message: 'Stop loss must be greater than zero.');

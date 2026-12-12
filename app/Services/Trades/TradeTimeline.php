@@ -95,7 +95,7 @@ final readonly class TradeTimeline
             return null;
         }
 
-        $seconds = (int) $trade->opened_at->diffInSeconds($trade->closed_at, true);
+        $seconds = abs(strtotime($trade->closed_at . ' UTC') - strtotime($trade->opened_at . ' UTC'));
 
         $days = intdiv($seconds, 86400);
         $hours = intdiv($seconds % 86400, 3600);

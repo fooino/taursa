@@ -5,7 +5,6 @@ namespace Tests\Unit\Models;
 use App\Enums\AccountTransactionType;
 use App\Models\Account;
 use App\Models\AccountTransaction;
-use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -28,8 +27,8 @@ describe('Account transaction model', function (): void {
             ->and(number($transaction->amount))->toBe('2500.5')
             ->and($transaction->amount_prettified)->toBe('2,500.5')
             ->and($transaction->note)->toBe('Monthly payout')
-            ->and($transaction->occurred_at)->toBeInstanceOf(CarbonImmutable::class)
-            ->and($transaction->occurred_at->format('Y-m-d H:i:s'))->toBe('2026-12-01 10:30:00')
+            ->and($transaction->occurred_at)->toBeString()
+            ->and($transaction->occurred_at)->toBe('2026-12-01 10:30:00')
             ->and($transaction->label())->toBe('Withdrawal 2,500.5');
     });
 
@@ -74,7 +73,7 @@ describe('Account transaction model', function (): void {
             'occurred_at' => '2026-12-03 00:00:00',
         ]);
 
-        expect(AccountTransaction::query()->occurredAtOrBefore(CarbonImmutable::parse('2026-12-02'))->pluck('id')->all())
+        expect(AccountTransaction::query()->occurredAtOrBefore('2026-12-02')->pluck('id')->all())
             ->toBe([$early->id])
             ->and(AccountTransaction::query()->occurredAtOrBefore(null)->count())->toBe(2);
     });

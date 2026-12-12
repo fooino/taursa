@@ -34,7 +34,7 @@
         <x-ui.stat
             label="Best / worst day"
             :value="$bestDay ? $currency.' '.numberFormat($bestDay['net']) : '—'"
-            :hint="$bestDay ? Illuminate\Support\Carbon::parse($bestDay['date'])->format('M j') : 'No green day yet'"
+            :hint="$bestDay ? date('M j', strtotime($bestDay['date'])) : 'No green day yet'"
             tone="brand"
             icon="target"
         />
@@ -121,7 +121,7 @@
                     <div class="flex items-start justify-between gap-3 border-b border-brand/20 px-5 py-4">
                         <div>
                             <p class="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand">Daily notes</p>
-                            <h2 class="mt-1 text-base font-semibold tracking-[-0.02em] text-ink">{{ Illuminate\Support\Carbon::parse($selectedDate)->format('l, M j, Y') }}</h2>
+                            <h2 class="mt-1 text-base font-semibold tracking-[-0.02em] text-ink">{{ date('l, M j, Y', strtotime($selectedDate)) }}</h2>
                         </div>
                         <button type="button" wire:click="closeDay" class="p-1 text-muted hover:text-ink" aria-label="Close day">
                             <x-ui.icon name="x" class="size-4" />
@@ -167,11 +167,11 @@
                     <dl class="space-y-3 text-[12px]">
                         <div class="flex items-center justify-between gap-3">
                             <dt class="text-muted">Best day</dt>
-                            <dd class="tabular text-positive">{{ $bestDay ? Illuminate\Support\Carbon::parse($bestDay['date'])->format('M j').' · '.$currency.' '.numberFormat($bestDay['net']) : '—' }}</dd>
+                            <dd class="tabular text-positive">{{ $bestDay ? date('M j', strtotime($bestDay['date'])).' · '.$currency.' '.numberFormat($bestDay['net']) : '—' }}</dd>
                         </div>
                         <div class="flex items-center justify-between gap-3">
                             <dt class="text-muted">Worst day</dt>
-                            <dd class="tabular text-negative">{{ $worstDay ? Illuminate\Support\Carbon::parse($worstDay['date'])->format('M j').' · '.$currency.' '.numberFormat($worstDay['net']) : '—' }}</dd>
+                            <dd class="tabular text-negative">{{ $worstDay ? date('M j', strtotime($worstDay['date'])).' · '.$currency.' '.numberFormat($worstDay['net']) : '—' }}</dd>
                         </div>
                         <div class="flex items-center justify-between gap-3">
                             <dt class="text-muted">Closed trades</dt>

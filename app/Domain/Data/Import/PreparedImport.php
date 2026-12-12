@@ -2,8 +2,6 @@
 
 namespace App\Domain\Data\Import;
 
-use Carbon\CarbonImmutable;
-
 /**
  * Internal prepared import used by preview and commit.
  */
@@ -23,7 +21,7 @@ final readonly class PreparedImport
         public array $unresolvedSymbols,
         public array $positions,
         public array $orders,
-        public CarbonImmutable|null $firstOpenedAtUtc,
-        public CarbonImmutable|null $lastClosedAtUtc,
+        public string|null $firstOpenedAtUtc,
+        public string|null $lastClosedAtUtc,
     ) {}
 }

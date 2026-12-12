@@ -45,7 +45,7 @@ describe('Calendar', function (): void {
 
         $note = DailyNote::query()->firstOrFail();
 
-        expect($note->note_date->toDateString())->toBe('2026-12-02')
+        expect($note->note_date)->toBe('2026-12-02')
             ->and($note->pre_session_notes)->toBe('Watch the London open.')
             ->and($note->post_session_notes)->toBe('One clean A+ trade.');
     });

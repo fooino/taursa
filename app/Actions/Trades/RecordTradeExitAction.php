@@ -28,7 +28,7 @@ final readonly class RecordTradeExitAction
                 throw InvalidTradeException::field(field: 'status', message: 'Only an open position can be reduced or closed.');
             }
 
-            if ($locked->opened_at !== null && $input->exitedAt->lessThan($locked->opened_at)) {
+            if ($locked->opened_at !== null && $input->exitedAt < $locked->opened_at) {
                 throw InvalidTradeException::field(field: 'exited_at', message: 'The exit time can not be before the entry time.');
             }
 

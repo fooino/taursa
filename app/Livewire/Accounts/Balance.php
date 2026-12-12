@@ -6,12 +6,10 @@ use App\Actions\Accounts\RecordAccountTransactionAction;
 use App\Domain\Data\AccountTransactionData;
 use App\Enums\AccountTransactionType;
 use App\Models\Account;
-use App\Support\Timezone\LocalDateTime;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
 use Livewire\Component;
-use Throwable;
 
 #[Title('Account balance')]
 final class Balance extends Component
@@ -29,16 +27,16 @@ final class Balance extends Component
     public function mount(Account $account): void
     {
         $this->accountId = $account->id;
-        $this->occurredAtLocal = app(LocalDateTime::class)->nowForInput();
+        $this->occurredAtLocal = nowLocal();
     }
 
     public function save(RecordAccountTransactionAction $action): void
     {
         $validated = $this->doValidation();
 
-        try {
-            $occurredAt = app(LocalDateTime::class)->toUtc($validated['occurredAtLocal']);
-        } catch (Throwable) {
+        $occurredAt = localToUtc($validated['occurredAtLocal']);
+
+        if ($occurredAt === null) {
             $this->addError(name: 'occurredAtLocal', message: 'Enter a valid date and time.');
 
             return;
@@ -58,7 +56,7 @@ final class Balance extends Component
 
         $this->amount = null;
         $this->note = null;
-        $this->occurredAtLocal = app(LocalDateTime::class)->nowForInput();
+        $this->occurredAtLocal = nowLocal();
 
         $this->dispatch('notify', message: 'Balance transaction recorded.', variant: 'success');
     }

@@ -6,7 +6,6 @@ use App\Domain\Exceptions\InvalidTradeException;
 use App\Enums\AdjustmentType;
 use App\Enums\TradeStatus;
 use App\Models\Trade;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 final readonly class MoveTakeProfitAction
@@ -14,7 +13,7 @@ final readonly class MoveTakeProfitAction
     /**
      * Record a take-profit change while the position is open.
      */
-    public function execute(Trade $trade, CarbonImmutable $occurredAt, string $price, string|null $note = null): Trade
+    public function execute(Trade $trade, string $occurredAt, string $price, string|null $note = null): Trade
     {
         if (!greaterThan($price, 0)) {
             throw InvalidTradeException::field(field: 'take_profit', message: 'Take profit must be greater than zero.');

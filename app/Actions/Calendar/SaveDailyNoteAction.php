@@ -12,7 +12,7 @@ final readonly class SaveDailyNoteAction
     {
         return DB::transaction(function () use ($data): DailyNote {
             return DailyNote::query()->updateOrCreate(
-                attributes: ['note_date' => $data->date->toDateString()],
+                attributes: ['note_date' => $data->date],
                 values: [
                     'pre_session_notes'  => $data->preSessionNotes,
                     'post_session_notes' => $data->postSessionNotes,

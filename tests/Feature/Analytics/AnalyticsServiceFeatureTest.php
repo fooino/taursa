@@ -14,7 +14,6 @@ use App\Models\Tag;
 use App\Models\Trade;
 use App\Models\User;
 use App\Services\Analytics\AnalyticsService;
-use Carbon\CarbonImmutable;
 use Livewire\Livewire;
 
 function analyticsFixture(): array
@@ -144,8 +143,8 @@ describe('Analytics service', function (): void {
             ->and($emptyReport->summary->startingBalance)->toBe('5000');
 
         $dateReport = app(AnalyticsService::class)->build(filter: new ReportFilter(
-            fromUtc: CarbonImmutable::parse('2026-12-02 00:00:00', 'UTC'),
-            toUtc: CarbonImmutable::parse('2026-12-03 00:00:00', 'UTC'),
+            fromUtc: '2026-12-02 00:00:00',
+            toUtc: '2026-12-03 00:00:00',
             timezone: 'UTC',
         ));
         expect($dateReport->summary->totalTrades)->toBe(1)
@@ -229,8 +228,8 @@ describe('Analytics service', function (): void {
 
         $comparison = app(AnalyticsService::class)->compare(
             filter: new ReportFilter(
-                fromUtc: CarbonImmutable::parse('2026-12-05 00:00:00', 'UTC'),
-                toUtc: CarbonImmutable::parse('2026-12-10 00:00:00', 'UTC'),
+                fromUtc: '2026-12-05 00:00:00',
+                toUtc: '2026-12-10 00:00:00',
                 timezone: 'UTC',
             ),
             baselineDays: 30,

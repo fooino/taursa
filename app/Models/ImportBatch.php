@@ -27,8 +27,6 @@ final class ImportBatch extends Model
         return [
             'source'         => TradeSource::class,
             'status'         => ImportStatus::class,
-            'statement_from' => 'datetime',
-            'statement_to'   => 'datetime',
             'imported_count' => 'integer',
             'updated_count'  => 'integer',
             'skipped_count'  => 'integer',
