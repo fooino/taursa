@@ -26,7 +26,7 @@ trait HasLocalizedTimestamps
 
         $utc = $this->asCarbon(value: $value)->utc();
 
-        return Date::convert(
+        return dateConvert(
             date: $utc->format(STANDARD_DATE_TIME_FORMAT),
             format: STANDARD_DATE_TIME_FORMAT,
             from: 'UTC',

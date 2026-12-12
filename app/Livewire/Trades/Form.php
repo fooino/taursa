@@ -2,9 +2,11 @@
 
 namespace App\Livewire\Trades;
 
+use App\Actions\Tags\SaveTagAction;
 use App\Actions\Trades\CreateTradeAction;
 use App\Actions\Trades\StoreTradeAttachmentsAction;
 use App\Actions\Trades\UpdateTradeAction;
+use App\Domain\Data\TagData;
 use App\Domain\Data\TradeData;
 use App\Domain\Data\TradeExitInput;
 use App\Domain\Exceptions\InvalidTradeException;
@@ -264,7 +266,8 @@ final class Form extends Component
 
         $name = Str::limit($name, 60, '');
 
-        $tag = Tag::query()->firstOrCreate(['name' => $name]);
+        $tag = Tag::query()->where(column: (new Tag)->qualifyColumn(column: 'name'), value: $name)->first()
+            ?? app(SaveTagAction::class)->execute(data: new TagData(name: $name));
 
         if (!in_array($tag->id, $this->tag_ids, true)) {
             $this->tag_ids[] = $tag->id;
@@ -365,7 +368,7 @@ final class Form extends Component
         $search = trim($this->tag_search);
 
         return Tag::query()
-            ->when($search !== '', fn($query) => $query->where(column: $query->qualifyColumn(column: 'name'), operator: 'like', value: '%' . $search . '%'))
+            ->search($search)
             ->orderBy(column: (new Tag)->qualifyColumn(column: 'name'))
             ->limit(8)
             ->get();
@@ -610,8 +613,8 @@ final class Form extends Component
             $this->{$field} = sanitizeNumber(value: nullIfBlank(value: $this->{$field}));
         }
 
-        $this->notes = $this->notes === null ? null : nullIfBlank(value: $this->notes);
-        $this->exit_note = $this->exit_note === null ? null : nullIfBlank(value: $this->exit_note);
+        $this->notes = nullIfBlank(value: $this->notes);
+        $this->exit_note = nullIfBlank(value: $this->exit_note);
     }
 
     /**

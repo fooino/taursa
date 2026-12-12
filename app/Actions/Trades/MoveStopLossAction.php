@@ -2,8 +2,6 @@
 
 namespace App\Actions\Trades;
 
-use Fooino\Core\Facades\Math;
-
 use App\Domain\Exceptions\InvalidTradeException;
 use App\Enums\AdjustmentType;
 use App\Enums\Direction;
@@ -19,7 +17,7 @@ final readonly class MoveStopLossAction
      */
     public function execute(Trade $trade, CarbonImmutable $occurredAt, string $price, string|null $note = null): Trade
     {
-        if (!Math::greaterThan($price, 0)) {
+        if (!greaterThan($price, 0)) {
             throw InvalidTradeException::field(field: 'stop_loss', message: 'Stop loss must be greater than zero.');
         }
 
@@ -43,14 +41,14 @@ final readonly class MoveStopLossAction
             $attributes = ['current_stop_loss' => $price];
 
             $isRiskFree = $locked->direction === Direction::Buy
-                ? Math::greaterThanOrEqual($price, $locked->entry_price)
-                : Math::lessThanOrEqual($price, $locked->entry_price);
+                ? greaterThanOrEqual($price, $locked->entry_price)
+                : lessThanOrEqual($price, $locked->entry_price);
 
             if ($isRiskFree && $locked->became_risk_free_at === null) {
                 $attributes['became_risk_free_at'] = $occurredAt;
             }
 
-            $locked->forceFill($attributes)->save();
+            $locked->update($attributes);
 
             return $locked->refresh()->load(relations: ['adjustments', 'exits', 'tags', 'attachments']);
         }, attempts: 3);

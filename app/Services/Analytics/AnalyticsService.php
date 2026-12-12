@@ -2,8 +2,6 @@
 
 namespace App\Services\Analytics;
 
-use Fooino\Core\Facades\Math;
-
 use App\Domain\Data\BaselineComparison;
 use App\Domain\Data\BehaviorComparison;
 use App\Domain\Data\BreakdownRow;
@@ -84,12 +82,12 @@ final readonly class AnalyticsService
         foreach ($dataset->rows as $row) {
             $equity = sum($equity, $row->netPnl);
 
-            if (Math::greaterThan($equity, $peak)) {
+            if (greaterThan($equity, $peak)) {
                 $peak = $equity;
             }
 
             $drawdown = subtract($peak, $equity);
-            $drawdownPercent = Math::greaterThan($peak, 0)
+            $drawdownPercent = greaterThan($peak, 0)
                 ? divide(multiply($drawdown, 100), $peak)
                 : '0';
 
@@ -220,11 +218,11 @@ final readonly class AnalyticsService
         }
 
         foreach ($equityCurve as $point) {
-            if (Math::greaterThan($point->drawdown, $maxDrawdown)) {
+            if (greaterThan($point->drawdown, $maxDrawdown)) {
                 $maxDrawdown = $point->drawdown;
             }
 
-            if (Math::greaterThan($point->drawdownPercent, $maxDrawdownPercent)) {
+            if (greaterThan($point->drawdownPercent, $maxDrawdownPercent)) {
                 $maxDrawdownPercent = $point->drawdownPercent;
             }
         }
@@ -232,8 +230,8 @@ final readonly class AnalyticsService
         $winRate = $total > 0 ? divide(multiply((string) $wins, 100), (string) $total) : '0';
         $avgWin = $wins > 0 ? divide($grossProfit, (string) $wins) : null;
         $avgLoss = $losses > 0 ? divide($grossLoss, (string) $losses) : null;
-        $profitFactor = Math::greaterThan($grossLoss, 0) ? divide($grossProfit, $grossLoss) : null;
-        $payoffRatio = $avgWin !== null && $avgLoss !== null && Math::greaterThan($avgLoss, 0)
+        $profitFactor = greaterThan($grossLoss, 0) ? divide($grossProfit, $grossLoss) : null;
+        $payoffRatio = $avgWin !== null && $avgLoss !== null && greaterThan($avgLoss, 0)
             ? divide($avgWin, $avgLoss)
             : null;
 
@@ -364,14 +362,14 @@ final readonly class AnalyticsService
                 continue;
             }
 
-            if (!Math::greaterThan($mfeR, 0)) {
+            if (!greaterThan($mfeR, 0)) {
                 continue;
             }
 
             $realizedR = $row->rMultiple;
             $capture = divide(multiply($realizedR, 100), $mfeR);
 
-            if (Math::greaterThanOrEqual($mfeR, 1) && Math::lessThan($realizedR, 1)) {
+            if (greaterThanOrEqual($mfeR, 1) && lessThan($realizedR, 1)) {
                 $earlyExits++;
             }
 
@@ -443,8 +441,8 @@ final readonly class AnalyticsService
             netWithoutTop3: subtract($net, $top3),
             netWithoutTop5: subtract($net, $top5),
             largestWinner: $largestWinner,
-            largestWinnerShare: Math::greaterThan($grossProfit, 0) ? divide(multiply($largestWinner, 100), $grossProfit) : null,
-            topFivePercentShare: Math::greaterThan($grossProfit, 0) ? divide(multiply($topFivePercent, 100), $grossProfit) : null,
+            largestWinnerShare: greaterThan($grossProfit, 0) ? divide(multiply($largestWinner, 100), $grossProfit) : null,
+            topFivePercentShare: greaterThan($grossProfit, 0) ? divide(multiply($topFivePercent, 100), $grossProfit) : null,
             tradesFor50Percent: $this->tradesToReach(rows: $sorted, targetShare: 50),
             tradesFor80Percent: $this->tradesToReach(rows: $sorted, targetShare: 80),
         );
@@ -477,7 +475,7 @@ final readonly class AnalyticsService
             }
         }
 
-        if (!Math::greaterThan($grossProfit, 0)) {
+        if (!greaterThan($grossProfit, 0)) {
             return null;
         }
 
@@ -491,7 +489,7 @@ final readonly class AnalyticsService
 
             $cumulative = sum($cumulative, $row->netPnl);
 
-            if (Math::greaterThanOrEqual($cumulative, $target)) {
+            if (greaterThanOrEqual($cumulative, $target)) {
                 return $index + 1;
             }
         }
@@ -570,11 +568,11 @@ final readonly class AnalyticsService
             $risk = $row->riskPercent;
 
             $key = match (true) {
-                $risk === null                       => 'none',
-                Math::lessThanOrEqual($risk, '0.25') => '0.25',
-                Math::lessThanOrEqual($risk, '0.50') => '0.50',
-                Math::lessThanOrEqual($risk, '0.75') => '0.75',
-                default                              => 'above',
+                $risk === null                 => 'none',
+                lessThanOrEqual($risk, '0.25') => '0.25',
+                lessThanOrEqual($risk, '0.50') => '0.50',
+                lessThanOrEqual($risk, '0.75') => '0.75',
+                default                        => 'above',
             };
 
             $groups[$key][] = $row;
@@ -621,13 +619,13 @@ final readonly class AnalyticsService
             }
 
             $index = match (true) {
-                Math::lessThan($r, -2) => 0,
-                Math::lessThan($r, -1) => 1,
-                Math::lessThan($r, 0)  => 2,
-                Math::lessThan($r, 1)  => 3,
-                Math::lessThan($r, 2)  => 4,
-                Math::lessThan($r, 3)  => 5,
-                default                => 6,
+                lessThan($r, -2) => 0,
+                lessThan($r, -1) => 1,
+                lessThan($r, 0)  => 2,
+                lessThan($r, 1)  => 3,
+                lessThan($r, 2)  => 4,
+                lessThan($r, 3)  => 5,
+                default          => 6,
             };
 
             $counts[$index]++;
@@ -747,7 +745,7 @@ final readonly class AnalyticsService
             netPnl: $net,
             avgR: $rCount > 0 ? divide($rSum, (string) $rCount) : null,
             winRate: $count > 0 ? divide(multiply((string) $wins, 100), (string) $count) : null,
-            profitFactor: Math::greaterThan($grossLoss, 0) ? divide($grossProfit, $grossLoss) : null,
+            profitFactor: greaterThan($grossLoss, 0) ? divide($grossProfit, $grossLoss) : null,
         );
     }
 
@@ -834,7 +832,7 @@ final readonly class AnalyticsService
      */
     private function absolute(string $value): string
     {
-        return Math::lessThan($value, 0) ? multiply($value, '-1') : $value;
+        return lessThan($value, 0) ? multiply($value, '-1') : $value;
     }
 
     /**

@@ -2,9 +2,9 @@
 
 namespace App\Livewire;
 
-use Fooino\Core\Facades\Math;
-
 use App\Enums\TradeStatus;
+use App\Actions\Calendar\SaveDailyNoteAction;
+use App\Domain\Data\DailyNoteData;
 use App\Models\DailyNote;
 use App\Models\Trade;
 use App\Support\Accounts\SelectedAccount;
@@ -115,14 +115,12 @@ final class Calendar extends Component
 
         $validated = $this->doValidation();
 
-        DailyNote::query()->updateOrCreate(
-            attributes: ['note_date' => $validated['selectedDate']],
-            values: [
-                'pre_session_notes'  => $validated['preSessionNotes'],
-                'post_session_notes' => $validated['postSessionNotes'],
-                'market_notes'       => $validated['marketNotes'],
-            ],
-        );
+        app(SaveDailyNoteAction::class)->execute(data: new DailyNoteData(
+            date: CarbonImmutable::parse($validated['selectedDate']),
+            preSessionNotes: $validated['preSessionNotes'],
+            postSessionNotes: $validated['postSessionNotes'],
+            marketNotes: $validated['marketNotes'],
+        ));
 
         $this->dispatch('notify', message: 'Daily notes saved.', variant: 'success');
     }
@@ -132,9 +130,9 @@ final class Calendar extends Component
      */
     private function doValidation(): array
     {
-        $this->preSessionNotes = $this->preSessionNotes === null ? null : nullIfBlank(value: $this->preSessionNotes);
-        $this->postSessionNotes = $this->postSessionNotes === null ? null : nullIfBlank(value: $this->postSessionNotes);
-        $this->marketNotes = $this->marketNotes === null ? null : nullIfBlank(value: $this->marketNotes);
+        $this->preSessionNotes = nullIfBlank(value: $this->preSessionNotes);
+        $this->postSessionNotes = nullIfBlank(value: $this->postSessionNotes);
+        $this->marketNotes = nullIfBlank(value: $this->marketNotes);
 
         return $this->validate([
             'selectedDate' => [
@@ -234,16 +232,16 @@ final class Calendar extends Component
                 $monthlyPositions += $openGroup->count();
                 $monthlyCloses += $closedGroup->count();
 
-                if (Math::greaterThan($net, 0)) {
+                if (greaterThan($net, 0)) {
                     $greenDays++;
 
-                    if ($bestDay === null || Math::greaterThan($net, $bestDay['net'])) {
+                    if ($bestDay === null || greaterThan($net, $bestDay['net'])) {
                         $bestDay = ['date' => $key, 'net' => $net];
                     }
-                } elseif (Math::lessThan($net, 0)) {
+                } elseif (lessThan($net, 0)) {
                     $redDays++;
 
-                    if ($worstDay === null || Math::lessThan($net, $worstDay['net'])) {
+                    if ($worstDay === null || lessThan($net, $worstDay['net'])) {
                         $worstDay = ['date' => $key, 'net' => $net];
                     }
                 }

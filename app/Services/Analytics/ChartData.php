@@ -2,8 +2,6 @@
 
 namespace App\Services\Analytics;
 
-use Fooino\Core\Facades\Math;
-
 use App\Domain\Data\BreakdownRow;
 use App\Domain\Data\ClosedTradeRow;
 use App\Domain\Data\DistributionBucket;
@@ -137,7 +135,7 @@ final readonly class ChartData
     {
         $rows = array_slice($rows, 0, $limit);
         $colors = array_map(
-            static fn(BreakdownRow $row): string => Math::lessThan($row->netPnl, 0) ? '#ff453a' : '#30d158',
+            static fn(BreakdownRow $row): string => lessThan($row->netPnl, 0) ? '#ff453a' : '#30d158',
             $rows,
         );
 
@@ -259,7 +257,7 @@ final readonly class ChartData
                     [
                         'label'           => 'Trade P&L',
                         'data'            => array_map(static fn(ClosedTradeRow $row): float => (float) $row->netPnl, $sorted),
-                        'backgroundColor' => array_map(static fn(ClosedTradeRow $row): string => Math::lessThan($row->netPnl, 0) ? '#ff453a' : '#30d158', $sorted),
+                        'backgroundColor' => array_map(static fn(ClosedTradeRow $row): string => lessThan($row->netPnl, 0) ? '#ff453a' : '#30d158', $sorted),
                         'borderWidth'     => 0,
                         'borderRadius'    => 0,
                     ],

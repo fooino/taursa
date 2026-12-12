@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasActivityLog;
-use Fooino\Core\Facades\Math;
 
 use App\Enums\Direction;
 use App\Enums\OrderType;
@@ -266,6 +265,34 @@ final class Trade extends Model
         $query->where(column: $this->qualifyColumn(column: 'status'), value: TradeStatus::Closed->value);
     }
 
+    #[Scope]
+    public function closedBefore(Builder $query, CarbonImmutable|null $at): void
+    {
+        if ($at !== null) {
+            $query->where(column: $query->qualifyColumn(column: 'closed_at'), operator: '<', value: $at);
+        }
+    }
+
+    #[Scope]
+    public function closedBetween(Builder $query, CarbonImmutable|null $from, CarbonImmutable|null $to): void
+    {
+        if ($from !== null) {
+            $query->where(column: $query->qualifyColumn(column: 'closed_at'), operator: '>=', value: $from);
+        }
+
+        if ($to !== null) {
+            $query->where(column: $query->qualifyColumn(column: 'closed_at'), operator: '<', value: $to);
+        }
+    }
+
+    #[Scope]
+    public function forTag(Builder $query, int|null $tagId): void
+    {
+        if ($tagId !== null) {
+            $query->whereHas(relation: 'tags', callback: fn(Builder $tagQuery) => $tagQuery->whereKey(id: $tagId));
+        }
+    }
+
     /*
     |--------------------------------------------------------------------------
     | Relationships
@@ -343,7 +370,7 @@ final class Trade extends Model
     {
         $remaining = subtract($this->lot_size, $this->exited_lots);
 
-        return Math::lessThan($remaining, 0) ? '0' : $remaining;
+        return lessThan($remaining, 0) ? '0' : $remaining;
     }
 
     public function isOpen(): bool
@@ -363,9 +390,9 @@ final class Trade extends Model
         }
 
         return TradeOutcome::fromNetResult(comparison: match (true) {
-            Math::greaterThan($this->net_pnl, 0) => 1,
-            Math::lessThan($this->net_pnl, 0)    => -1,
-            default                              => 0,
+            greaterThan($this->net_pnl, 0) => 1,
+            lessThan($this->net_pnl, 0)    => -1,
+            default                        => 0,
         });
     }
 

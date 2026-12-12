@@ -2,8 +2,6 @@
 
 namespace App\Services\Imports\Mt5;
 
-use Fooino\Core\Facades\Math;
-
 use App\Actions\Trades\CreateTradeAction;
 use App\Domain\Contracts\StatementParser;
 use App\Domain\Data\Import\ImportPreview;
@@ -150,7 +148,7 @@ final readonly class Mt5StatementImporter
                         $attributes['closed_at'] = $preparedTrade->closedAt;
                     }
 
-                    $trade->forceFill($attributes)->save();
+                    $trade->update($attributes);
                     $imported++;
                 } catch (Throwable $exception) {
                     $skippedInvalid++;
@@ -373,7 +371,7 @@ final readonly class Mt5StatementImporter
                 initialTakeProfit: $initialTakeProfit,
                 lotSize: $position->volume,
                 conversionRate: '1',
-                commission: Math::lessThan($position->commission, 0) ? multiply($position->commission, '-1') : $position->commission,
+                commission: lessThan($position->commission, 0) ? multiply($position->commission, '-1') : $position->commission,
                 swap: $position->swap,
                 maePrice: null,
                 mfePrice: null,

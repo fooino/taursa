@@ -2,8 +2,6 @@
 
 namespace App\Domain\Services;
 
-use Fooino\Core\Facades\Math;
-
 use App\Domain\Exceptions\InvalidRiskException;
 
 final readonly class PlannedRewardRiskCalculator
@@ -19,7 +17,7 @@ final readonly class PlannedRewardRiskCalculator
 
         $risk = subtract($entryPrice, $initialStopLoss);
 
-        if (Math::lessThan($risk, 0)) {
+        if (lessThan($risk, 0)) {
             $risk = multiply($risk, '-1');
         }
 
@@ -29,7 +27,7 @@ final readonly class PlannedRewardRiskCalculator
 
         $reward = subtract($takeProfit, $entryPrice);
 
-        if (Math::lessThan($reward, 0)) {
+        if (lessThan($reward, 0)) {
             $reward = multiply($reward, '-1');
         }
 

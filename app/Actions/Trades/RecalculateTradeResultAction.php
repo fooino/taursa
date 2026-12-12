@@ -2,8 +2,6 @@
 
 namespace App\Actions\Trades;
 
-use Fooino\Core\Facades\Math;
-
 use App\Domain\Contracts\RiskCalculator;
 use App\Domain\Data\ExitInput;
 use App\Domain\Data\PnlInput;
@@ -110,7 +108,7 @@ final readonly class RecalculateTradeResultAction
                 $attributes['net_pnl'] = $result->pnl->netPnl;
                 $attributes['r_multiple'] = $result->rMultiple;
 
-                if ($trade->balance_at_entry !== null && Math::greaterThan($trade->balance_at_entry, 0)) {
+                if ($trade->balance_at_entry !== null && greaterThan($trade->balance_at_entry, 0)) {
                     $attributes['pnl_percent'] = divide(
                         multiply($result->pnl->netPnl, 100),
                         $trade->balance_at_entry,
@@ -118,7 +116,7 @@ final readonly class RecalculateTradeResultAction
                 }
                 $attributes['average_exit_price'] = $result->pnl->averageExitPrice;
 
-                $isFullyExited = Math::greaterThanOrEqual($result->pnl->exitedLots, $trade->lot_size);
+                $isFullyExited = greaterThanOrEqual($result->pnl->exitedLots, $trade->lot_size);
                 $closedAt = $trade->exits->max(static fn($exit): CarbonImmutable => $exit->exited_at);
 
                 if ($isFullyExited && !$trade->status->isUnfilled()) {
@@ -132,7 +130,7 @@ final readonly class RecalculateTradeResultAction
                 $attributes['closed_at'] = null;
             }
 
-            $trade->forceFill($attributes)->save();
+            $trade->update($attributes);
 
             return $trade->refresh()->load(relations: ['account', 'symbol', 'exits', 'adjustments', 'tags', 'attachments']);
         }, attempts: 3);

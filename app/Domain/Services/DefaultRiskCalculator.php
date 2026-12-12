@@ -2,8 +2,6 @@
 
 namespace App\Domain\Services;
 
-use Fooino\Core\Facades\Math;
-
 use App\Domain\Contracts\RiskCalculator;
 use App\Domain\Data\RiskInput;
 use App\Domain\Data\RiskResult;
@@ -20,7 +18,7 @@ final readonly class DefaultRiskCalculator implements RiskCalculator
 
         $riskPerUnit = subtract($input->entryPrice, $input->stopLoss);
 
-        if (Math::lessThan($riskPerUnit, 0)) {
+        if (lessThan($riskPerUnit, 0)) {
             $riskPerUnit = multiply($riskPerUnit, '-1');
         }
 
@@ -43,27 +41,27 @@ final readonly class DefaultRiskCalculator implements RiskCalculator
      */
     private function validate(RiskInput $input): void
     {
-        if (!Math::greaterThan($input->entryPrice, 0)) {
+        if (!greaterThan($input->entryPrice, 0)) {
             throw InvalidRiskException::field(field: 'entry_price', reason: 'The entry price must be greater than zero.');
         }
 
-        if (!Math::greaterThan($input->stopLoss, 0)) {
+        if (!greaterThan($input->stopLoss, 0)) {
             throw InvalidRiskException::field(field: 'stop_loss', reason: 'The stop loss must be greater than zero.');
         }
 
-        if (!Math::greaterThan($input->lotSize, 0)) {
+        if (!greaterThan($input->lotSize, 0)) {
             throw InvalidRiskException::field(field: 'lot_size', reason: 'The lot size must be greater than zero.');
         }
 
-        if (!Math::greaterThan($input->contractSize, 0)) {
+        if (!greaterThan($input->contractSize, 0)) {
             throw InvalidRiskException::field(field: 'contract_size', reason: 'The contract size must be greater than zero.');
         }
 
-        if (!Math::greaterThan($input->conversionRate, 0)) {
+        if (!greaterThan($input->conversionRate, 0)) {
             throw InvalidRiskException::field(field: 'conversion_rate', reason: 'The conversion rate must be greater than zero.');
         }
 
-        if (!Math::greaterThan($input->accountBalance, 0)) {
+        if (!greaterThan($input->accountBalance, 0)) {
             throw InvalidRiskException::field(field: 'account_balance', reason: 'The account balance must be greater than zero.');
         }
     }

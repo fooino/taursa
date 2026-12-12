@@ -114,6 +114,23 @@ if (window.PardisEngine) {
     window.PardisEngine.toPersianNum = (value) => String(value);
 }
 
+function normalizeTime24(value) {
+    const raw = String(value ?? '').trim();
+    if (raw === '') return '';
+
+    if (raw.includes(':')) {
+        const [hours = '', minutes = ''] = raw.split(':');
+        return `${hours.replace(/\D/g, '').slice(0, 2).padStart(2, '0')}:${minutes.replace(/\D/g, '').slice(0, 2)}`;
+    }
+
+    const digits = raw.replace(/\D/g, '').slice(0, 4);
+    if (digits === '') return '';
+
+    if (digits.length <= 2) return digits;
+
+    return `${digits.slice(0, 2)}:${digits.slice(2)}`;
+}
+
 function updateJalaliDatetimeField(field) {
     const dateInput = field.querySelector('input[data-jalali-date]');
     const timeInput = field.querySelector('input[data-jalali-time]');
@@ -121,9 +138,65 @@ function updateJalaliDatetimeField(field) {
     if (!dateInput || !timeInput || !hidden) return;
 
     const date = dateInput.dataset.gregorian || '';
-    hidden.value = date === '' ? '' : `${date}T${timeInput.value || '00:00'}`;
+    const time = normalizeTime24(timeInput.value) || '00:00';
+    hidden.value = date === '' ? '' : `${date}T${time}`;
     hidden.dispatchEvent(new Event('input', { bubbles: true }));
 }
+
+function updateNativeDatetimeField(field) {
+    const dateInput = field.querySelector('input[data-native-date]');
+    const timeInput = field.querySelector('input[data-native-time]');
+    const hidden = field.querySelector('[data-native-datetime-hidden]');
+    if (!dateInput || !timeInput || !hidden) return;
+
+    const time = normalizeTime24(timeInput.value) || '00:00';
+    hidden.value = dateInput.value === '' ? '' : `${dateInput.value}T${time}`;
+    hidden.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function initNativeDatetimeFields(root = document) {
+    root.querySelectorAll?.('[data-native-datetime-field]').forEach((field) => {
+        if (field.dataset.nativeReady === 'true') return;
+        field.dataset.nativeReady = 'true';
+
+        field.querySelector('input[data-native-date]')?.addEventListener('input', () => updateNativeDatetimeField(field));
+        field.querySelector('input[data-native-time]')?.addEventListener('input', () => updateNativeDatetimeField(field));
+    });
+}
+
+function syncNativeDatetimeFields(root = document) {
+    root.querySelectorAll?.('[data-native-datetime-field]').forEach((field) => {
+        const hidden = field.querySelector('[data-native-datetime-hidden]');
+        const date = field.querySelector('input[data-native-date]');
+        const time = field.querySelector('input[data-native-time]');
+        if (!hidden || !date || !time) return;
+
+        if (hidden.value === '') {
+            date.value = '';
+            time.value = '';
+        }
+    });
+}
+
+// Capture the 24-hour mask before the Livewire model receives the value.
+document.addEventListener('input', (event) => {
+    if (event.target instanceof HTMLInputElement && event.target.matches('input[data-24h-time]')) {
+        event.target.value = normalizeTime24(event.target.value);
+    }
+}, true);
+
+document.addEventListener('blur', (event) => {
+    if (!(event.target instanceof HTMLInputElement) || !event.target.matches('input[data-24h-time]')) return;
+
+    const value = normalizeTime24(event.target.value);
+    if (value.length === 1) event.target.value = `0${value}:00`;
+    else if (value.length === 2) event.target.value = `${value}:00`;
+    else event.target.value = value.replace(/^(\d{1,2}):(\d)$/, '$1:0$2');
+
+    const field = event.target.closest('[data-jalali-datetime-field], [data-native-datetime-field]');
+    if (field?.matches('[data-jalali-datetime-field]')) updateJalaliDatetimeField(field);
+    else if (field?.matches('[data-native-datetime-field]')) updateNativeDatetimeField(field);
+}, true);
 
 function initJalaliDatepickers(root = document) {
     if (!window.PardisDatepicker) {
@@ -212,16 +285,22 @@ function syncJalaliDatepickers(root = document) {
 document.addEventListener('DOMContentLoaded', () => {
     initJalaliDatepickers();
     syncJalaliDatepickers();
+    initNativeDatetimeFields();
+    syncNativeDatetimeFields();
 });
 document.addEventListener('livewire:navigated', () => {
     initJalaliDatepickers();
     syncJalaliDatepickers();
+    initNativeDatetimeFields();
+    syncNativeDatetimeFields();
 });
 
 document.addEventListener('livewire:init', () => {
     Livewire.hook('morphed', ({ el }) => {
         initJalaliDatepickers(el);
         syncJalaliDatepickers(el);
+        initNativeDatetimeFields(el);
+        syncNativeDatetimeFields(el);
     });
 });
 

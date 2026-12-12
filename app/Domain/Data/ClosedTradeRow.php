@@ -2,8 +2,6 @@
 
 namespace App\Domain\Data;
 
-use Fooino\Core\Facades\Math;
-
 use App\Enums\Direction;
 use App\Enums\OrderType;
 use Carbon\CarbonImmutable;
@@ -52,7 +50,7 @@ final readonly class ClosedTradeRow
      */
     public function isWin(): bool
     {
-        return Math::greaterThan($this->netPnl, 0);
+        return greaterThan($this->netPnl, 0);
     }
 
     /**
@@ -60,6 +58,6 @@ final readonly class ClosedTradeRow
      */
     public function isLoss(): bool
     {
-        return Math::lessThan($this->netPnl, 0);
+        return lessThan($this->netPnl, 0);
     }
 }

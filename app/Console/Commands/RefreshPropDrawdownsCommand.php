@@ -40,13 +40,13 @@ final class RefreshPropDrawdownsCommand extends Command
                 ? divide(multiply($account->balance, $account->target_percent), 100)
                 : null;
 
-            $account->forceFill([
+            $account->update([
                 'daily_start_balance'       => $startBalance,
                 'daily_max_drawdown_amount' => $dailyAmount,
                 'max_drawdown_amount'       => $maxAmount,
                 'target_amount'             => $targetAmount,
                 'drawdowns_calculated_on'   => $today->toDateString(),
-            ])->save();
+            ]);
 
             $this->info(sprintf('Calculated prop limits for %s.', $account->name));
         }

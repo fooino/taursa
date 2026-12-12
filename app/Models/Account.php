@@ -6,6 +6,8 @@ use App\Models\Concerns\HasActivityLog;
 use App\Enums\AccountType;
 use App\Models\Concerns\HasPriority;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -126,6 +128,13 @@ final class Account extends Model
     | Scopes
     |--------------------------------------------------------------------------
     */
+    #[Scope]
+    public function forId(Builder $query, int|null $accountId): void
+    {
+        if ($accountId !== null) {
+            $query->whereKey(id: $accountId);
+        }
+    }
 
     /*
     |--------------------------------------------------------------------------

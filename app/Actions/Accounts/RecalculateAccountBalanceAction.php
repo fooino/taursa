@@ -11,14 +11,12 @@ final readonly class RecalculateAccountBalanceAction
 
     public function execute(Account|int $accountId): Account
     {
-        $account = $accountId instanceof Account
-            ? $accountId
-            : Account::query()->findOrFail($accountId);
+        $account = $accountId instanceof Account ? $accountId : Account::query()->findOrFail($accountId);
 
-        $account->forceFill([
+        $account->update([
             'current_balance' => $this->balanceService->balanceAt($account),
-        ])->save();
+        ]);
 
-        return $account;
+        return $account->refresh();
     }
 }

@@ -2,8 +2,6 @@
 
 namespace App\Actions\Trades;
 
-use Fooino\Core\Facades\Math;
-
 use App\Domain\Data\TradeData;
 use App\Domain\Exceptions\InvalidTradeException;
 use App\Domain\Services\SyncTradeEmotions;
@@ -57,7 +55,7 @@ final readonly class UpdateTradeAction
                 ? '0'
                 : sum('0', ...$locked->exits->pluck('lot_size')->all());
 
-            if (Math::greaterThan($exitedLots, $data->lotSize)) {
+            if (greaterThan($exitedLots, $data->lotSize)) {
                 throw InvalidTradeException::field(field: 'lot_size', message: 'Lot size can not be smaller than the already exited lots.');
             }
 
@@ -65,7 +63,7 @@ final readonly class UpdateTradeAction
                 throw InvalidTradeException::field(field: 'status', message: 'A trade with exits can not be marked unfilled.');
             }
 
-            if ($data->status === TradeStatus::Closed && !Math::equal($exitedLots, $data->lotSize)) {
+            if ($data->status === TradeStatus::Closed && !equal($exitedLots, $data->lotSize)) {
                 throw InvalidTradeException::field(field: 'status', message: 'A closed trade must be fully exited.');
             }
 
@@ -86,7 +84,7 @@ final readonly class UpdateTradeAction
             $hasStopAdjustments = $locked->stopLossAdjustments()->exists();
             $hasTakeProfitAdjustments = $locked->takeProfitAdjustments()->exists();
 
-            $locked->fill([
+            $locked->update([
                 'direction'           => $data->direction,
                 'order_type'          => $data->orderType,
                 'status'              => $data->status,
@@ -107,8 +105,6 @@ final readonly class UpdateTradeAction
                 'mfe_price'           => $data->mfePrice,
                 'notes'               => $data->notes,
             ]);
-
-            $locked->save();
 
             $this->syncTradeTags->execute(trade: $locked, tagIds: $data->tagIds);
             $this->syncTradeEmotions->execute(trade: $locked, beforeIds: $data->emotionIdsBefore, afterIds: $data->emotionIdsAfter);

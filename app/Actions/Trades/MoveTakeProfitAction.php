@@ -2,8 +2,6 @@
 
 namespace App\Actions\Trades;
 
-use Fooino\Core\Facades\Math;
-
 use App\Domain\Exceptions\InvalidTradeException;
 use App\Enums\AdjustmentType;
 use App\Enums\TradeStatus;
@@ -18,7 +16,7 @@ final readonly class MoveTakeProfitAction
      */
     public function execute(Trade $trade, CarbonImmutable $occurredAt, string $price, string|null $note = null): Trade
     {
-        if (!Math::greaterThan($price, 0)) {
+        if (!greaterThan($price, 0)) {
             throw InvalidTradeException::field(field: 'take_profit', message: 'Take profit must be greater than zero.');
         }
 
@@ -37,7 +35,7 @@ final readonly class MoveTakeProfitAction
                 'note'        => $note,
             ]);
 
-            $locked->forceFill(['current_take_profit' => $price])->save();
+            $locked->update(['current_take_profit' => $price]);
 
             return $locked->refresh()->load(relations: ['adjustments', 'exits', 'tags', 'attachments']);
         }, attempts: 3);

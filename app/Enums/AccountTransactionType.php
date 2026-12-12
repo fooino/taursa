@@ -15,8 +15,16 @@ enum AccountTransactionType: string
         };
     }
 
-    public function sign(): int
+    public function sign(): string
     {
-        return $this === self::Deposit ? 1 : -1;
+        return $this === self::Deposit ? '+' : '-';
+    }
+
+    public function color(): string
+    {
+        return match ($this) {
+            self::Deposit    => 'text-positive',
+            self::Withdrawal => 'text-negative',
+        };
     }
 }

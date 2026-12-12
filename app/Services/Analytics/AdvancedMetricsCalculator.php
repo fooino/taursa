@@ -64,7 +64,7 @@ final readonly class AdvancedMetricsCalculator
             $deviation = subtract($value, $mean);
             $varianceSum = sum($varianceSum, multiply($deviation, $deviation));
 
-            if (Math::lessThan($value, 0)) {
+            if (lessThan($value, 0)) {
                 $downsideSum = sum($downsideSum, multiply($value, $value));
             }
         }
@@ -76,8 +76,8 @@ final readonly class AdvancedMetricsCalculator
 
         return [
             $standardDeviation,
-            Math::greaterThan($downsideDeviation, 0) ? divide($mean, $downsideDeviation) : null,
-            Math::greaterThan($standardDeviation, 0) ? divide($mean, $standardDeviation) : null,
+            greaterThan($downsideDeviation, 0) ? divide($mean, $downsideDeviation) : null,
+            greaterThan($standardDeviation, 0) ? divide($mean, $standardDeviation) : null,
         ];
     }
 
@@ -102,7 +102,7 @@ final readonly class AdvancedMetricsCalculator
                     ? subtract($row->maePrice, $row->entryPrice)
                     : subtract($row->entryPrice, $row->maePrice);
 
-                if (Math::lessThan($adverseMove, 0)) {
+                if (lessThan($adverseMove, 0)) {
                     $adverseMove = '0';
                 }
 
@@ -119,7 +119,7 @@ final readonly class AdvancedMetricsCalculator
                     ? subtract($row->entryPrice, $row->mfePrice)
                     : subtract($row->mfePrice, $row->entryPrice);
 
-                if (Math::lessThan($favorableMove, 0)) {
+                if (lessThan($favorableMove, 0)) {
                     $favorableMove = '0';
                 }
 
@@ -151,13 +151,13 @@ final readonly class AdvancedMetricsCalculator
         $groups = array_fill_keys(array_keys($definitions), []);
 
         foreach ($rows as $row) {
-            if ($row->plannedRr === null || !Math::greaterThan($row->plannedRr, 0)) {
+            if ($row->plannedRr === null || !greaterThan($row->plannedRr, 0)) {
                 continue;
             }
 
             foreach ($definitions as $label => [$minimum, $maximum]) {
-                if (($minimum === null || Math::greaterThanOrEqual($row->plannedRr, $minimum))
-                    && ($maximum === null || Math::lessThan($row->plannedRr, $maximum))) {
+                if (($minimum === null || greaterThanOrEqual($row->plannedRr, $minimum))
+                    && ($maximum === null || lessThan($row->plannedRr, $maximum))) {
                     $groups[$label][] = $row;
                     break;
                 }
@@ -188,9 +188,9 @@ final readonly class AdvancedMetricsCalculator
             $actualWinRate = divide(multiply((string) $wins, 100), (string) $count);
 
             $status = match (true) {
-                Math::greaterThanOrEqual($actualWinRate, sum($requiredWinRate, 5))      => 'green',
-                Math::greaterThanOrEqual($actualWinRate, subtract($requiredWinRate, 5)) => 'amber',
-                default                                                                 => 'red',
+                greaterThanOrEqual($actualWinRate, sum($requiredWinRate, 5))      => 'green',
+                greaterThanOrEqual($actualWinRate, subtract($requiredWinRate, 5)) => 'amber',
+                default                                                           => 'red',
             };
 
             $buckets[] = new RrrBucket(
@@ -211,6 +211,6 @@ final readonly class AdvancedMetricsCalculator
      */
     private function absolute(string $value): string
     {
-        return Math::lessThan($value, 0) ? multiply($value, '-1') : $value;
+        return lessThan($value, 0) ? multiply($value, '-1') : $value;
     }
 }

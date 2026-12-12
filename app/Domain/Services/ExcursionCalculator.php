@@ -2,8 +2,6 @@
 
 namespace App\Domain\Services;
 
-use Fooino\Core\Facades\Math;
-
 use App\Domain\Exceptions\InvalidRiskException;
 use App\Enums\Direction;
 
@@ -20,7 +18,7 @@ final readonly class ExcursionCalculator
     ): string {
         $riskPerUnit = subtract($entryPrice, $initialStopLoss);
 
-        if (Math::lessThan($riskPerUnit, 0)) {
+        if (lessThan($riskPerUnit, 0)) {
             $riskPerUnit = multiply($riskPerUnit, '-1');
         }
 

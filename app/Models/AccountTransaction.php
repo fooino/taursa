@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\HasActivityLog;
 use App\Enums\AccountTransactionType;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -44,6 +45,7 @@ final class AccountTransaction extends Model
     {
         return numberFormat(number: $this->amount);
     }
+
     /*
     |--------------------------------------------------------------------------
     | Scopes
@@ -59,5 +61,13 @@ final class AccountTransaction extends Model
     public function withdrawals(Builder $query): void
     {
         $query->where(column: $query->qualifyColumn(column: 'type'), value: AccountTransactionType::Withdrawal->value);
+    }
+
+    #[Scope]
+    public function occurredAtOrBefore(Builder $query, CarbonImmutable|null $at): void
+    {
+        if ($at !== null) {
+            $query->where(column: $query->qualifyColumn(column: 'occurred_at'), operator: '<=', value: $at);
+        }
     }
 }

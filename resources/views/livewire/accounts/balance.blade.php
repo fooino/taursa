@@ -10,8 +10,10 @@
     </x-ui.page-header>
 
     <div class="grid gap-3 sm:grid-cols-3">
-        <x-ui.stat label="Initial balance" :value="'USD '.$account->balance_prettified" hint="Reference balance for risk rules" icon="wallet" />
-        <x-ui.stat label="Current balance" :value="'USD '.$account->current_balance_prettified" hint="Includes deposits, withdrawals and realized trades" tone="brand" icon="chart" />
+        <x-ui.stat label="Initial balance" :value="$account->currency . ' ' . $account->balance_prettified" hint="Reference balance for risk rules" icon="wallet" />
+        
+        <x-ui.stat label="Current balance" :value="$account->currency . ' ' . $account->current_balance_prettified" hint="Includes deposits, withdrawals and realized trades" tone="brand" icon="chart" />
+        
         <x-ui.stat label="Client ID" :value="$account->client_id" :hint="$account->firm_name ?: 'No firm'" icon="database" />
     </div>
 
@@ -23,14 +25,19 @@
             </div>
 
             <form wire:submit="save" class="space-y-4">
+                
                 <x-ui.select name="type" label="Type" wire:model="type" required>
-                    @foreach (App\Enums\AccountTransactionType::cases() as $transactionType)
+                    @foreach ($transactionTypes as $transactionType)
                         <option value="{{ $transactionType->value }}">{{ $transactionType->label() }}</option>
                     @endforeach
                 </x-ui.select>
-                <x-ui.input name="amount" label="Amount (USD)" wire:model="amount" inputmode="decimal" placeholder="2000" required />
+
+                <x-ui.input name="amount" label="Amount ({{ $account->currency }})" wire:model="amount" inputmode="decimal" placeholder="2000" required />
+                
                 <x-ui.datetime name="occurredAtLocal" label="Date and time" model="occurredAtLocal" :value="$occurredAtLocal" required />
+                
                 <x-ui.textarea name="note" label="Note" wire:model="note" rows="3" placeholder="Optional context" />
+                
                 <x-ui.button type="submit" class="w-full" icon="check">Record transaction</x-ui.button>
             </form>
         </section>
@@ -48,11 +55,17 @@
                     @foreach ($transactions as $transaction)
                         <div class="flex items-center justify-between gap-4 px-5 py-3.5">
                             <div>
-                                <p class="text-[12px] font-medium text-ink">{{ $transaction->type->label() }}</p>
-                                <p class="mt-0.5 text-[12px] text-muted">{{ $transaction->occurred_at->format('M j, Y H:i') }}@if ($transaction->note) · {{ $transaction->note }}@endif</p>
+                                <p class="text-[14px] font-medium {{ $transaction->type->color() }}">{{ $transaction->type->label() }}</p>
+                                <p class="mt-0.5 text-[14px] text-muted">
+
+                                    <x-ui.time :value="$transaction->occurred_at" />
+                                    <br/>
+                                    <br/>
+                                    @if ($transaction->note) · {{ $transaction->note }}@endif
+                                </p>
                             </div>
-                            <p class="tabular text-[12px] font-semibold {{ $transaction->type === App\Enums\AccountTransactionType::Deposit ? 'text-positive' : 'text-negative' }}">
-                                {{ $transaction->type === App\Enums\AccountTransactionType::Deposit ? '+' : '−' }} USD {{ $transaction->amount_prettified }}
+                            <p class="tabular text-[14px] font-semibold {{ $transaction->type->color() }}">
+                                {{ $transaction->type->sign() }} {{ $account->currency }} {{ $transaction->amount_prettified }}
                             </p>
                         </div>
                     @endforeach

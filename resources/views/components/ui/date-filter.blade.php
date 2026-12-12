@@ -7,7 +7,7 @@
 @php
     $isJalali = app(App\Support\Timezone\TimezoneContext::class)->get() === 'Asia/Tehran';
     $jalaliValue = $isJalali && $value
-        ? Fooino\Core\Facades\Date::convert(
+        ? dateConvert(
             date: $value,
             format: 'Y/m/d',
             from: 'UTC',

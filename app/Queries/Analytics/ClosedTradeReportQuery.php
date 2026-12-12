@@ -29,10 +29,9 @@ final readonly class ClosedTradeReportQuery
             ->closed()
             ->whereNotNull(columns: $query->qualifyColumn(column: 'closed_at'))
             ->forAccount($filter->accountId)
-            ->when($filter->symbolId !== null, fn($query) => $query->where(column: $query->qualifyColumn(column: 'symbol_id'), value: $filter->symbolId))
-            ->when($filter->tagId !== null, fn($query) => $query->whereHas(relation: 'tags', callback: fn($tagQuery) => $tagQuery->whereKey(id: $filter->tagId)))
-            ->when($filter->fromUtc !== null, fn($query) => $query->where(column: $query->qualifyColumn(column: 'closed_at'), operator: '>=', value: $filter->fromUtc))
-            ->when($filter->toUtc !== null, fn($query) => $query->where(column: $query->qualifyColumn(column: 'closed_at'), operator: '<', value: $filter->toUtc))
+            ->forSymbol($filter->symbolId)
+            ->forTag($filter->tagId)
+            ->closedBetween($filter->fromUtc, $filter->toUtc)
             ->orderBy(column: $query->qualifyColumn(column: 'closed_at'))
             ->get();
 
@@ -95,7 +94,7 @@ final readonly class ClosedTradeReportQuery
         }
 
         $accounts = Account::query()
-            ->when($filter->accountId !== null, fn($query) => $query->whereKey(id: $filter->accountId))
+            ->forId($filter->accountId)
             ->get(columns: ['id', 'name', 'balance']);
 
         $balances = $accounts->pluck('balance')->filter(static fn($balance): bool => $balance !== null)->all();

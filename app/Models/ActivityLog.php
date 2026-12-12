@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Carbon\CarbonImmutable;
-use Fooino\Core\Facades\Json;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
@@ -118,7 +117,7 @@ final class ActivityLog extends SpatieActivity
 
     public function getChangeSetPrettyAttribute(): string
     {
-        return Json::encodePretty($this->change_set);
+        return jsonEncodePretty($this->change_set);
     }
 
     /*
@@ -181,7 +180,7 @@ final class ActivityLog extends SpatieActivity
         }
 
         if (is_array($value)) {
-            return html_entity_decode(Json::encodePretty($value));
+            return html_entity_decode(jsonEncodePretty($value));
         }
 
         if (is_bool($value)) {

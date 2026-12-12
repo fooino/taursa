@@ -2,8 +2,6 @@
 
 namespace App\Livewire\Analytics;
 
-use Fooino\Core\Facades\Math;
-
 use App\Actions\News\SyncEconomicEventsAction;
 use App\Enums\TradeStatus;
 use App\Models\EconomicEvent;
@@ -128,7 +126,7 @@ final class Timeline extends Component
                 $query->whereNull(columns: $query->qualifyColumn(column: 'closed_at'))->orWhere(column: $query->qualifyColumn(column: 'closed_at'), operator: '>=', value: $fromUtc);
             })
             ->forAccount($accountId)
-            ->when($symbolId !== null, fn($query) => $query->where(column: $query->qualifyColumn(column: 'symbol_id'), value: $symbolId))
+            ->forSymbol($symbolId)
             ->orderBy(column: (new Trade)->qualifyColumn(column: 'opened_at'))
             ->limit(40)
             ->get();
@@ -150,7 +148,7 @@ final class Timeline extends Component
             $end = $trade->closed_at ?? CarbonImmutable::now();
             $pnl = $trade->net_pnl;
             $pnlValue = $pnl === null ? null : (float) $pnl;
-            $color = $pnl !== null && Math::greaterThan($pnl, 0) ? '#30d158' : ($pnl !== null && Math::lessThan($pnl, 0) ? '#ff453a' : '#ff6b00');
+            $color = $pnl !== null && greaterThan($pnl, 0) ? '#30d158' : ($pnl !== null && lessThan($pnl, 0) ? '#ff453a' : '#ff6b00');
 
             $positions[] = [
                 'label'    => $symbol->name . ' #' . $trade->id,

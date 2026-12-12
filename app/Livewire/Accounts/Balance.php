@@ -3,6 +3,7 @@
 namespace App\Livewire\Accounts;
 
 use App\Actions\Accounts\RecordAccountTransactionAction;
+use App\Domain\Data\AccountTransactionData;
 use App\Enums\AccountTransactionType;
 use App\Models\Account;
 use App\Support\Timezone\LocalDateTime;
@@ -44,17 +45,21 @@ final class Balance extends Component
         }
 
         $account = Account::query()->findOrFail($this->accountId);
+
         $action->execute(
             account: $account,
-            type: AccountTransactionType::from($validated['type']),
-            amount: $validated['amount'],
-            occurredAt: $occurredAt,
-            note: $validated['note'],
+            data: new AccountTransactionData(
+                type: AccountTransactionType::from($validated['type']),
+                amount: $validated['amount'],
+                occurredAt: $occurredAt,
+                note: $validated['note'],
+            ),
         );
 
         $this->amount = null;
         $this->note = null;
         $this->occurredAtLocal = app(LocalDateTime::class)->nowForInput();
+
         $this->dispatch('notify', message: 'Balance transaction recorded.', variant: 'success');
     }
 
@@ -63,8 +68,10 @@ final class Balance extends Component
      */
     private function doValidation(): array
     {
+        $this->type = nullIfBlank(value: $this->type);
         $this->amount = sanitizeNumber(value: nullIfBlank(value: $this->amount));
-        $this->note = $this->note === null ? null : nullIfBlank(value: $this->note);
+        $this->occurredAtLocal = nullIfBlank(value: $this->occurredAtLocal);
+        $this->note = nullIfBlank(value: $this->note);
 
         return $this->validate([
             'type' => [
@@ -97,12 +104,14 @@ final class Balance extends Component
             view: 'livewire.accounts.balance',
             data: [
                 'account'      => $account,
+                'transactionTypes' => AccountTransactionType::cases(),
                 'transactions' => $account
                     ->transactions()
                     ->orderByDesc('occurred_at')
                     ->orderByDesc('id')
                     ->get(),
             ]
-        )->title('Account balance');
+        )
+            ->title('Account balance');
     }
 }

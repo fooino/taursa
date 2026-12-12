@@ -2,8 +2,6 @@
 
 namespace App\Actions\Trades;
 
-use Fooino\Core\Facades\Math;
-
 use App\Domain\Data\TradeExitInput;
 use App\Domain\Exceptions\InvalidTradeException;
 use App\Enums\TradeStatus;
@@ -19,7 +17,7 @@ final readonly class RecordTradeExitAction
      */
     public function execute(Trade $trade, TradeExitInput $input): Trade
     {
-        if (!Math::greaterThan($input->price, 0) || !Math::greaterThan($input->lotSize, 0)) {
+        if (!greaterThan($input->price, 0) || !greaterThan($input->lotSize, 0)) {
             throw InvalidTradeException::field(field: 'exit_price', message: 'Exit price and lot must be greater than zero.');
         }
 
@@ -36,7 +34,7 @@ final readonly class RecordTradeExitAction
 
             $remaining = subtract($locked->lot_size, $locked->exited_lots);
 
-            if (!Math::lessThanOrEqual($input->lotSize, $remaining)) {
+            if (!lessThanOrEqual($input->lotSize, $remaining)) {
                 throw InvalidTradeException::field(field: 'lot_size', message: 'The exit lot can not exceed the remaining position.');
             }
 

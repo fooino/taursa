@@ -2,8 +2,6 @@
 
 namespace App\Actions\Trades;
 
-use Fooino\Core\Facades\Math;
-
 use App\Domain\Data\TradeData;
 use App\Domain\Data\TradeExitInput;
 use App\Domain\Exceptions\InvalidTradeException;
@@ -143,11 +141,11 @@ final readonly class CreateTradeAction
         }
 
         if ($exit !== null) {
-            if (!Math::greaterThan($exit->price, 0) || !Math::greaterThan($exit->lotSize, 0)) {
+            if (!greaterThan($exit->price, 0) || !greaterThan($exit->lotSize, 0)) {
                 throw InvalidTradeException::field(field: 'exit_price', message: 'Exit price and lot must be greater than zero.');
             }
 
-            if (!Math::equal($exit->lotSize, $data->lotSize)) {
+            if (!equal($exit->lotSize, $data->lotSize)) {
                 throw InvalidTradeException::field(field: 'exit_lots', message: 'A trade created as closed must exit the full lot size.');
             }
 

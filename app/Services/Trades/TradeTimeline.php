@@ -2,8 +2,6 @@
 
 namespace App\Services\Trades;
 
-use Fooino\Core\Facades\Math;
-
 use App\Domain\Data\TimelineEvent;
 use App\Enums\TradeStatus;
 use App\Models\Trade;
@@ -57,7 +55,7 @@ final readonly class TradeTimeline
 
         foreach ($trade->exits as $exit) {
             $cumulativeLots = sum($cumulativeLots, $exit->lot_size);
-            $isFullExit = Math::greaterThanOrEqual($cumulativeLots, $trade->lot_size);
+            $isFullExit = greaterThanOrEqual($cumulativeLots, $trade->lot_size);
 
             $events[] = new TimelineEvent(
                 type: 'exit',

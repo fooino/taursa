@@ -4,7 +4,6 @@ namespace App\View\Components\Ui;
 
 use App\Support\Timezone\TimezoneContext;
 use Carbon\CarbonImmutable;
-use Fooino\Core\Facades\Date;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
 use DateTimeInterface;
@@ -34,7 +33,7 @@ final class Time extends Component
             view: 'components.ui.time',
             data: [
                 'iso'   => $utc->toIso8601String(),
-                'label' => Date::convert(
+                'label' => dateConvert(
                     date: $utc->format(STANDARD_DATE_TIME_FORMAT),
                     format: STANDARD_DATE_TIME_FORMAT,
                     from: 'UTC',

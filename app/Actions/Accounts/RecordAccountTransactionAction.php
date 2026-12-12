@@ -2,38 +2,30 @@
 
 namespace App\Actions\Accounts;
 
-use Fooino\Core\Facades\Math;
-
-use App\Enums\AccountTransactionType;
+use App\Domain\Data\AccountTransactionData;
 use App\Models\Account;
 use App\Models\AccountTransaction;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 final readonly class RecordAccountTransactionAction
 {
     public function __construct(private RecalculateAccountBalanceAction $recalculateBalance) {}
 
-    public function execute(
-        Account $account,
-        AccountTransactionType $type,
-        string $amount,
-        CarbonImmutable $occurredAt,
-        string|null $note = null,
-    ): AccountTransaction {
-        $transaction = DB::transaction(function () use ($account, $type, $amount, $occurredAt, $note): AccountTransaction {
-            $transaction = $account->transactions()->create([
-                'type'        => $type,
-                'amount'      => Math::lessThan($amount, 0) ? multiply($amount, '-1') : $amount,
-                'occurred_at' => $occurredAt,
-                'note'        => $note,
-            ]);
+    public function execute(Account $account, AccountTransactionData $data): AccountTransaction
+    {
+        return DB::transaction(function () use ($account, $data): AccountTransaction {
+
+            $transaction = $account->transactions()
+                ->create([
+                    'type'        => $data->type,
+                    'amount'      => $data->amount,
+                    'occurred_at' => $data->occurredAt,
+                    'note'        => $data->note,
+                ]);
 
             $this->recalculateBalance->execute($account);
 
             return $transaction;
         });
-
-        return $transaction;
     }
 }

@@ -2,6 +2,9 @@
 
 namespace App\Livewire\Tags;
 
+use App\Actions\Tags\DeleteTagAction;
+use App\Actions\Tags\SaveTagAction;
+use App\Domain\Data\TagData;
 use App\Models\Tag;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
@@ -31,7 +34,7 @@ final class Index extends Component
             ],
         ]);
 
-        Tag::query()->create(['name' => $validated['newTagName']]);
+        app(SaveTagAction::class)->execute(data: new TagData(name: $validated['newTagName']));
         $this->newTagName = null;
         $this->dispatch('notify', message: 'Tag created.', variant: 'success');
     }
@@ -65,7 +68,9 @@ final class Index extends Component
             ],
         ]);
 
-        Tag::query()->findOrFail($this->editingId)->update(['name' => $validated['editingName']]);
+        $tag = Tag::query()->findOrFail($this->editingId);
+
+        app(SaveTagAction::class)->execute(data: new TagData(name: $validated['editingName']), tag: $tag);
         $this->cancelEdit();
         $this->dispatch('notify', message: 'Tag renamed.', variant: 'success');
     }
@@ -85,7 +90,7 @@ final class Index extends Component
      */
     public function deleteTag(int $tagId): void
     {
-        Tag::query()->findOrFail($tagId)->delete();
+        app(DeleteTagAction::class)->execute(tag: $tagId);
         $this->dispatch('notify', message: 'Tag deleted.', variant: 'success');
     }
 
@@ -95,8 +100,8 @@ final class Index extends Component
      */
     private function doValidation(array $rules): array
     {
-        $this->newTagName = $this->newTagName === null ? null : nullIfBlank(value: $this->newTagName);
-        $this->editingName = $this->editingName === null ? null : nullIfBlank(value: $this->editingName);
+        $this->newTagName = nullIfBlank(value: $this->newTagName);
+        $this->editingName = nullIfBlank(value: $this->editingName);
 
         return $this->validate($rules);
     }

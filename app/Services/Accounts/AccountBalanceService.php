@@ -12,8 +12,7 @@ final readonly class AccountBalanceService
      */
     public function balanceAt(Account $account, CarbonImmutable|null $at = null): string
     {
-        $trades = $account->closedTrades()
-            ->when($at !== null, fn($query) => $query->where(column: $query->qualifyColumn(column: 'closed_at'), operator: '<', value: $at));
+        $trades = $account->closedTrades()->closedBefore(at: $at);
 
         $realized = $trades->sum('net_pnl');
         $balance = $account->balance;
@@ -22,12 +21,8 @@ final readonly class AccountBalanceService
             $balance = sum($balance, (string) $realized);
         }
 
-        $deposits = $account->deposits()
-            ->when($at !== null, fn($query) => $query->where(column: $query->qualifyColumn(column: 'occurred_at'), operator: '<=', value: $at))
-            ->sum('amount');
-        $withdrawals = $account->withdrawals()
-            ->when($at !== null, fn($query) => $query->where(column: $query->qualifyColumn(column: 'occurred_at'), operator: '<=', value: $at))
-            ->sum('amount');
+        $deposits = $account->deposits()->occurredAtOrBefore(at: $at)->sum('amount');
+        $withdrawals = $account->withdrawals()->occurredAtOrBefore(at: $at)->sum('amount');
 
         if ($deposits !== null) {
             $balance = sum($balance, (string) $deposits);
