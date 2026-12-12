@@ -103,9 +103,9 @@ final class Balance extends Component
         return view(
             view: 'livewire.accounts.balance',
             data: [
-                'account'      => $account,
+                'account'          => $account,
                 'transactionTypes' => AccountTransactionType::cases(),
-                'transactions' => $account
+                'transactions'     => $account
                     ->transactions()
                     ->orderByDesc('occurred_at')
                     ->orderByDesc('id')

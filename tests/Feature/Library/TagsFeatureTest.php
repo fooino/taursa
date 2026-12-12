@@ -29,7 +29,9 @@ it('a tag can be created, renamed and deleted', function (): void {
 
     expect($tag->fresh()->name)->toBe('Early entry');
 
-    Livewire::test(TagsIndex::class)->call('deleteTag', $tag->id);
+    Livewire::test(TagsIndex::class)
+        ->call('requestDelete', $tag->id)
+        ->call('deleteTag');
 
     expect(Tag::query()->count())->toBe(0);
 });

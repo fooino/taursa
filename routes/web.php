@@ -19,7 +19,7 @@ Route::middleware(['auth'])->group(function (): void {
     Route::get(uri: 'tags', action: App\Livewire\Tags\Index::class)->name(name: 'tags.index');
 
     Route::get(uri: 'trash', action: App\Livewire\Trash\Index::class)->name(name: 'trash.index');
-    
+
     Route::get(uri: 'logs', action: App\Livewire\Logs\Index::class)->name(name: 'logs.index');
 
     Route::prefix('accounts')->name('accounts.')->group(function (): void {

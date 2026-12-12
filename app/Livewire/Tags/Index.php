@@ -20,6 +20,10 @@ final class Index extends Component
 
     public string|null $editingName = null;
 
+    public int|null $deletingId = null;
+
+    public string $deletingName = '';
+
     /**
      * Create a tag from the quick-add field.
      */
@@ -29,13 +33,15 @@ final class Index extends Component
             'newTagName' => [
                 'required',
                 'string',
-                'max:60',
+                'max:255',
                 Rule::unique(table: 'tags', column: 'name'),
             ],
         ]);
 
         app(SaveTagAction::class)->execute(data: new TagData(name: $validated['newTagName']));
+
         $this->newTagName = null;
+
         $this->dispatch('notify', message: 'Tag created.', variant: 'success');
     }
 
@@ -45,8 +51,10 @@ final class Index extends Component
     public function startEditing(int $tagId): void
     {
         $tag = Tag::query()->findOrFail($tagId);
+
         $this->editingId = $tag->id;
         $this->editingName = $tag->name;
+
         $this->resetValidation();
     }
 
@@ -63,7 +71,7 @@ final class Index extends Component
             'editingName' => [
                 'required',
                 'string',
-                'max:60',
+                'max:255',
                 Rule::unique(table: 'tags', column: 'name')->ignore($this->editingId),
             ],
         ]);
@@ -71,7 +79,9 @@ final class Index extends Component
         $tag = Tag::query()->findOrFail($this->editingId);
 
         app(SaveTagAction::class)->execute(data: new TagData(name: $validated['editingName']), tag: $tag);
+
         $this->cancelEdit();
+
         $this->dispatch('notify', message: 'Tag renamed.', variant: 'success');
     }
 
@@ -82,15 +92,43 @@ final class Index extends Component
     {
         $this->editingId = null;
         $this->editingName = null;
+
         $this->resetValidation();
+    }
+
+    /**
+     * Open the delete confirmation for a tag.
+     */
+    public function requestDelete(int $tagId): void
+    {
+        $tag = Tag::query()->findOrFail($tagId);
+
+        $this->deletingId = $tag->id;
+        $this->deletingName = $tag->name;
+    }
+
+    /**
+     * Close the delete confirmation.
+     */
+    public function cancelDelete(): void
+    {
+        $this->deletingId = null;
+        $this->deletingName = '';
     }
 
     /**
      * Delete a tag and remove it from every trade.
      */
-    public function deleteTag(int $tagId): void
+    public function deleteTag(): void
     {
-        app(DeleteTagAction::class)->execute(tag: $tagId);
+        if ($this->deletingId === null) {
+            return;
+        }
+
+        app(DeleteTagAction::class)->execute(tag: $this->deletingId);
+
+        $this->deletingId = null;
+        $this->deletingName = '';
         $this->dispatch('notify', message: 'Tag deleted.', variant: 'success');
     }
 
@@ -101,6 +139,7 @@ final class Index extends Component
     private function doValidation(array $rules): array
     {
         $this->newTagName = nullIfBlank(value: $this->newTagName);
+
         $this->editingName = nullIfBlank(value: $this->editingName);
 
         return $this->validate($rules);
@@ -111,8 +150,14 @@ final class Index extends Component
      */
     public function render(): View
     {
-        return view(view: 'livewire.tags.index', data: [
-            'tags' => Tag::query()->withCount('trades')->orderBy(column: 'name')->get(),
-        ]);
+        return view(
+            view: 'livewire.tags.index',
+            data: [
+                'tags' => Tag::query()
+                    ->withCount('trades')
+                    ->orderBy(column: 'name')
+                    ->get(),
+            ]
+        );
     }
 }

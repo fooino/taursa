@@ -60,13 +60,21 @@ final class Index extends Component
                 ->with(['account' => fn($query) => $query->withTrashed(), 'symbol'])
                 ->latest('deleted_at')
                 ->paginate(perPage: 20),
+
+
             'symbols' => Symbol::onlyTrashed()->latest('deleted_at')->paginate(perPage: 20),
-            'tags'    => Tag::onlyTrashed()->latest('deleted_at')->paginate(perPage: 20),
-            default   => Account::onlyTrashed()->latest('deleted_at')->paginate(perPage: 20),
+
+            'tags' => Tag::onlyTrashed()->latest('deleted_at')->paginate(perPage: 20),
+
+            default => Account::onlyTrashed()->latest('deleted_at')->paginate(perPage: 20),
         };
 
-        return view(view: 'livewire.trash.index', data: [
-            'items' => $items,
-        ])->title('Trash');
+        return view(
+            view: 'livewire.trash.index',
+            data: [
+                'items' => $items,
+            ]
+        )
+            ->title('Trash');
     }
 }

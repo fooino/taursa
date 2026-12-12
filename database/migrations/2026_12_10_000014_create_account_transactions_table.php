@@ -20,7 +20,7 @@ return new class extends Migration
 
             $table->amount(column: 'amount');
             $table->text(column: 'note')->nullable();
-            
+
             $table->dateTime(column: 'occurred_at');
             $table->timestamps();
             $table->softDeletes();
