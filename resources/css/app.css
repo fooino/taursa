@@ -6,15 +6,15 @@
     --font-sans: 'Inter Variable', 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     --font-mono: 'SF Mono', 'Cascadia Code', ui-monospace, monospace;
 
-    --color-canvas: #08080a;
-    --color-surface: #0f0f12;
-    --color-raised: #15151a;
-    --color-elevated: #1b1b21;
-    --color-line: #25252c;
-    --color-line-strong: #35353e;
-    --color-ink: #f3f3f5;
-    --color-muted: #8c8c96;
-    --color-faint: #5b5b64;
+    --color-canvas: #17171c;
+    --color-surface: #0e0e12;
+    --color-raised: #1f1f26;
+    --color-elevated: #272730;
+    --color-line: #2d2d37;
+    --color-line-strong: #41414d;
+    --color-ink: #ffffff;
+    --color-muted: #b7b7c2;
+    --color-faint: #7a7a86;
     --color-brand: #ff6b00;
     --color-brand-bright: #ff8a2b;
     --color-brand-dim: #2a1608;
@@ -132,6 +132,16 @@
     .tabular {
         font-variant-numeric: tabular-nums;
     }
+
+    .field-dirty {
+        border-color: var(--color-brand) !important;
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-brand) 55%, transparent) !important;
+    }
+
+    emoji-picker {
+        width: 100%;
+        height: 320px;
+    }
 }
 
 @keyframes taursa-fade-in {
@@ -148,3 +158,37 @@
 .animate-taursa-in {
     animation: taursa-fade-in 180ms ease-out both;
 }
+
+/* Pardis datepicker theme must stay unlayered to override package CSS. */
+[data-pardis-theme='taursa'] {
+    --pardis-font: 'Vazirmatn', 'Inter Variable', system-ui, sans-serif;
+    --pardis-bg: #17171c;
+    --pardis-bg-secondary: #1f1f26;
+    --pardis-text: #ffffff;
+    --pardis-text-secondary: #b7b7c2;
+    --pardis-text-disabled: #7a7a86;
+    --pardis-primary: #ff6b00;
+    --pardis-primary-light: rgba(255, 107, 0, 0.12);
+    --pardis-primary-hover: #ff8a2b;
+    --pardis-range-bg: rgba(255, 107, 0, 0.1);
+    --pardis-border: #2d2d37;
+    --pardis-shadow: 0 20px 60px rgba(0, 0, 0, 0.45), 0 4px 16px rgba(0, 0, 0, 0.25);
+    --pardis-radius: 4px;
+    --pardis-radius-sm: 4px;
+    --pardis-radius-day: 4px;
+    --pardis-cell-size: 36px;
+    --pardis-input-bg: #17171c;
+    --pardis-input-border: #2d2d37;
+    --pardis-input-focus: #ff6b00;
+    --pardis-weekend-color: #ff453a;
+}
+
+[data-pardis-theme='taursa'] .pardis-input {
+    height: 2.5rem;
+    padding: 0 0.75rem;
+    border-width: 1px;
+    border-radius: 4px;
+    font-family: var(--pardis-font);
+    font-size: 0.875rem;
+}
+

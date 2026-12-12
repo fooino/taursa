@@ -1,49 +1,76 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Livewire\Symbols;
 
-use App\Domain\Exceptions\InvalidDecimalException;
-use App\Domain\ValueObjects\Decimal;
+use App\Actions\Symbols\SaveSymbolAction;
+use App\Domain\Data\SymbolData;
 use App\Enums\SymbolType;
+use App\Livewire\Concerns\ReordersByPriority;
+use App\Models\Company;
 use App\Models\Symbol;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
 use Livewire\Component;
-use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 #[Title('Symbols')]
 final class Index extends Component
 {
-    use WithFileUploads;
+    use ReordersByPriority,
+        WithFileUploads;
 
     public bool $showForm = false;
 
-    public ?int $editingId = null;
+    public int|null $editingId = null;
 
-    public string $name = '';
+    public int|null $companyId = null;
 
-    public string $displayName = '';
+    public string|null $name = null;
+
+    public string|null $displayName = null;
+
+    public string|null $icon = null;
 
     public string $type = 'forex';
 
-    public string $baseCurrency = '';
+    public string|null $baseCurrency = null;
 
     public string $quoteCurrency = 'USD';
 
-    public string $contractSize = '100000';
+    public string|null $contractSize = '100000';
 
-    public string $pointSize = '0.00001';
+    public string|null $pointSize = '0.00001';
 
     public bool $isActive = true;
 
     /** @var TemporaryUploadedFile|null */
     public $logo = null;
+
+    /**
+     * Select the first company by default.
+     */
+    public function mount(): void
+    {
+        $this->companyId = Company::query()->orderBy(column: 'name')->value(column: 'id');
+    }
+
+    /**
+     * Reload the specification when the selected company changes.
+     */
+    public function updatedCompanyId(): void
+    {
+        if ($this->editingId === null) {
+            return;
+        }
+
+        $symbol = Symbol::query()->findOrFail(id: $this->editingId);
+
+        $this->contractSize = $symbol->contractSizeFor(companyId: (int) $this->companyId) ?? '100000';
+        $this->pointSize = $symbol->pointSizeFor(companyId: (int) $this->companyId) ?? '0.00001';
+    }
 
     /**
      * Prepare a blank symbol form.
@@ -63,12 +90,13 @@ final class Index extends Component
 
         $this->editingId = $symbol->id;
         $this->name = $symbol->name;
-        $this->displayName = $symbol->display_name ?? '';
+        $this->displayName = nullIfBlank(value: $symbol->display_name);
+        $this->icon = nullIfBlank(value: $symbol->icon);
         $this->type = $symbol->type->value;
         $this->baseCurrency = $symbol->base_currency;
         $this->quoteCurrency = $symbol->quote_currency;
-        $this->contractSize = $symbol->contract_size->value();
-        $this->pointSize = $symbol->point_size?->value() ?? '';
+        $this->contractSize = $symbol->contractSizeFor(companyId: (int) $this->companyId) ?? '100000';
+        $this->pointSize = $symbol->pointSizeFor(companyId: (int) $this->companyId) ?? '0.00001';
         $this->isActive = $symbol->is_active;
         $this->logo = null;
         $this->showForm = true;
@@ -80,77 +108,38 @@ final class Index extends Component
      */
     public function save(): void
     {
-        $this->name = Str::upper(trim($this->name));
-        $this->baseCurrency = Str::upper(trim($this->baseCurrency));
-        $this->quoteCurrency = Str::upper(trim($this->quoteCurrency));
+        $validated = $this->doValidation();
+        $wasCreating = $this->editingId === null;
 
-        try {
-            $contractSize = Decimal::from(value: $this->contractSize);
-            $pointSize = $this->pointSize === '' ? null : Decimal::from(value: $this->pointSize);
-            $this->contractSize = $contractSize->value();
-            $this->pointSize = $pointSize?->value() ?? '';
-        } catch (InvalidDecimalException) {
-            $this->addError(name: 'contractSize', message: 'Enter valid numeric contract and point sizes.');
+        $symbol = $this->editingId === null ? null : Symbol::query()->findOrFail($this->editingId);
 
-            return;
-        }
-
-        $validated = $this->validate([
-            'name' => ['required', 'string', 'max:40', Rule::unique(table: 'symbols', column: 'name')->ignore($this->editingId)],
-            'displayName' => ['nullable', 'string', 'max:80'],
-            'type' => ['required', Rule::enum(SymbolType::class)],
-            'baseCurrency' => ['required', 'string', 'max:10'],
-            'quoteCurrency' => ['required', 'string', 'max:10'],
-            'contractSize' => ['required', 'numeric', 'decimal:0,10', 'gt:0'],
-            'pointSize' => ['nullable', 'numeric', 'decimal:0,10', 'gt:0'],
-            'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'isActive' => ['boolean'],
-        ]);
-
-        $attributes = [
-            'name' => $validated['name'],
-            'display_name' => $validated['displayName'] ?: null,
-            'type' => SymbolType::from($validated['type']),
-            'base_currency' => $validated['baseCurrency'],
-            'quote_currency' => $validated['quoteCurrency'],
-            'contract_size' => $contractSize,
-            'point_size' => $pointSize,
-            'is_active' => $validated['isActive'],
-        ];
-
-        if ($this->editingId !== null) {
-            $symbol = Symbol::query()->findOrFail($this->editingId);
-
-            if ($this->logo !== null) {
-                if ($symbol->logo_path !== null) {
-                    Storage::disk(name: 'public')->delete(paths: $symbol->logo_path);
-                }
-
-                $attributes['logo_path'] = Storage::disk(name: 'public')->putFileAs(
-                    path: 'symbols',
-                    file: $this->logo,
-                    name: Str::ulid()->toBase32().'.'.($this->logo->extension() ?: 'png'),
-                );
-            }
-
-            $symbol->update($attributes);
-            $message = 'Symbol updated.';
-        } else {
-            if ($this->logo !== null) {
-                $attributes['logo_path'] = Storage::disk(name: 'public')->putFileAs(
-                    path: 'symbols',
-                    file: $this->logo,
-                    name: Str::ulid()->toBase32().'.'.($this->logo->extension() ?: 'png'),
-                );
-            }
-
-            Symbol::query()->create($attributes);
-            $message = 'Symbol added.';
-        }
+        app(SaveSymbolAction::class)->execute(
+            data: new SymbolData(
+                companyId: (int) $validated['companyId'],
+                name: $validated['name'],
+                displayName: $validated['displayName'],
+                icon: $validated['icon'],
+                type: SymbolType::from($validated['type']),
+                baseCurrency: $validated['baseCurrency'],
+                quoteCurrency: $validated['quoteCurrency'],
+                contractSize: $validated['contractSize'],
+                pointSize: $validated['pointSize'],
+                isActive: $validated['isActive'],
+            ),
+            symbol: $symbol,
+            logo: $this->logo,
+        );
 
         $this->showForm = false;
+
         $this->resetForm();
-        $this->dispatch('notify', message: $message, variant: 'success');
+
+        $this->dispatch(event: 'notify', message: $wasCreating ? 'Symbol added.' : 'Symbol updated.', variant: 'success');
+    }
+
+    protected function priorityModel(): string
+    {
+        return Symbol::class;
     }
 
     /**
@@ -159,7 +148,8 @@ final class Index extends Component
     public function toggleActive(int $symbolId): void
     {
         $symbol = Symbol::query()->findOrFail($symbolId);
-        $symbol->update(['is_active' => ! $symbol->is_active]);
+
+        $symbol->update(['is_active' => !$symbol->is_active]);
 
         $this->dispatch(
             event: 'notify',
@@ -179,16 +169,96 @@ final class Index extends Component
     }
 
     /**
+     * @return array<string, mixed>
+     */
+    private function doValidation(): array
+    {
+        $this->name = nullIfBlank(value: Str::upper((string) $this->name));
+        $this->displayName = nullIfBlank(value: $this->displayName);
+        $this->icon = nullIfBlank(value: $this->icon);
+        $this->type = nullIfBlank(value: $this->type);
+        $this->baseCurrency = nullIfBlank(value: Str::upper((string) $this->baseCurrency));
+        $this->quoteCurrency = nullIfBlank(value: Str::upper((string) $this->quoteCurrency));
+        $this->contractSize = sanitizeNumber(value: nullIfBlankOrZero(value: $this->contractSize));
+        $this->pointSize = sanitizeNumber(value: nullIfBlankOrZero(value: $this->pointSize));
+
+        return $this->validate(rules: [
+            'companyId' => [
+                'required',
+                'integer',
+                Rule::exists(table: 'companies', column: 'id')->whereNull('deleted_at'),
+            ],
+            'name' => [
+                'required',
+                'string',
+                'max:40',
+                Rule::unique(table: 'symbols', column: 'name')->ignore(id: $this->editingId),
+            ],
+            'displayName' => [
+                'nullable',
+                'string',
+                'max:80',
+            ],
+            'icon' => [
+                'nullable',
+                'string',
+                'max:40',
+            ],
+            'type' => [
+                'required',
+                Rule::enum(SymbolType::class),
+            ],
+            'baseCurrency' => [
+                'required',
+                'string',
+                'max:10',
+            ],
+            'quoteCurrency' => [
+                'required',
+                'string',
+                'max:10',
+            ],
+            'contractSize' => [
+                'required',
+                'numeric',
+                'decimal:0,10',
+                'gt:0',
+            ],
+            'pointSize' => [
+                'required',
+                'numeric',
+                'decimal:0,10',
+                'gt:0',
+            ],
+            'logo' => [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:2048',
+            ],
+            'isActive' => [
+                'boolean',
+            ],
+        ]);
+    }
+
+    /**
      * Render the instrument library.
      */
     public function render(): View
     {
-        return view(view: 'livewire.symbols.index', data: [
-            'symbols' => Symbol::query()
-                ->withCount('trades')
-                ->orderBy('name')
-                ->get(),
-        ]);
+        return view(
+            view: 'livewire.symbols.index',
+            data: [
+                'symbolTypes' => SymbolType::cases(),
+                'companies'   => Company::query()->orderBy(column: 'name')->get(columns: ['id', 'name', 'unique_name']),
+                'symbols'     => Symbol::query()
+                    ->with(relations: ['companies' => fn($query) => $query->whereKey($this->companyId)])
+                    ->withCount('trades')
+                    ->orderedByPriority()
+                    ->get(),
+            ]
+        );
     }
 
     /**
@@ -197,10 +267,11 @@ final class Index extends Component
     private function resetForm(): void
     {
         $this->editingId = null;
-        $this->name = '';
-        $this->displayName = '';
+        $this->name = null;
+        $this->displayName = null;
+        $this->icon = null;
         $this->type = SymbolType::Forex->value;
-        $this->baseCurrency = '';
+        $this->baseCurrency = null;
         $this->quoteCurrency = 'USD';
         $this->contractSize = '100000';
         $this->pointSize = '0.00001';

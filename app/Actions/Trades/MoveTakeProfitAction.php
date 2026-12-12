@@ -1,11 +1,8 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Actions\Trades;
 
 use App\Domain\Exceptions\InvalidTradeException;
-use App\Domain\ValueObjects\Decimal;
 use App\Enums\AdjustmentType;
 use App\Enums\TradeStatus;
 use App\Models\Trade;
@@ -17,9 +14,9 @@ final readonly class MoveTakeProfitAction
     /**
      * Record a take-profit change while the position is open.
      */
-    public function execute(Trade $trade, CarbonImmutable $occurredAt, Decimal $price, ?string $note = null): Trade
+    public function execute(Trade $trade, CarbonImmutable $occurredAt, string $price, string|null $note = null): Trade
     {
-        if (! $price->isPositive()) {
+        if (!greaterThan($price, 0)) {
             throw InvalidTradeException::field(field: 'take_profit', message: 'Take profit must be greater than zero.');
         }
 
@@ -31,14 +28,14 @@ final readonly class MoveTakeProfitAction
             }
 
             $locked->adjustments()->create([
-                'type' => AdjustmentType::TakeProfitMoved,
+                'type'        => AdjustmentType::TakeProfitMoved,
                 'occurred_at' => $occurredAt,
-                'from_price' => $locked->current_take_profit,
-                'to_price' => $price,
-                'note' => $note,
+                'from_price'  => $locked->current_take_profit,
+                'to_price'    => $price,
+                'note'        => $note,
             ]);
 
-            $locked->forceFill(['current_take_profit' => $price])->save();
+            $locked->update(['current_take_profit' => $price]);
 
             return $locked->refresh()->load(relations: ['adjustments', 'exits', 'tags', 'attachments']);
         }, attempts: 3);

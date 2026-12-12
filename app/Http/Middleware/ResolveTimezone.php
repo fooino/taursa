@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Http\Middleware;
 
 use App\Support\Timezone\TimezoneContext;
@@ -46,13 +44,11 @@ final readonly class ResolveTimezone
     }
 
     /**
-     * Pick the first valid timezone from the header, cookie and config fallback.
+     * Pick the first valid browser timezone, falling back to UTC.
      */
     private function resolve(string $header, string $cookie): string
     {
-        $fallback = (string) config('app.display_timezone', 'UTC');
-
-        foreach ([$header, $cookie, $fallback, 'UTC'] as $candidate) {
+        foreach ([$header, $cookie, 'UTC'] as $candidate) {
             if ($candidate !== '' && Date::validateTimezone(timezone: $candidate)) {
                 return $candidate;
             }

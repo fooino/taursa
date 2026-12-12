@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 use App\Enums\Direction;
 use App\Enums\OrderType;
 use App\Enums\TradeSource;
@@ -9,70 +7,84 @@ use App\Enums\TradeStatus;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use App\Models\Account;
+use App\Models\Company;
+use App\Models\ImportBatch;
+use App\Models\Symbol;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::create('trades', function (Blueprint $table): void {
+        Schema::create(table: 'trades', callback: function (Blueprint $table): void {
             $table->id();
-            $table->foreignId('account_id')->constrained('accounts')->restrictOnDelete();
-            $table->foreignId('symbol_id')->constrained('symbols')->restrictOnDelete();
-            $table->foreignId('import_batch_id')->nullable()->constrained('import_batches')->nullOnDelete();
 
-            $table->string('direction', 10)->default(Direction::Buy->value);
-            $table->string('order_type', 20)->default(OrderType::Market->value);
-            $table->string('status', 20)->default(TradeStatus::Open->value);
+            $table->foreignIdFor(model: Account::class)->constrained()->restrictOnDelete()->restrictOnUpdate();
+            $table->foreignIdFor(model: Company::class)->constrained()->restrictOnDelete()->restrictOnUpdate();
+            $table->foreignIdFor(model: Symbol::class)->constrained()->restrictOnDelete()->restrictOnUpdate();
+            $table->foreignIdFor(model: ImportBatch::class)->nullable()->constrained()->nullOnDelete()->restrictOnUpdate();
 
-            $table->dateTime('opened_at')->nullable();
-            $table->dateTime('closed_at')->nullable();
+            $table->enum(column: 'direction', allowed: Direction::cases());
+            $table->enum(column: 'order_type', allowed: OrderType::cases());
+            $table->enum(column: 'status', allowed: TradeStatus::cases())->default(TradeStatus::Open->value);
 
-            $table->decimal('entry_price', 40, 10);
-            $table->decimal('initial_stop_loss', 40, 10)->nullable();
-            $table->decimal('initial_take_profit', 40, 10)->nullable();
-            $table->decimal('current_stop_loss', 40, 10)->nullable();
-            $table->decimal('current_take_profit', 40, 10)->nullable();
-            $table->decimal('lot_size', 40, 10);
-            $table->decimal('risk_amount', 40, 10)->nullable();
-            $table->decimal('risk_percent', 10, 5)->nullable();
-            $table->decimal('planned_rr', 40, 10)->nullable();
-            $table->decimal('conversion_rate', 40, 10)->default(1);
+            $table->dateTime(column: 'opened_at')->nullable();
+            $table->dateTime(column: 'closed_at')->nullable();
 
-            $table->decimal('commission', 40, 10)->default(0);
-            $table->decimal('swap', 40, 10)->default(0);
-            $table->decimal('gross_pnl', 40, 10)->nullable();
-            $table->decimal('net_pnl', 40, 10)->nullable();
-            $table->decimal('r_multiple', 40, 10)->nullable();
-            $table->decimal('average_exit_price', 40, 10)->nullable();
-            $table->decimal('exited_lots', 40, 10)->default(0);
+            $table->amount(column: 'entry_price')->unsigned();
 
-            $table->decimal('mae_price', 40, 10)->nullable();
-            $table->decimal('mfe_price', 40, 10)->nullable();
-            $table->dateTime('became_risk_free_at')->nullable();
+            $table->amount(column: 'initial_stop_loss')->nullable()->unsigned();
+            $table->amount(column: 'initial_take_profit')->nullable()->unsigned();
 
-            $table->text('notes')->nullable();
-            $table->string('source', 20)->default(TradeSource::Manual->value);
-            $table->string('external_id', 64)->nullable();
+            $table->amount(column: 'current_stop_loss')->nullable()->unsigned();
+            $table->amount(column: 'current_take_profit')->nullable()->unsigned();
+
+            $table->amount(column: 'lot_size')->unsigned();
+
+            $table->amount(column: 'risk_amount')->nullable()->unsigned();
+            $table->percent(column: 'risk_percent')->nullable()->unsigned();
+
+            $table->amount(column: 'balance_at_entry')->nullable()->unsigned();
+            $table->amount(column: 'gross_pnl')->nullable(); // Realised gross P&L summed over all exits: (exit − entry) × direction sign × contract size × conversion rate × exit lots. Excludes commission and swap.
+            $table->amount(column: 'net_pnl')->nullable(); // Final realised P&L: gross_pnl − (commission + signed swap). This is the amount credited (or debited) from the account balance once the trade is closed.
+            $table->percent(column: 'pnl_percent')->nullable(); // Net P&L as a percentage of the account balance at entry: net_pnl × 100 / balance_at_entry. Set only when the trade has at least one exit and a positive balance at entry.
+
+            $table->amount(column: 'planned_rr')->nullable(); // Planned reward-to-risk ratio: |take profit − entry| / |entry − stop loss|, stored when the trade is logged. Null when no initial take profit is planned.
+            $table->amount(column: 'conversion_rate')->default(1); // Multiplier that converts price moves from the symbol quote currency into the account currency. Use 1 when both currencies match; applied to both P&L and risk sizing.
+
+            $table->amount(column: 'commission')->default(value: 0)->unsigned();
+            $table->amount(column: 'swap')->default(value: 0);
+
+
+            $table->amount(column: 'r_multiple')->nullable(); // Net P&L expressed in initial risk units: net_pnl / risk_amount. +1R means the profit equals the amount risked; null when the initial risk is zero or unavailable.
+            $table->amount(column: 'average_exit_price')->nullable(); // Volume-weighted average price across every exit: Σ(exit price × exit lots) / exited_lots. Null until at least one exit has been recorded.
+
+            $table->amount(column: 'exited_lots')->default(0)->unsigned(); // Sum of lot sizes across all exits. Reaching lot_size closes the trade; a lower value means the position is still partially open.
+
+            $table->amount(column: 'mae_price')->nullable(); // Maximum Adverse Excursion: the worst price reached against the position after entry. Stored as a raw price and displayed as an R multiple based on the initial stop distance.
+            $table->amount(column: 'mfe_price')->nullable(); // Maximum Favorable Excursion: the best price reached in favor of the position after entry. Stored as a raw price and displayed as an R multiple based on the initial stop distance.
+
+            $table->dateTime(column: 'became_risk_free_at')->nullable();
+
+            $table->text(column: 'notes')->nullable();
+            $table->enum(column: 'source', allowed: TradeSource::cases())->default(TradeSource::Manual->value);
+            $table->string(column: 'external_id', length: 64)->nullable();
 
             $table->timestamps();
             $table->softDeletes();
 
-            $table->index(['account_id', 'status']);
-            $table->index(['symbol_id', 'status']);
-            $table->index('opened_at');
-            $table->index('closed_at');
-            $table->unique(['source', 'external_id'], 'trades_source_external_id_unique');
+            $table->index(columns: ['account_id', 'direction']);
+            $table->index(columns: ['account_id', 'order_type']);
+            $table->index(columns: ['account_id', 'status']);
+            $table->index(columns: ['symbol_id', 'status']);
+            $table->index(columns: 'opened_at');
+            $table->index(columns: 'closed_at');
+            $table->unique(columns: ['source', 'external_id'], name: 'trades_source_external_id_unique');
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::dropIfExists('trades');
+        Schema::dropIfExists(table: 'trades');
     }
 };

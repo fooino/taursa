@@ -1,0 +1,55 @@
+<?php
+
+use App\Enums\SymbolType;
+use App\Livewire\Symbols\Index as SymbolsIndex;
+use App\Models\Company;
+use App\Models\Symbol;
+use App\Models\User;
+use Livewire\Livewire;
+
+it('symbols page renders for the authenticated user', function (): void {
+    $this->actingAs(User::factory()->create())
+        ->get('/symbols')
+        ->assertOk()
+        ->assertSee('Symbols')
+        ->assertSee('Add symbol');
+});
+
+it('a symbol can be created with a contract size for a company', function (): void {
+    $company = Company::factory()->create();
+
+    Livewire::test(SymbolsIndex::class)
+        ->call('create')
+        ->set('companyId', $company->id)
+        ->set('name', 'xauusd')
+        ->set('displayName', 'Gold')
+        ->set('type', 'metal')
+        ->set('baseCurrency', 'xau')
+        ->set('quoteCurrency', 'usd')
+        ->set('contractSize', '100')
+        ->set('pointSize', '0.01')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $symbol = Symbol::query()->firstOrFail();
+
+    expect($symbol->name)->toBe('XAUUSD')
+        ->and(number($symbol->contractSizeFor($company->id)))->toBe('100')
+        ->and(number($symbol->pointSizeFor($company->id)))->toBe('0.01')
+        ->and($symbol->type)->toBe(SymbolType::Metal);
+});
+
+it('symbol names are unique', function (): void {
+    $company = Company::factory()->create();
+    Symbol::factory()->create(['name' => 'EURUSD']);
+
+    Livewire::test(SymbolsIndex::class)
+        ->call('create')
+        ->set('companyId', $company->id)
+        ->set('name', 'EURUSD')
+        ->set('baseCurrency', 'EUR')
+        ->set('quoteCurrency', 'USD')
+        ->set('contractSize', '100000')
+        ->call('save')
+        ->assertHasErrors('name');
+});

@@ -1,6 +1,6 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="theme-color" content="#08080a" />
+<meta name="theme-color" content="#17171c" />
 <meta name="color-scheme" content="dark" />
 <meta name="description" content="Taursa — the private, local-first trading workspace. If you fail to plan, you plan to fail." />
 
@@ -25,5 +25,10 @@
         }
     })();
 </script>
+
+@if (app(App\Support\Timezone\TimezoneContext::class)->get() === 'Asia/Tehran')
+    <link rel="stylesheet" href="{{ asset('vendor/pardis-jalali-datepicker.css') }}" />
+    <script src="{{ asset('vendor/pardis-jalali-datepicker.js') }}"></script>
+@endif
 
 @vite(['resources/css/app.css', 'resources/js/app.js'])

@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Support\Timezone;
 
 use Carbon\CarbonImmutable;
@@ -34,7 +32,7 @@ final readonly class LocalDateTime
             throw new InvalidArgumentException(message: 'A date and time value is required.');
         }
 
-        foreach (['Y-m-d\TH:i:s', 'Y-m-d\TH:i', 'Y-m-d H:i:s', 'Y-m-d H:i', 'Y-m-d'] as $format) {
+        foreach (['Y-m-d\TH:i:s', 'Y-m-d\TH:i', STANDARD_DATE_TIME_FORMAT, 'Y-m-d H:i', STANDARD_DATE_FORMAT] as $format) {
             try {
                 $date = CarbonImmutable::createFromFormat($format, $value, $this->timezoneContext->get());
             } catch (\Throwable) {

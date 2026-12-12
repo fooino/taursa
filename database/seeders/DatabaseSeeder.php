@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
@@ -15,6 +13,7 @@ final class DatabaseSeeder extends Seeder
     {
         $this->call(class: [
             UserSeeder::class,
+            CompanySeeder::class,
             SymbolSeeder::class,
             EmotionSeeder::class,
         ]);

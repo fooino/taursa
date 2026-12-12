@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Support\Timezone;
 
 use Fooino\Core\Facades\Date;
@@ -12,14 +10,14 @@ use InvalidArgumentException;
  */
 final class TimezoneContext
 {
-    private ?string $timezone = null;
+    private string|null $timezone = null;
 
     /**
      * Set the validated timezone for the current request.
      */
     public function set(string $timezone): void
     {
-        if (! Date::validateTimezone(timezone: $timezone)) {
+        if (!Date::validateTimezone(timezone: $timezone)) {
             throw new InvalidArgumentException(message: sprintf('The timezone [%s] is not valid.', $timezone));
         }
 
@@ -27,16 +25,10 @@ final class TimezoneContext
     }
 
     /**
-     * Return the browser timezone or the configured fallback.
+     * Return the browser timezone, or UTC when no valid header was supplied.
      */
     public function get(): string
     {
-        if ($this->timezone !== null) {
-            return $this->timezone;
-        }
-
-        $fallback = (string) config('app.display_timezone', 'UTC');
-
-        return Date::validateTimezone(timezone: $fallback) ? $fallback : 'UTC';
+        return $this->timezone ?? 'UTC';
     }
 }

@@ -1,31 +1,43 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Models;
 
-use Database\Factories\TagFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
+use App\Models\Concerns\HasActivityLog;
+use Illuminate\Database\Eloquent\Attributes\Guarded;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
-/**
- * @property int $id
- * @property string $name
- * @property string|null $color
- */
-#[Fillable(['name', 'color'])]
+#[Guarded('id')]
 final class Tag extends Model
 {
-    /** @use HasFactory<TagFactory> */
-    use HasFactory;
+    use HasActivityLog,
+        HasFactory,
+        SoftDeletes;
 
-    /**
-     * Trades carrying this tag.
-     *
-     * @return BelongsToMany<Trade, $this>
-     */
+    /*
+    |--------------------------------------------------------------------------
+    | Scopes
+    |--------------------------------------------------------------------------
+    */
+    #[Scope]
+    public function search(Builder $query, string $search): void
+    {
+        $search = trim($search);
+
+        if ($search !== '') {
+            $query->where(column: $query->qualifyColumn(column: 'name'), operator: 'like', value: '%' . $search . '%');
+        }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Relationships
+    |--------------------------------------------------------------------------
+    */
     public function trades(): BelongsToMany
     {
         return $this->belongsToMany(related: Trade::class, table: 'trade_tag')->withTimestamps();

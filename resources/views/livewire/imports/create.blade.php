@@ -24,9 +24,9 @@
         <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
             <form wire:submit="analyze" class="border border-line bg-surface">
                 <div class="border-b border-line px-5 py-4">
-                    <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">Input</p>
+                    <p class="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand">Input</p>
                     <h2 class="mt-1 text-base font-semibold tracking-[-0.02em] text-ink">HTML statement only</h2>
-                    <p class="mt-1 text-[11px] leading-5 text-faint">No CSV, Excel or live broker connection. This keeps the import predictable.</p>
+                    <p class="mt-1 text-[12px] leading-5 text-muted">No CSV, Excel or live broker connection. This keeps the import predictable.</p>
                 </div>
 
                 <div class="space-y-5 p-5">
@@ -35,18 +35,18 @@
                             <x-ui.icon name="upload" class="size-5" />
                         </span>
                         <span class="text-sm font-medium text-ink">{{ $statement ? $statement->getClientOriginalName() : 'Choose the MT5 HTML report' }}</span>
-                        <span class="text-[10px] text-faint">History → right-click → Report → HTML · max 10 MB</span>
+                        <span class="text-[12px] text-muted">History → right-click → Report → HTML · max 10 MB</span>
                         <input type="file" wire:model="statement" accept=".html,.htm,text/html" class="sr-only" />
                     </label>
 
-                    <div wire:loading wire:target="statement" class="text-center text-[11px] text-brand">Uploading statement…</div>
-                    @error('statement') <p class="text-[11px] text-negative">{{ $message }}</p> @enderror
+                    <div wire:loading wire:target="statement" class="text-center text-[12px] text-brand">Uploading statement…</div>
+                    @error('statement') <p class="text-[12px] text-negative">{{ $message }}</p> @enderror
 
                     <div class="grid gap-4 sm:grid-cols-2">
                         <x-ui.select name="account_id" label="Import into account" wire:model="account_id" required>
                             <option value="">Choose account</option>
                             @foreach ($accounts as $account)
-                                <option value="{{ $account->id }}">{{ $account->name }} · {{ $account->currency }}</option>
+                                <option value="{{ $account->id }}">{{ $account->name }} · {{ $account->client_id }}</option>
                             @endforeach
                         </x-ui.select>
 
@@ -61,7 +61,7 @@
                         <input type="checkbox" wire:model="includeCancelledOrders" class="mt-0.5 size-4 accent-brand" />
                         <span>
                             <span class="block text-[12px] font-medium text-ink">Import canceled and unfilled orders</span>
-                            <span class="mt-0.5 block text-[10px] leading-4 text-faint">They are stored without a result, so you can still review order discipline.</span>
+                            <span class="mt-0.5 block text-[12px] leading-4 text-muted">They are stored without a result, so you can still review order discipline.</span>
                         </span>
                     </label>
 
@@ -73,7 +73,7 @@
 
             <aside class="space-y-5">
                 <x-ui.card title="How the mapping works" description="A closed position is reconstructed consistently.">
-                    <ol class="space-y-3 text-[11px] leading-5 text-muted">
+                    <ol class="space-y-3 text-[12px] leading-5 text-muted">
                         <li><span class="text-brand">01</span> Closed trades come from the Positions block.</li>
                         <li><span class="text-brand">02</span> The original stop and target come from the matching entry order.</li>
                         <li><span class="text-brand">03</span> The final stop and target come from the position row.</li>
@@ -83,7 +83,7 @@
                 </x-ui.card>
 
                 <x-ui.card title="Timezone check" description="Broker server time is not always UTC.">
-                    <p class="text-[11px] leading-5 text-muted">
+                    <p class="text-[12px] leading-5 text-muted">
                         Check your broker's server timezone before importing. The preview shows the converted UTC range so you can verify it.
                     </p>
                 </x-ui.card>
@@ -94,11 +94,11 @@
             <section class="border border-brand/30 bg-brand/5 p-5">
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                     <div>
-                        <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-brand">Preview ready</p>
+                        <p class="text-[12px] font-semibold uppercase tracking-[0.18em] text-brand">Preview ready</p>
                         <h2 class="mt-1 text-lg font-semibold tracking-[-0.03em] text-ink">{{ $preview['company'] }}</h2>
-                        <p class="mt-1 text-[11px] text-muted">Account {{ $preview['account_number'] }} · {{ $preview['server'] }} · {{ ucfirst($preview['account_type']) }} · {{ $preview['currency'] }}</p>
+                        <p class="mt-1 text-[12px] text-muted">Account {{ $preview['account_number'] }} · {{ $preview['server'] }} · {{ ucfirst($preview['account_type']) }} · {{ $preview['currency'] }}</p>
                     </div>
-                    <div class="text-right text-[10px] uppercase tracking-[0.12em] text-faint">
+                    <div class="text-right text-[12px] uppercase tracking-[0.12em] text-muted">
                         <p>{{ $preview['account_holder'] }}</p>
                         <p class="mt-1">Generated {{ $preview['generated_at_local'] }}</p>
                     </div>
@@ -114,38 +114,38 @@
 
             <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
                 <x-ui.card title="What will be written" description="Only new rows are inserted; existing tickets are skipped.">
-                    <dl class="divide-y divide-line text-[11px]">
+                    <dl class="divide-y divide-line text-[12px]">
                         <div class="flex items-center justify-between gap-4 py-3">
-                            <dt class="text-faint">Closed positions</dt>
+                            <dt class="text-muted">Closed positions</dt>
                             <dd class="tabular text-ink">{{ $preview['importable_positions'] }}</dd>
                         </div>
                         <div class="flex items-center justify-between gap-4 py-3">
-                            <dt class="text-faint">Canceled / unfilled orders</dt>
+                            <dt class="text-muted">Canceled / unfilled orders</dt>
                             <dd class="tabular text-ink">{{ $includeCancelledOrders ? $preview['importable_orders'] : 0 }}</dd>
                         </div>
                         <div class="flex items-center justify-between gap-4 py-3">
-                            <dt class="text-faint">Already imported</dt>
+                            <dt class="text-muted">Already imported</dt>
                             <dd class="tabular text-muted">{{ $preview['duplicate_count'] }}</dd>
                         </div>
                         <div class="flex items-center justify-between gap-4 py-3">
-                            <dt class="text-faint">Statement timezone</dt>
+                            <dt class="text-muted">Statement timezone</dt>
                             <dd class="text-ink">{{ $preview['statement_timezone'] }}</dd>
                         </div>
                         <div class="flex items-center justify-between gap-4 py-3">
-                            <dt class="text-faint">Converted range</dt>
-                            <dd class="tabular text-right text-ink">{{ $preview['first_opened_at_utc'] }}<br><span class="text-faint">→</span> {{ $preview['last_closed_at_utc'] }}</dd>
+                            <dt class="text-muted">Converted range</dt>
+                            <dd class="tabular text-right text-ink">{{ $preview['first_opened_at_utc'] }}<br><span class="text-muted">→</span> {{ $preview['last_closed_at_utc'] }}</dd>
                         </div>
                     </dl>
 
                     @if ($preview['unresolved_symbols'] !== [])
                         <div class="mt-4 border border-warning/25 bg-warning/5 p-3">
-                            <p class="text-[10px] font-semibold uppercase tracking-[0.12em] text-warning">Unresolved symbols</p>
-                            <p class="mt-1 text-[11px] text-muted">{{ implode(', ', $preview['unresolved_symbols']) }} — add them in Symbols, then import again.</p>
+                            <p class="text-[12px] font-semibold uppercase tracking-[0.12em] text-warning">Unresolved symbols</p>
+                            <p class="mt-1 text-[12px] text-muted">{{ implode(', ', $preview['unresolved_symbols']) }} — add them in Symbols, then import again.</p>
                         </div>
                     @endif
 
                     @if ($preview['warnings'] !== [])
-                        <ul class="mt-4 space-y-1.5 text-[10px] leading-4 text-faint">
+                        <ul class="mt-4 space-y-1.5 text-[12px] leading-4 text-muted">
                             @foreach ($preview['warnings'] as $warning)
                                 <li>· {{ $warning }}</li>
                             @endforeach
@@ -155,8 +155,8 @@
 
                 <div class="space-y-5">
                     <x-ui.card title="Confirm" description="The import is idempotent and safe to repeat.">
-                        <p class="text-[11px] leading-5 text-muted">
-                            Trades will be linked to the {{ $accounts->firstWhere('id', (int) $preview['account_id'])?->name ?? 'selected' }} account and can be reviewed immediately.
+                        <p class="text-[12px] leading-5 text-muted">
+                            Trades will be linked to the {{ $accounts->firstWhere('id', (int) $preview['account_id'])?->label ?? 'selected' }} account and can be reviewed immediately.
                         </p>
                         <div class="mt-5 flex flex-col gap-2">
                             <x-ui.button type="button" wire:click="import" class="w-full" icon="check">Import {{ $preview['importable_positions'] + ($includeCancelledOrders ? $preview['importable_orders'] : 0) }} rows</x-ui.button>
@@ -181,7 +181,7 @@
 
             @if ($result['warnings'] !== [])
                 <x-ui.card title="Warnings" description="Review these rows; the rest were imported.">
-                    <ul class="space-y-2 text-[11px] leading-5 text-muted">
+                    <ul class="space-y-2 text-[12px] leading-5 text-muted">
                         @foreach ($result['warnings'] as $warning)
                             <li>· {{ $warning }}</li>
                         @endforeach

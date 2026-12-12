@@ -1,9 +1,10 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Livewire\Tags;
 
+use App\Actions\Tags\DeleteTagAction;
+use App\Actions\Tags\SaveTagAction;
+use App\Domain\Data\TagData;
 use App\Models\Tag;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
@@ -13,23 +14,34 @@ use Livewire\Component;
 #[Title('Tags')]
 final class Index extends Component
 {
-    public string $newTagName = '';
+    public string|null $newTagName = null;
 
-    public ?int $editingId = null;
+    public int|null $editingId = null;
 
-    public string $editingName = '';
+    public string|null $editingName = null;
+
+    public int|null $deletingId = null;
+
+    public string $deletingName = '';
 
     /**
      * Create a tag from the quick-add field.
      */
     public function createTag(): void
     {
-        $validated = $this->validate([
-            'newTagName' => ['required', 'string', 'max:60', Rule::unique(table: 'tags', column: 'name')],
+        $validated = $this->doValidation([
+            'newTagName' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique(table: 'tags', column: 'name'),
+            ],
         ]);
 
-        Tag::query()->create(['name' => trim($validated['newTagName'])]);
-        $this->newTagName = '';
+        app(SaveTagAction::class)->execute(data: new TagData(name: $validated['newTagName']));
+
+        $this->newTagName = null;
+
         $this->dispatch('notify', message: 'Tag created.', variant: 'success');
     }
 
@@ -39,8 +51,10 @@ final class Index extends Component
     public function startEditing(int $tagId): void
     {
         $tag = Tag::query()->findOrFail($tagId);
+
         $this->editingId = $tag->id;
         $this->editingName = $tag->name;
+
         $this->resetValidation();
     }
 
@@ -53,17 +67,21 @@ final class Index extends Component
             return;
         }
 
-        $validated = $this->validate([
+        $validated = $this->doValidation([
             'editingName' => [
                 'required',
                 'string',
-                'max:60',
+                'max:255',
                 Rule::unique(table: 'tags', column: 'name')->ignore($this->editingId),
             ],
         ]);
 
-        Tag::query()->findOrFail($this->editingId)->update(['name' => trim($validated['editingName'])]);
+        $tag = Tag::query()->findOrFail($this->editingId);
+
+        app(SaveTagAction::class)->execute(data: new TagData(name: $validated['editingName']), tag: $tag);
+
         $this->cancelEdit();
+
         $this->dispatch('notify', message: 'Tag renamed.', variant: 'success');
     }
 
@@ -73,17 +91,58 @@ final class Index extends Component
     public function cancelEdit(): void
     {
         $this->editingId = null;
-        $this->editingName = '';
+        $this->editingName = null;
+
         $this->resetValidation();
+    }
+
+    /**
+     * Open the delete confirmation for a tag.
+     */
+    public function requestDelete(int $tagId): void
+    {
+        $tag = Tag::query()->findOrFail($tagId);
+
+        $this->deletingId = $tag->id;
+        $this->deletingName = $tag->name;
+    }
+
+    /**
+     * Close the delete confirmation.
+     */
+    public function cancelDelete(): void
+    {
+        $this->deletingId = null;
+        $this->deletingName = '';
     }
 
     /**
      * Delete a tag and remove it from every trade.
      */
-    public function deleteTag(int $tagId): void
+    public function deleteTag(): void
     {
-        Tag::query()->findOrFail($tagId)->delete();
+        if ($this->deletingId === null) {
+            return;
+        }
+
+        app(DeleteTagAction::class)->execute(tag: $this->deletingId);
+
+        $this->deletingId = null;
+        $this->deletingName = '';
         $this->dispatch('notify', message: 'Tag deleted.', variant: 'success');
+    }
+
+    /**
+     * @param  array<string, mixed>  $rules
+     * @return array<string, mixed>
+     */
+    private function doValidation(array $rules): array
+    {
+        $this->newTagName = nullIfBlank(value: $this->newTagName);
+
+        $this->editingName = nullIfBlank(value: $this->editingName);
+
+        return $this->validate($rules);
     }
 
     /**
@@ -91,8 +150,14 @@ final class Index extends Component
      */
     public function render(): View
     {
-        return view(view: 'livewire.tags.index', data: [
-            'tags' => Tag::query()->withCount('trades')->orderBy('name')->get(),
-        ]);
+        return view(
+            view: 'livewire.tags.index',
+            data: [
+                'tags' => Tag::query()
+                    ->withCount('trades')
+                    ->orderBy(column: 'name')
+                    ->get(),
+            ]
+        );
     }
 }

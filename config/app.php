@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 return [
 
     /*
@@ -71,19 +69,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Display Timezone
-    |--------------------------------------------------------------------------
-    |
-    | Fallback timezone used when the browser has not sent its X-Timezone
-    | header yet. The browser always takes precedence at request time, so
-    | this value is never persisted to the database.
-    |
-    */
-
-    'display_timezone' => env('APP_DISPLAY_TIMEZONE', 'Asia/Tehran'),
-
-    /*
-    |--------------------------------------------------------------------------
     | Application Version
     |--------------------------------------------------------------------------
     |
@@ -93,6 +78,17 @@ return [
     */
 
     'version' => env('APP_VERSION', '0.3.0'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Priority Step
+    |--------------------------------------------------------------------------
+    |
+    | New accounts and symbols are placed above existing records by using
+    | max(priority) + this step. Reordering keeps the same spacing.
+    |
+    */
+
 
     /*
     |--------------------------------------------------------------------------
@@ -147,7 +143,7 @@ return [
 
     'maintenance' => [
         'driver' => env('APP_MAINTENANCE_DRIVER', 'file'),
-        'store' => env('APP_MAINTENANCE_STORE', 'database'),
+        'store'  => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
 ];
