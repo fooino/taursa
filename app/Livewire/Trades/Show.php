@@ -263,11 +263,15 @@ final class Show extends Component
      */
     private function doValidation(array $rules): array
     {
-        $this->exit_price = sanitizeNumber(value: nullIfBlank(value: $this->exit_price));
-        $this->exit_lots = sanitizeNumber(value: nullIfBlank(value: $this->exit_lots));
-        $this->exit_note = nullIfBlank(value: $this->exit_note);
-        $this->level_price = sanitizeNumber(value: nullIfBlank(value: $this->level_price));
-        $this->level_note = nullIfBlank(value: $this->level_note);
+        $numeric = ['pipe' => static fn(mixed $value): mixed => $value === null ? null : sanitizeNumber(value: $value)];
+
+        $this->exit_price = prepareInput(value: $this->exit_price, config: $numeric);
+        $this->exit_lots = prepareInput(value: $this->exit_lots, config: $numeric);
+        $this->exit_at_local = (string) prepareInput(value: $this->exit_at_local);
+        $this->exit_note = prepareInput(value: $this->exit_note);
+        $this->level_price = prepareInput(value: $this->level_price, config: $numeric);
+        $this->level_at_local = (string) prepareInput(value: $this->level_at_local);
+        $this->level_note = prepareInput(value: $this->level_note);
 
         return $this->validate($rules);
     }

@@ -163,12 +163,15 @@ final class Form extends Component
 
     private function normalizeInputs(): void
     {
-        $this->name = nullIfBlank(value: $this->name);
-        $this->clientId = nullIfBlank(value: $this->clientId);
-        $this->balance = sanitizeNumber(value: nullIfBlank(value: $this->balance));
+        $numeric = ['pipe' => static fn(mixed $value): mixed => $value === null ? null : sanitizeNumber(value: $value)];
 
-        $this->dailyMaxDrawdownPercent = sanitizeNumber(value: nullIfBlankOrZero(value: $this->dailyMaxDrawdownPercent));
-        $this->maxDrawdownPercent = sanitizeNumber(value: nullIfBlankOrZero(value: $this->maxDrawdownPercent));
-        $this->targetPercent = sanitizeNumber(value: nullIfBlankOrZero(value: $this->targetPercent));
+        $this->name = prepareInput(value: $this->name);
+        $this->clientId = prepareInput(value: $this->clientId);
+        $this->type = (string) prepareInput(value: $this->type);
+        $this->balance = prepareInput(value: $this->balance, config: $numeric);
+
+        $this->dailyMaxDrawdownPercent = prepareInput(value: $this->dailyMaxDrawdownPercent, config: ['nullOnZero' => true, ...$numeric]);
+        $this->maxDrawdownPercent = prepareInput(value: $this->maxDrawdownPercent, config: ['nullOnZero' => true, ...$numeric]);
+        $this->targetPercent = prepareInput(value: $this->targetPercent, config: ['nullOnZero' => true, ...$numeric]);
     }
 }

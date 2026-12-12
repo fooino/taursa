@@ -173,14 +173,17 @@ final class Index extends Component
      */
     private function doValidation(): array
     {
-        $this->name = nullIfBlank(value: Str::upper((string) $this->name));
-        $this->displayName = nullIfBlank(value: $this->displayName);
-        $this->icon = nullIfBlank(value: $this->icon);
-        $this->type = nullIfBlank(value: $this->type);
-        $this->baseCurrency = nullIfBlank(value: Str::upper((string) $this->baseCurrency));
-        $this->quoteCurrency = nullIfBlank(value: Str::upper((string) $this->quoteCurrency));
-        $this->contractSize = sanitizeNumber(value: nullIfBlankOrZero(value: $this->contractSize));
-        $this->pointSize = sanitizeNumber(value: nullIfBlankOrZero(value: $this->pointSize));
+        $upper = static fn(mixed $value): mixed => $value === null ? null : Str::upper((string) $value);
+        $numeric = ['pipe' => static fn(mixed $value): mixed => $value === null ? null : sanitizeNumber(value: $value)];
+
+        $this->name = prepareInput(value: $this->name, config: ['pipe' => $upper]);
+        $this->displayName = prepareInput(value: $this->displayName);
+        $this->icon = prepareInput(value: $this->icon);
+        $this->type = (string) prepareInput(value: $this->type);
+        $this->baseCurrency = prepareInput(value: $this->baseCurrency, config: ['pipe' => $upper]);
+        $this->quoteCurrency = (string) prepareInput(value: $this->quoteCurrency, config: ['pipe' => $upper]);
+        $this->contractSize = prepareInput(value: $this->contractSize, config: ['nullOnZero' => true, ...$numeric]);
+        $this->pointSize = prepareInput(value: $this->pointSize, config: ['nullOnZero' => true, ...$numeric]);
 
         return $this->validate(rules: [
             'companyId' => [

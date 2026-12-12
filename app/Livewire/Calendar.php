@@ -130,9 +130,10 @@ final class Calendar extends Component
      */
     private function doValidation(): array
     {
-        $this->preSessionNotes = nullIfBlank(value: $this->preSessionNotes);
-        $this->postSessionNotes = nullIfBlank(value: $this->postSessionNotes);
-        $this->marketNotes = nullIfBlank(value: $this->marketNotes);
+        $this->selectedDate = prepareInput(value: $this->selectedDate);
+        $this->preSessionNotes = prepareInput(value: $this->preSessionNotes);
+        $this->postSessionNotes = prepareInput(value: $this->postSessionNotes);
+        $this->marketNotes = prepareInput(value: $this->marketNotes);
 
         return $this->validate([
             'selectedDate' => [

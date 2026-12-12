@@ -83,8 +83,8 @@ final class Index extends Component
      */
     private function doValidation(): array
     {
-        $this->name = nullIfBlank(value: $this->name);
-        $this->uniqueName = nullIfBlank(value: $this->uniqueName);
+        $this->name = prepareInput(value: $this->name);
+        $this->uniqueName = prepareInput(value: $this->uniqueName);
 
         return $this->validate(rules: [
             'name' => [

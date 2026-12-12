@@ -29,6 +29,7 @@ The project must use `fooino/core` (`fooino/core:^1.6`) helpers and functionalit
 - **Input normalization:** use the `Fooino\Core\Concerns\NormalizesInputs` trait (and its helpers such as `removeComma()`, `removeWhitespace()`, `sanitizeNumber()`) for normalizing request input.
 - Every facade method has a helper equivalent. Prefer the helper form (`dateConvert()`, `sum()`, `jsonEncode()`) over calling the facade directly, unless the method has no helper — then use the facade.
 - Prefer the package facade/helper over reimplementing package behavior in `app/`. If the package is missing something, extend/wrap it rather than fork its logic.
+- Before validating inputs in Livewire components and controllers, normalize each user-provided value with `prepareInput()` (the `app/helpers.php` wrapper for `InputNormalizer::prepare()`). Pass a config array when needed (`nullOnZero`, `pipe`, `default`, etc.). Do not normalize uploaded files or passwords.
 
 ## 3. No `->with()` or `dataset()` in tests
 

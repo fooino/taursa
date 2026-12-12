@@ -616,15 +616,22 @@ final class Form extends Component
      */
     private function normalizeInputs(): void
     {
+        $numeric = ['pipe' => static fn(mixed $value): mixed => $value === null ? null : sanitizeNumber(value: $value)];
+
         foreach ([
             'entry_price', 'initial_stop_loss', 'initial_take_profit', 'lot_size', 'conversion_rate',
             'commission', 'swap', 'mae_price', 'mfe_price', 'exit_price', 'exit_lots',
         ] as $field) {
-            $this->{$field} = sanitizeNumber(value: nullIfBlank(value: $this->{$field}));
+            $this->{$field} = prepareInput(value: $this->{$field}, config: $numeric);
         }
 
-        $this->notes = nullIfBlank(value: $this->notes);
-        $this->exit_note = nullIfBlank(value: $this->exit_note);
+        $this->direction = (string) prepareInput(value: $this->direction);
+        $this->order_type = (string) prepareInput(value: $this->order_type);
+        $this->status = (string) prepareInput(value: $this->status);
+        $this->opened_at_local = (string) prepareInput(value: $this->opened_at_local);
+        $this->exit_at_local = (string) prepareInput(value: $this->exit_at_local);
+        $this->notes = prepareInput(value: $this->notes);
+        $this->exit_note = prepareInput(value: $this->exit_note);
     }
 
     /**

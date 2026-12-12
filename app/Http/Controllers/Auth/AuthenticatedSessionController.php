@@ -17,6 +17,8 @@ final readonly class AuthenticatedSessionController
 
     public function store(Request $request): RedirectResponse
     {
+        $request->merge(['email' => prepareInput(value: $request->input(key: 'email'))]);
+
         $request->validate(rules: [
             'email'    => ['required', 'string'],
             'password' => ['required', 'string'],

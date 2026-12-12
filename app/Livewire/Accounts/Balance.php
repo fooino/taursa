@@ -68,10 +68,12 @@ final class Balance extends Component
      */
     private function doValidation(): array
     {
-        $this->type = nullIfBlank(value: $this->type);
-        $this->amount = sanitizeNumber(value: nullIfBlank(value: $this->amount));
-        $this->occurredAtLocal = nullIfBlank(value: $this->occurredAtLocal);
-        $this->note = nullIfBlank(value: $this->note);
+        $numeric = ['pipe' => static fn(mixed $value): mixed => $value === null ? null : sanitizeNumber(value: $value)];
+
+        $this->type = (string) prepareInput(value: $this->type);
+        $this->amount = prepareInput(value: $this->amount, config: $numeric);
+        $this->occurredAtLocal = (string) prepareInput(value: $this->occurredAtLocal);
+        $this->note = prepareInput(value: $this->note);
 
         return $this->validate([
             'type' => [

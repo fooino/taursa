@@ -138,9 +138,9 @@ final class Index extends Component
      */
     private function doValidation(array $rules): array
     {
-        $this->newTagName = nullIfBlank(value: $this->newTagName);
+        $this->newTagName = prepareInput(value: $this->newTagName);
 
-        $this->editingName = nullIfBlank(value: $this->editingName);
+        $this->editingName = prepareInput(value: $this->editingName);
 
         return $this->validate($rules);
     }

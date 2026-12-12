@@ -84,8 +84,8 @@ final class Create extends Component
      */
     private function doValidation(): array
     {
-        $this->account_id = (string) nullIfBlank(value: $this->account_id);
-        $this->statement_timezone = nullIfBlank(value: $this->statement_timezone);
+        $this->account_id = (string) prepareInput(value: $this->account_id, config: ['nullOnZero' => true]);
+        $this->statement_timezone = prepareInput(value: $this->statement_timezone);
 
         return $this->validate([
             'statement' => [
