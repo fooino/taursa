@@ -33,7 +33,7 @@ final class EconomicEvent extends Model
     |--------------------------------------------------------------------------
     */
     #[Scope]
-    public function BetweenUtc(Builder $query, CarbonImmutable $from, CarbonImmutable $to): void
+    public function betweenUtc(Builder $query, CarbonImmutable $from, CarbonImmutable $to): void
     {
         $query->where(column: $query->qualifyColumn(column: 'scheduled_at'), operator: '>=', value: $from)->where(column: $query->qualifyColumn(column: 'scheduled_at'), operator: '<=', value: $to);
     }

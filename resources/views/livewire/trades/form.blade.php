@@ -67,13 +67,13 @@
 
                     <div class="grid grid-cols-2 gap-3">
                         <x-ui.select name="order_type" label="Order type" wire:model="order_type">
-                            @foreach (App\Enums\OrderType::cases() as $type)
+                            @foreach ($orderTypes as $type)
                                 <option value="{{ $type->value }}">{{ $type->label() }}</option>
                             @endforeach
                         </x-ui.select>
 
                         <x-ui.select name="status" label="State" wire:model.live="status">
-                            @foreach (App\Enums\TradeStatus::cases() as $tradeStatus)
+                            @foreach ($tradeStatuses as $tradeStatus)
                                 <option value="{{ $tradeStatus->value }}">{{ $tradeStatus->label() }}</option>
                             @endforeach
                         </x-ui.select>

@@ -31,15 +31,22 @@
 
             <select wire:model.live="status" class="h-10 rounded-[4px] border border-line bg-canvas px-3 text-[12px] text-ink focus:border-brand/60 focus:outline-none xl:col-span-2">
                 <option value="all">All states</option>
-                @foreach (App\Enums\TradeStatus::cases() as $statusOption)
+                @foreach ($statuses as $statusOption)
                     <option value="{{ $statusOption->value }}">{{ $statusOption->label() }}</option>
                 @endforeach
             </select>
 
             <select wire:model.live="direction" class="h-10 rounded-[4px] border border-line bg-canvas px-3 text-[12px] text-ink focus:border-brand/60 focus:outline-none xl:col-span-1">
                 <option value="all">Side</option>
-                @foreach (App\Enums\Direction::cases() as $directionOption)
+                @foreach ($directions as $directionOption)
                     <option value="{{ $directionOption->value }}">{{ $directionOption->label() }}</option>
+                @endforeach
+            </select>
+
+            <select wire:model.live="orderType" class="h-10 rounded-[4px] border border-line bg-canvas px-3 text-[12px] text-ink focus:border-brand/60 focus:outline-none xl:col-span-2">
+                <option value="all">All order types</option>
+                @foreach ($orderTypes as $orderTypeOption)
+                    <option value="{{ $orderTypeOption->value }}">{{ $orderTypeOption->label() }}</option>
                 @endforeach
             </select>
 

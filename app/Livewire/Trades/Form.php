@@ -397,6 +397,8 @@ final class Form extends Component
         return view(view: 'livewire.trades.form', data: [
             'account'            => $account,
             'symbol'             => $symbol,
+            'orderTypes'         => OrderType::cases(),
+            'tradeStatuses'      => TradeStatus::cases(),
             'riskAmount'         => $preview['risk_amount'],
             'riskPercent'        => $preview['risk_percent'],
             'plannedRr'          => $preview['planned_rr'],

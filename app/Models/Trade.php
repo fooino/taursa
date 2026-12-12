@@ -53,6 +53,75 @@ final class Trade extends Model
 
     /*
     |--------------------------------------------------------------------------
+    | Relationships
+    |--------------------------------------------------------------------------
+    */
+
+    public function account(): BelongsTo
+    {
+        return $this->belongsTo(related: Account::class);
+    }
+
+    public function symbol(): BelongsTo
+    {
+        return $this->belongsTo(related: Symbol::class);
+    }
+
+    public function importBatch(): BelongsTo
+    {
+        return $this->belongsTo(related: ImportBatch::class);
+    }
+
+    public function exits(): HasMany
+    {
+        return $this->hasMany(related: TradeExit::class)->orderBy(column: (new TradeExit)->qualifyColumn(column: 'exited_at'));
+    }
+
+    public function adjustments(): HasMany
+    {
+        return $this->hasMany(related: TradeAdjustment::class)->orderBy(column: (new TradeAdjustment)->qualifyColumn(column: 'occurred_at'));
+    }
+
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(related: Tag::class, table: 'trade_tag')->withTimestamps();
+    }
+
+    public function emotions(): BelongsToMany
+    {
+        return $this->belongsToMany(related: Emotion::class, table: 'trade_emotions')
+            ->using(TradeEmotion::class)
+            ->withPivot('phase')
+            ->withTimestamps();
+    }
+
+    public function emotionsBefore(): BelongsToMany
+    {
+        return $this->emotions()->wherePivot(column: 'phase', value: 'before');
+    }
+
+    public function emotionsAfter(): BelongsToMany
+    {
+        return $this->emotions()->wherePivot(column: 'phase', value: 'after');
+    }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(related: TradeAttachment::class)->orderBy(column: (new TradeAttachment)->qualifyColumn(column: 'sort_order'))->orderBy(column: (new TradeAttachment)->qualifyColumn(column: 'id'));
+    }
+
+    public function stopLossAdjustments(): HasMany
+    {
+        return $this->adjustments()->stopLoss();
+    }
+
+    public function takeProfitAdjustments(): HasMany
+    {
+        return $this->adjustments()->takeProfit();
+    }
+
+    /*
+    |--------------------------------------------------------------------------
     | Accessors, Mutators & Casts
     |--------------------------------------------------------------------------
     */
@@ -74,41 +143,6 @@ final class Trade extends Model
     | Prettified Values
     |--------------------------------------------------------------------------
     */
-    protected function getGrossPnlPrettifiedAttribute(): string|null
-    {
-        return $this->gross_pnl === null ? null : numberFormat(number: $this->gross_pnl);
-    }
-
-    protected function getNetPnlPrettifiedAttribute(): string|null
-    {
-        return $this->net_pnl === null ? null : numberFormat(number: $this->net_pnl);
-    }
-
-    protected function getRMultiplePrettifiedAttribute(): string|null
-    {
-        return $this->r_multiple === null ? null : numberFormat(number: $this->r_multiple);
-    }
-
-    protected function getAverageExitPricePrettifiedAttribute(): string|null
-    {
-        return $this->average_exit_price === null ? null : numberFormat(number: $this->average_exit_price);
-    }
-
-    protected function getExitedLotsPrettifiedAttribute(): string
-    {
-        return numberFormat(number: $this->exited_lots);
-    }
-
-    protected function getMaePricePrettifiedAttribute(): string|null
-    {
-        return $this->mae_price === null ? null : numberFormat(number: $this->mae_price);
-    }
-
-    protected function getMfePricePrettifiedAttribute(): string|null
-    {
-        return $this->mfe_price === null ? null : numberFormat(number: $this->mfe_price);
-    }
-
     protected function getEntryPricePrettifiedAttribute(): string
     {
         return numberFormat(number: $this->entry_price);
@@ -179,13 +213,48 @@ final class Trade extends Model
         return numberFormat(number: $this->swap);
     }
 
+    protected function getGrossPnlPrettifiedAttribute(): string|null
+    {
+        return $this->gross_pnl === null ? null : numberFormat(number: $this->gross_pnl);
+    }
+
+    protected function getNetPnlPrettifiedAttribute(): string|null
+    {
+        return $this->net_pnl === null ? null : numberFormat(number: $this->net_pnl);
+    }
+
+    protected function getRMultiplePrettifiedAttribute(): string|null
+    {
+        return $this->r_multiple === null ? null : numberFormat(number: $this->r_multiple);
+    }
+
+    protected function getAverageExitPricePrettifiedAttribute(): string|null
+    {
+        return $this->average_exit_price === null ? null : numberFormat(number: $this->average_exit_price);
+    }
+
+    protected function getExitedLotsPrettifiedAttribute(): string
+    {
+        return numberFormat(number: $this->exited_lots);
+    }
+
+    protected function getMaePricePrettifiedAttribute(): string|null
+    {
+        return $this->mae_price === null ? null : numberFormat(number: $this->mae_price);
+    }
+
+    protected function getMfePricePrettifiedAttribute(): string|null
+    {
+        return $this->mfe_price === null ? null : numberFormat(number: $this->mfe_price);
+    }
+
     /*
     |--------------------------------------------------------------------------
     | Scopes
     |--------------------------------------------------------------------------
     */
     #[Scope]
-    public function ForAccount(Builder $query, int|null $accountId): void
+    public function forAccount(Builder $query, int|float|null $accountId = null): void
     {
         if ($accountId !== null) {
             $query->where(column: $query->qualifyColumn(column: 'account_id'), value: $accountId);
@@ -193,7 +262,7 @@ final class Trade extends Model
     }
 
     #[Scope]
-    public function ForSymbol(Builder $query, int|null $symbolId): void
+    public function forSymbol(Builder $query, int|float|null $symbolId = null): void
     {
         if ($symbolId !== null) {
             $query->where(column: $query->qualifyColumn(column: 'symbol_id'), value: $symbolId);
@@ -201,7 +270,7 @@ final class Trade extends Model
     }
 
     #[Scope]
-    public function WithStatus(Builder $query, TradeStatus|string|null $status): void
+    public function withStatus(Builder $query, TradeStatus|string|null $status = null): void
     {
         if ($status !== null) {
             $query->where(column: $query->qualifyColumn(column: 'status'), value: $status instanceof TradeStatus ? $status->value : $status);
@@ -209,7 +278,7 @@ final class Trade extends Model
     }
 
     #[Scope]
-    public function WithDirection(Builder $query, Direction|string|null $direction): void
+    public function withDirection(Builder $query, Direction|string|null $direction = null): void
     {
         if ($direction !== null) {
             $query->where(column: $query->qualifyColumn(column: 'direction'), value: $direction instanceof Direction ? $direction->value : $direction);
@@ -217,19 +286,37 @@ final class Trade extends Model
     }
 
     #[Scope]
-    public function OpenedBetween(Builder $query, CarbonImmutable|null $from, CarbonImmutable|null $to): void
+    public function withOrderType(Builder $query, OrderType|string|null $orderType = null): void
     {
-        if ($from !== null) {
-            $query->where(column: $query->qualifyColumn(column: 'opened_at'), operator: '>=', value: $from);
-        }
-
-        if ($to !== null) {
-            $query->where(column: $query->qualifyColumn(column: 'opened_at'), operator: '<', value: $to);
+        if ($orderType !== null) {
+            $query->where(column: $query->qualifyColumn(column: 'order_type'), value: $orderType instanceof OrderType ? $orderType->value : $orderType);
         }
     }
 
     #[Scope]
-    public function Search(Builder $query, string $search): void
+    public function openedBetween(Builder $query, CarbonImmutable|null $from = null, CarbonImmutable|null $to = null): void
+    {
+        if ($from !== null) {
+
+            $query->where(
+                column: $query->qualifyColumn(column: 'opened_at'),
+                operator: '>=',
+                value: $from
+            );
+        }
+
+        if ($to !== null) {
+
+            $query->where(
+                column: $query->qualifyColumn(column: 'opened_at'),
+                operator: '<',
+                value: $to
+            );
+        }
+    }
+
+    #[Scope]
+    public function search(Builder $query, string $search): void
     {
         $search = trim($search);
 
@@ -248,7 +335,7 @@ final class Trade extends Model
     }
 
     #[Scope]
-    public function OrderedByOpened(Builder $query): void
+    public function orderedByOpened(Builder $query): void
     {
         $query->orderByDesc(column: $query->qualifyColumn(column: 'opened_at'))->orderByDesc(column: $query->qualifyColumn(column: 'id'));
     }
@@ -291,74 +378,6 @@ final class Trade extends Model
         if ($tagId !== null) {
             $query->whereHas(relation: 'tags', callback: fn(Builder $tagQuery) => $tagQuery->whereKey(id: $tagId));
         }
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Relationships
-    |--------------------------------------------------------------------------
-    */
-    public function account(): BelongsTo
-    {
-        return $this->belongsTo(related: Account::class);
-    }
-
-    public function symbol(): BelongsTo
-    {
-        return $this->belongsTo(related: Symbol::class);
-    }
-
-    public function importBatch(): BelongsTo
-    {
-        return $this->belongsTo(related: ImportBatch::class);
-    }
-
-    public function exits(): HasMany
-    {
-        return $this->hasMany(related: TradeExit::class)->orderBy(column: (new TradeExit)->qualifyColumn(column: 'exited_at'));
-    }
-
-    public function adjustments(): HasMany
-    {
-        return $this->hasMany(related: TradeAdjustment::class)->orderBy(column: (new TradeAdjustment)->qualifyColumn(column: 'occurred_at'));
-    }
-
-    public function tags(): BelongsToMany
-    {
-        return $this->belongsToMany(related: Tag::class, table: 'trade_tag')->withTimestamps();
-    }
-
-    public function emotions(): BelongsToMany
-    {
-        return $this->belongsToMany(related: Emotion::class, table: 'trade_emotions')
-            ->using(TradeEmotion::class)
-            ->withPivot('phase')
-            ->withTimestamps();
-    }
-
-    public function emotionsBefore(): BelongsToMany
-    {
-        return $this->emotions()->wherePivot(column: 'phase', value: 'before');
-    }
-
-    public function emotionsAfter(): BelongsToMany
-    {
-        return $this->emotions()->wherePivot(column: 'phase', value: 'after');
-    }
-
-    public function attachments(): HasMany
-    {
-        return $this->hasMany(related: TradeAttachment::class)->orderBy(column: (new TradeAttachment)->qualifyColumn(column: 'sort_order'))->orderBy(column: (new TradeAttachment)->qualifyColumn(column: 'id'));
-    }
-
-    public function stopLossAdjustments(): HasMany
-    {
-        return $this->adjustments()->stopLoss();
-    }
-
-    public function takeProfitAdjustments(): HasMany
-    {
-        return $this->adjustments()->takeProfit();
     }
 
     /*

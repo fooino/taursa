@@ -15,43 +15,53 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('trades', function (Blueprint $table): void {
+        Schema::create(table: 'trades', callback: function (Blueprint $table): void {
             $table->id();
 
             $table->foreignIdFor(model: Account::class)->constrained()->restrictOnDelete()->restrictOnUpdate();
             $table->foreignIdFor(model: Symbol::class)->constrained()->restrictOnDelete()->restrictOnUpdate();
             $table->foreignIdFor(model: ImportBatch::class)->nullable()->constrained()->nullOnDelete()->restrictOnUpdate();
 
-            $table->enum(column: 'direction', allowed: Direction::cases())->default(Direction::Buy->value);
-            $table->enum(column: 'order_type', allowed: OrderType::cases())->default(OrderType::Market->value);
+            $table->enum(column: 'direction', allowed: Direction::cases());
+            $table->enum(column: 'order_type', allowed: OrderType::cases());
             $table->enum(column: 'status', allowed: TradeStatus::cases())->default(TradeStatus::Open->value);
 
             $table->dateTime(column: 'opened_at')->nullable();
             $table->dateTime(column: 'closed_at')->nullable();
 
-            $table->amount(column: 'entry_price');
-            $table->amount(column: 'initial_stop_loss')->nullable();
-            $table->amount(column: 'initial_take_profit')->nullable();
-            $table->amount(column: 'current_stop_loss')->nullable();
-            $table->amount(column: 'current_take_profit')->nullable();
-            $table->amount(column: 'lot_size');
-            $table->amount(column: 'risk_amount')->nullable();
-            $table->percent(column: 'risk_percent')->nullable();
-            $table->amount(column: 'balance_at_entry')->nullable();
-            $table->percent(column: 'pnl_percent')->nullable();
-            $table->amount(column: 'planned_rr')->nullable();
-            $table->amount(column: 'conversion_rate')->default(1);
+            $table->amount(column: 'entry_price')->unsigned();
 
-            $table->amount(column: 'commission')->default(0);
-            $table->amount(column: 'swap')->default(0);
-            $table->amount(column: 'gross_pnl')->nullable();
-            $table->amount(column: 'net_pnl')->nullable();
-            $table->amount(column: 'r_multiple')->nullable();
-            $table->amount(column: 'average_exit_price')->nullable();
-            $table->amount(column: 'exited_lots')->default(0);
+            $table->amount(column: 'initial_stop_loss')->nullable()->unsigned();
+            $table->amount(column: 'initial_take_profit')->nullable()->unsigned();
 
-            $table->amount(column: 'mae_price')->nullable();
-            $table->amount(column: 'mfe_price')->nullable();
+            $table->amount(column: 'current_stop_loss')->nullable()->unsigned();
+            $table->amount(column: 'current_take_profit')->nullable()->unsigned();
+
+            $table->amount(column: 'lot_size')->unsigned();
+
+            $table->amount(column: 'risk_amount')->nullable()->unsigned();
+            $table->percent(column: 'risk_percent')->nullable()->unsigned();
+
+            $table->amount(column: 'balance_at_entry')->nullable()->unsigned();
+            $table->amount(column: 'gross_pnl')->nullable(); // Realised gross P&L summed over all exits: (exit − entry) × direction sign × contract size × conversion rate × exit lots. Excludes commission and swap.
+            $table->amount(column: 'net_pnl')->nullable(); // Final realised P&L: gross_pnl − commission + signed swap. This is the amount credited (or debited) from the account balance once the trade is closed.
+            $table->percent(column: 'pnl_percent')->nullable(); // Net P&L as a percentage of the account balance at entry: net_pnl × 100 / balance_at_entry. Set only when the trade has at least one exit and a positive balance at entry.
+
+            $table->amount(column: 'planned_rr')->nullable(); // Planned reward-to-risk ratio: |take profit − entry| / |entry − stop loss|, stored when the trade is logged. Null when no initial take profit is planned.
+            $table->amount(column: 'conversion_rate')->default(1); // Multiplier that converts price moves from the symbol quote currency into the account currency. Use 1 when both currencies match; applied to both P&L and risk sizing.
+
+            $table->amount(column: 'commission')->default(value: 0)->unsigned();
+            $table->amount(column: 'swap')->default(value: 0)->unsigned();
+
+
+            $table->amount(column: 'r_multiple')->nullable(); // Net P&L expressed in initial risk units: net_pnl / risk_amount. +1R means the profit equals the amount risked; null when the initial risk is zero or unavailable.
+            $table->amount(column: 'average_exit_price')->nullable(); // Volume-weighted average price across every exit: Σ(exit price × exit lots) / exited_lots. Null until at least one exit has been recorded.
+
+            $table->amount(column: 'exited_lots')->default(0)->unsigned(); // Sum of lot sizes across all exits. Reaching lot_size closes the trade; a lower value means the position is still partially open.
+
+            $table->amount(column: 'mae_price')->nullable(); // Maximum Adverse Excursion: the worst price reached against the position after entry. Stored as a raw price and displayed as an R multiple based on the initial stop distance.
+            $table->amount(column: 'mfe_price')->nullable(); // Maximum Favorable Excursion: the best price reached in favor of the position after entry. Stored as a raw price and displayed as an R multiple based on the initial stop distance.
+
             $table->dateTime(column: 'became_risk_free_at')->nullable();
 
             $table->text(column: 'notes')->nullable();
@@ -61,6 +71,8 @@ return new class extends Migration
             $table->timestamps();
             $table->softDeletes();
 
+            $table->index(columns: ['account_id', 'direction']);
+            $table->index(columns: ['account_id', 'order_type']);
             $table->index(columns: ['account_id', 'status']);
             $table->index(columns: ['symbol_id', 'status']);
             $table->index(columns: 'opened_at');
@@ -71,6 +83,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('trades');
+        Schema::dropIfExists(table: 'trades');
     }
 };

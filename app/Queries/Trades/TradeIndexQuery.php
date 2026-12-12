@@ -3,6 +3,7 @@
 namespace App\Queries\Trades;
 
 use App\Enums\Direction;
+use App\Enums\OrderType;
 use App\Enums\TradeStatus;
 use App\Models\Trade;
 use Carbon\CarbonImmutable;
@@ -18,6 +19,7 @@ final readonly class TradeIndexQuery
         int|null $symbolId = null,
         TradeStatus|null $status = null,
         Direction|null $direction = null,
+        OrderType|null $orderType = null,
         string $search = '',
         CarbonImmutable|null $fromUtc = null,
         CarbonImmutable|null $toUtc = null,
@@ -30,6 +32,7 @@ final readonly class TradeIndexQuery
             ->forSymbol($symbolId)
             ->withStatus($status)
             ->withDirection($direction)
+            ->withOrderType($orderType)
             ->openedBetween($fromUtc, $toUtc)
             ->search($search)
             ->orderedByOpened()
