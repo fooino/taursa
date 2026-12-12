@@ -22,9 +22,9 @@
             </select>
 
             <div class="flex items-center gap-2 xl:col-span-5">
-                <input type="date" wire:model.live="from" class="h-10 min-w-0 flex-1 rounded-[4px] border border-line bg-canvas px-2 text-[12px] text-muted focus:border-brand/60 focus:outline-none" aria-label="From date" />
+                <x-ui.date-filter model="from" label="From date" :value="$from" />
                 <span class="text-muted">→</span>
-                <input type="date" wire:model.live="to" class="h-10 min-w-0 flex-1 rounded-[4px] border border-line bg-canvas px-2 text-[12px] text-muted focus:border-brand/60 focus:outline-none" aria-label="To date" />
+                <x-ui.date-filter model="to" label="To date" :value="$to" />
             </div>
 
             <div class="flex items-center justify-end xl:col-span-1">

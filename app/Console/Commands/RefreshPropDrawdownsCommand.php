@@ -46,7 +46,7 @@ final class RefreshPropDrawdownsCommand extends Command
                 'max_drawdown_amount'       => $maxAmount,
                 'target_amount'             => $targetAmount,
                 'drawdowns_calculated_on'   => $today->toDateString(),
-            ])->saveQuietly();
+            ])->save();
 
             $this->info(sprintf('Calculated prop limits for %s.', $account->name));
         }

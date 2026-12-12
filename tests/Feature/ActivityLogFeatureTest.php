@@ -29,3 +29,12 @@ it('renders the activity log page', function (): void {
         ->assertSee('Activity log')
         ->assertSee('Updated account');
 });
+
+
+it('renders the jalali date filters for the tehran timezone', function (): void {
+    $this->actingAs(User::factory()->create())
+        ->withHeader('X-Timezone', 'Asia/Tehran')
+        ->get('/logs')
+        ->assertOk()
+        ->assertSee('data-jalali-date', false);
+});

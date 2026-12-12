@@ -29,7 +29,7 @@
                     @endforeach
                 </x-ui.select>
                 <x-ui.input name="amount" label="Amount (USD)" wire:model="amount" inputmode="decimal" placeholder="2000" required />
-                <x-ui.input name="occurredAtLocal" label="Date and time" type="datetime-local" wire:model="occurredAtLocal" required />
+                <x-ui.datetime name="occurredAtLocal" label="Date and time" model="occurredAtLocal" :value="$occurredAtLocal" required />
                 <x-ui.textarea name="note" label="Note" wire:model="note" rows="3" placeholder="Optional context" />
                 <x-ui.button type="submit" class="w-full" icon="check">Record transaction</x-ui.button>
             </form>

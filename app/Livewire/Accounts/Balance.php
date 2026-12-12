@@ -93,9 +93,16 @@ final class Balance extends Component
     {
         $account = Account::query()->findOrFail($this->accountId);
 
-        return view(view: 'livewire.accounts.balance', data: [
-            'account'      => $account,
-            'transactions' => $account->transactions()->orderByDesc(column: (new AccountTransaction)->qualifyColumn(column: 'occurred_at'))->orderByDesc(column: (new AccountTransaction)->qualifyColumn(column: 'id'))->get(),
-        ])->title('Account balance');
+        return view(
+            view: 'livewire.accounts.balance',
+            data: [
+                'account'      => $account,
+                'transactions' => $account
+                    ->transactions()
+                    ->orderByDesc('occurred_at')
+                    ->orderByDesc('id')
+                    ->get(),
+            ]
+        )->title('Account balance');
     }
 }

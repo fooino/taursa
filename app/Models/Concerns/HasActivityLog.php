@@ -16,7 +16,7 @@ trait HasActivityLog
             ->logAll()
             ->logOnlyDirty()
             ->dontLogEmptyChanges()
-            ->logExcept(['updated_at'])
+            ->logExcept(['created_at', 'updated_at', 'deleted_at'])
             ->useLogName(Str::snake(class_basename($this)));
     }
 }

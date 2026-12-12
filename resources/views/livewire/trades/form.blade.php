@@ -79,7 +79,7 @@
                         </x-ui.select>
                     </div>
 
-                    <x-ui.input name="opened_at_local" label="Entry time" type="datetime-local" wire:model="opened_at_local" hint="Shown in your browser timezone; stored in UTC." />
+                    <x-ui.datetime name="opened_at_local" label="Entry time" model="opened_at_local" :value="$opened_at_local" hint="Shown in your browser timezone; stored in UTC." />
                     <div class="flex items-end">
                         @if ($account && $symbol)
                             <div class="w-full border border-line bg-canvas px-3 py-2.5">
@@ -150,7 +150,7 @@
                         </div>
 
                         <div class="grid gap-4 sm:grid-cols-2">
-                            <x-ui.input name="exit_at_local" label="Exit time" type="datetime-local" wire:model="exit_at_local" required />
+                            <x-ui.datetime name="exit_at_local" label="Exit time" model="exit_at_local" :value="$exit_at_local" required />
                             <x-ui.input name="exit_price" label="Exit price" wire:model="exit_price" inputmode="decimal" placeholder="0.00" required />
                             <x-ui.input name="exit_lots" label="Exit lots" wire:model="exit_lots" inputmode="decimal" hint="Leave empty to exit the full position." optional />
                             <x-ui.input name="exit_note" label="Exit note" wire:model="exit_note" placeholder="What ended the trade?" optional />

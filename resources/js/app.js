@@ -109,6 +109,122 @@ document.addEventListener('livewire:init', () => {
 });
 
 
+
+if (window.PardisEngine) {
+    window.PardisEngine.toPersianNum = (value) => String(value);
+}
+
+function updateJalaliDatetimeField(field) {
+    const dateInput = field.querySelector('input[data-jalali-date]');
+    const timeInput = field.querySelector('input[data-jalali-time]');
+    const hidden = field.querySelector('[data-jalali-datetime-hidden]');
+    if (!dateInput || !timeInput || !hidden) return;
+
+    const date = dateInput.dataset.gregorian || '';
+    hidden.value = date === '' ? '' : `${date}T${timeInput.value || '00:00'}`;
+    hidden.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function initJalaliDatepickers(root = document) {
+    if (!window.PardisDatepicker) {
+        return;
+    }
+
+    root.querySelectorAll?.('input[data-jalali-date]').forEach((input) => {
+        if (input._pardisDatepicker && !input._pardisDatepicker._popover?.isConnected) {
+            input._pardisDatepicker.destroy();
+            delete input._pardisDatepicker;
+            input.dataset.pardisReady = 'false';
+        }
+
+        if (input.dataset.pardisReady === 'true') return;
+
+        const field = input.closest('[data-jalali-field], [data-jalali-datetime-field]');
+        if (!field) return;
+
+        input.dataset.pardisReady = 'true';
+
+        input._pardisDatepicker = new window.PardisDatepicker(input, {
+            outputFormat: 'gregorian',
+            onChange: (payload) => {
+                input.dataset.gregorian = payload.iso;
+
+                if (field.matches('[data-jalali-datetime-field]')) {
+                    updateJalaliDatetimeField(field);
+                } else {
+                    const hidden = field.querySelector('[data-jalali-hidden]');
+                    if (hidden) {
+                        hidden.value = payload.iso;
+                        hidden.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                }
+            },
+            onClear: () => {
+                input.dataset.gregorian = '';
+
+                if (field.matches('[data-jalali-datetime-field]')) {
+                    updateJalaliDatetimeField(field);
+                } else {
+                    const hidden = field.querySelector('[data-jalali-hidden]');
+                    if (hidden) {
+                        hidden.value = '';
+                        hidden.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                }
+            },
+        });
+    });
+
+    root.querySelectorAll?.('input[data-jalali-time]').forEach((input) => {
+        if (input.dataset.pardisTimeReady === 'true') return;
+        input.dataset.pardisTimeReady = 'true';
+        input.addEventListener('input', () => updateJalaliDatetimeField(input.closest('[data-jalali-datetime-field]')));
+    });
+}
+
+function syncJalaliDatepickers(root = document) {
+    root.querySelectorAll?.('[data-jalali-field]').forEach((field) => {
+        const input = field.querySelector('input[data-jalali-date]');
+        const hidden = field.querySelector('[data-jalali-hidden]');
+        if (!input || !hidden) return;
+
+        if (hidden.value === '' && input.value !== '') {
+            input._pardisDatepicker?.clear();
+            input.value = '';
+        }
+    });
+
+    root.querySelectorAll?.('[data-jalali-datetime-field]').forEach((field) => {
+        const input = field.querySelector('input[data-jalali-date]');
+        const time = field.querySelector('input[data-jalali-time]');
+        const hidden = field.querySelector('[data-jalali-datetime-hidden]');
+        if (!input || !hidden) return;
+
+        if (hidden.value === '') {
+            input._pardisDatepicker?.clear();
+            input.value = '';
+            input.dataset.gregorian = '';
+            if (time) time.value = '';
+        }
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    initJalaliDatepickers();
+    syncJalaliDatepickers();
+});
+document.addEventListener('livewire:navigated', () => {
+    initJalaliDatepickers();
+    syncJalaliDatepickers();
+});
+
+document.addEventListener('livewire:init', () => {
+    Livewire.hook('morphed', ({ el }) => {
+        initJalaliDatepickers(el);
+        syncJalaliDatepickers(el);
+    });
+});
+
 function formatNumberInput(value, trimFraction = false) {
     let raw = String(value ?? '').replace(/[,\s]/g, '');
     if (raw === '') return '';

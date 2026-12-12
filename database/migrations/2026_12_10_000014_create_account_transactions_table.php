@@ -10,15 +10,18 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('account_transactions', function (Blueprint $table): void {
+        Schema::create(table: 'account_transactions', callback: function (Blueprint $table): void {
+
             $table->id();
 
-            $table->foreignIdFor(model: Account::class)->constrained()->cascadeOnDelete()->restrictOnUpdate();
-            $table->enum(column: 'type', allowed: AccountTransactionType::cases());
-            $table->amount(column: 'amount');
-            $table->dateTime(column: 'occurred_at');
-            $table->text(column: 'note')->nullable();
+            $table->foreignIdFor(model: Account::class)->constrained()->restrictOnDelete()->restrictOnUpdate();
 
+            $table->enum(column: 'type', allowed: AccountTransactionType::cases());
+
+            $table->amount(column: 'amount');
+            $table->text(column: 'note')->nullable();
+            
+            $table->dateTime(column: 'occurred_at');
             $table->timestamps();
             $table->softDeletes();
 

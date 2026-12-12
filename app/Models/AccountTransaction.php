@@ -19,6 +19,16 @@ final class AccountTransaction extends Model
 
     /*
     |--------------------------------------------------------------------------
+    | Relationships
+    |--------------------------------------------------------------------------
+    */
+    public function account(): BelongsTo
+    {
+        return $this->belongsTo(related: Account::class);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
     | Accessors, Mutators & Casts
     |--------------------------------------------------------------------------
     */
@@ -30,6 +40,10 @@ final class AccountTransaction extends Model
         ];
     }
 
+    protected function getAmountPrettifiedAttribute(): string
+    {
+        return numberFormat(number: $this->amount);
+    }
     /*
     |--------------------------------------------------------------------------
     | Scopes
@@ -45,20 +59,5 @@ final class AccountTransaction extends Model
     public function withdrawals(Builder $query): void
     {
         $query->where(column: $query->qualifyColumn(column: 'type'), value: AccountTransactionType::Withdrawal->value);
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Relationships
-    |--------------------------------------------------------------------------
-    */
-    public function account(): BelongsTo
-    {
-        return $this->belongsTo(related: Account::class);
-    }
-
-    protected function getAmountPrettifiedAttribute(): string
-    {
-        return numberFormat(number: $this->amount);
     }
 }

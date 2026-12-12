@@ -74,8 +74,8 @@ trait ReordersByPriority
         }
 
         DB::transaction(function () use ($model, $current, $neighbor): void {
-            $model::query()->whereKey(id: $current->id)->update(['priority' => $neighbor->priority]);
-            $model::query()->whereKey(id: $neighbor->id)->update(['priority' => $current->priority]);
+            $model::query()->findOrFail($current->id)->update(['priority' => $neighbor->priority]);
+            $model::query()->findOrFail($neighbor->id)->update(['priority' => $current->priority]);
         });
 
         return true;
@@ -106,7 +106,7 @@ trait ReordersByPriority
 
         DB::transaction(function () use ($model, $ids, $step, $top): void {
             foreach ($ids as $index => $id) {
-                $model::query()->whereKey(id: $id)->update(['priority' => $top - ($index * $step)]);
+                $model::query()->findOrFail($id)->update(['priority' => $top - ($index * $step)]);
             }
         });
     }
