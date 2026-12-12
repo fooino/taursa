@@ -13,7 +13,7 @@ return new class extends Migration
             $table->id();
 
             $table->foreignIdFor(model: Trade::class)->constrained()->cascadeOnDelete()->restrictOnUpdate();
-            $table->string(column: 'disk', length: 20)->default('local');
+            $table->string(column: 'disk', length: 20)->default('public');
             $table->string(column: 'path', length: 255);
             $table->string(column: 'original_name', length: 255);
             $table->string(column: 'mime_type', length: 100);

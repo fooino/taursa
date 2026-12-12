@@ -15,7 +15,7 @@ final readonly class StoreTradeAttachmentsAction
     private const int MAX_PER_TRADE = 8;
 
     /**
-     * Store uploaded screenshots on the private disk and attach them to a trade.
+     * Store uploaded screenshots on the public disk and attach them to a trade.
      *
      * @param  list<UploadedFile>  $files
      * @return list<TradeAttachment>
@@ -35,7 +35,7 @@ final readonly class StoreTradeAttachmentsAction
         $stored = [];
 
         foreach ($files as $index => $file) {
-            $path = Storage::disk(name: 'local')->putFileAs(
+            $path = Storage::disk(name: 'public')->putFileAs(
                 path: 'trades/' . $trade->id,
                 file: $file,
                 name: Str::ulid()->toBase32() . '.' . ($file->extension() ?: 'bin'),
@@ -47,7 +47,7 @@ final readonly class StoreTradeAttachmentsAction
 
             try {
                 $stored[] = $trade->attachments()->create([
-                    'disk'          => 'local',
+                    'disk'          => 'public',
                     'path'          => $path,
                     'original_name' => Str::limit($file->getClientOriginalName(), 250, ''),
                     'mime_type'     => $file->getMimeType() ?: 'application/octet-stream',
@@ -55,7 +55,7 @@ final readonly class StoreTradeAttachmentsAction
                     'sort_order'    => $existing + $index,
                 ]);
             } catch (Throwable $exception) {
-                Storage::disk(name: 'local')->delete(paths: $path);
+                Storage::disk(name: 'public')->delete(paths: $path);
 
                 throw $exception;
             }

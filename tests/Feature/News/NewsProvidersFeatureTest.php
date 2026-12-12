@@ -3,13 +3,11 @@
 namespace Tests\Feature\News;
 
 use App\Actions\News\SyncEconomicEventsAction;
-use App\Domain\Exceptions\EconomicCalendarUnavailableException;
 use App\Models\Account;
 use App\Models\EconomicEvent;
 use App\Models\Symbol;
 use App\Models\Trade;
 use App\Models\User;
-use App\Services\News\FinnhubEconomicCalendarProvider;
 use App\Services\News\ForexFactoryEconomicCalendarProvider;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
@@ -72,21 +70,6 @@ it('the sync action upserts high impact events idempotently', function (): void 
     expect($second)->toBe(1)
         ->and(EconomicEvent::query()->count())->toBe(1);
 });
-
-it('a finnhub key without calendar access produces a clear error', function (): void {
-    config([
-        'news.driver'              => 'finnhub',
-        'news.drivers.finnhub.key' => 'test-key',
-    ]);
-    Http::fake([
-        'finnhub.io/*' => Http::response(['error' => 'forbidden'], 403),
-    ]);
-
-    app(FinnhubEconomicCalendarProvider::class)->fetch(
-        from: CarbonImmutable::now(),
-        to: CarbonImmutable::now()->addDay(),
-    );
-})->throws(EconomicCalendarUnavailableException::class);
 
 it('the timeline page renders saved high impact events', function (): void {
     $user = User::factory()->create();

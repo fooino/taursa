@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 it('multiple screenshots can be attached to a trade and removed', function (): void {
-    Storage::fake('local');
+    Storage::fake('public');
 
     $trade = Trade::factory()->create([
         'account_id' => Account::factory(),
@@ -29,10 +29,10 @@ it('multiple screenshots can be attached to a trade and removed', function (): v
         ->assertHasNoErrors();
 
     expect(TradeAttachment::query()->count())->toBe(2)
-        ->and(Storage::disk('local')->allFiles('trades/' . $trade->id))->toHaveCount(2);
+        ->and(Storage::disk('public')->allFiles('trades/' . $trade->id))->toHaveCount(2);
 
     $attachment = TradeAttachment::query()->firstOrFail();
-    Storage::disk('local')->assertExists($attachment->path);
+    Storage::disk('public')->assertExists($attachment->path);
 
     $this->actingAs(User::factory()->create())
         ->get($attachment->url())
@@ -43,5 +43,5 @@ it('multiple screenshots can be attached to a trade and removed', function (): v
         ->assertHasNoErrors();
 
     expect(TradeAttachment::query()->count())->toBe(1)
-        ->and(Storage::disk('local')->exists($attachment->path))->toBeFalse();
+        ->and(Storage::disk('public')->exists($attachment->path))->toBeFalse();
 });
