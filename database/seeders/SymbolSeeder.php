@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\SymbolType;
+use App\Models\Company;
 use App\Models\Symbol;
 use Illuminate\Database\Seeder;
 
@@ -114,11 +115,24 @@ final class SymbolSeeder extends Seeder
             ],
         ];
 
+        $company = Company::query()->where('unique_name', 'Combat Capital Markets Ltd')->firstOrFail();
+
         foreach ($symbols as $symbol) {
-            Symbol::query()->updateOrCreate(
+            $specification = [
+                'contract_size' => $symbol['contract_size'],
+                'point_size'    => $symbol['point_size'],
+            ];
+
+            unset($symbol['contract_size'], $symbol['point_size']);
+
+            $model = Symbol::query()->updateOrCreate(
                 attributes: ['name' => $symbol['name']],
                 values: $symbol
             );
+
+            $company->symbols()->syncWithoutDetaching([
+                $model->id => $specification,
+            ]);
         }
     }
 }

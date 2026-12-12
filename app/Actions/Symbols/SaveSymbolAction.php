@@ -22,8 +22,6 @@ final readonly class SaveSymbolAction
                 'type'           => $data->type,
                 'base_currency'  => $data->baseCurrency,
                 'quote_currency' => $data->quoteCurrency,
-                'contract_size'  => $data->contractSize,
-                'point_size'     => $data->pointSize,
                 'is_active'      => $data->isActive,
             ];
 
@@ -45,10 +43,17 @@ final readonly class SaveSymbolAction
 
                 $attributes['priority'] = (int) Symbol::query()->max('priority') + FOOINO_PRIORITY_STEP;
 
-                return Symbol::query()->create($attributes);
+                $symbol = Symbol::query()->create($attributes);
+            } else {
+                $symbol->update($attributes);
             }
 
-            $symbol->update($attributes);
+            $symbol->companies()->syncWithoutDetaching([
+                $data->companyId => [
+                    'contract_size' => $data->contractSize,
+                    'point_size'    => $data->pointSize,
+                ],
+            ]);
 
             return $symbol->refresh();
         });

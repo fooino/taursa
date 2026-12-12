@@ -24,19 +24,12 @@
                 
                 <x-ui.input name="name" label="Account name" wire:model="name" placeholder="FTMO Challenge" required />
 
-                <x-ui.input
-                    name="firmName"
-                    label="Firm / broker"
-                    wire:model="firmName"
-                    list="firm-names"
-                    placeholder="FTMO"
-                    hint="Choose an existing firm or type a new one."
-                />
-                <datalist id="firm-names">
-                    @foreach ($firmNames as $firm)
-                        <option value="{{ $firm }}"></option>
+                <x-ui.select name="companyId" label="Company / broker" wire:model="companyId" hint="Broker or prop firm the account belongs to." required>
+                    <option value="">Select company</option>
+                    @foreach ($companies as $company)
+                        <option value="{{ $company->id }}">{{ $company->name }} · {{ $company->unique_name }}</option>
                     @endforeach
-                </datalist>
+                </x-ui.select>
 
                 <x-ui.input name="clientId" label="Client ID" wire:model="clientId" placeholder="12345678" hint="Unique MetaTrader login number." required />
                 

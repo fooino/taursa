@@ -4,6 +4,7 @@ namespace App\Actions\Trades;
 
 use App\Domain\Data\TradeData;
 use App\Domain\Exceptions\InvalidTradeException;
+use App\Domain\Exceptions\InvalidTradePlanException;
 use App\Domain\Services\SyncTradeEmotions;
 use App\Domain\Services\SyncTradeTags;
 use App\Domain\Services\TradePlanningService;
@@ -51,6 +52,12 @@ final readonly class UpdateTradeAction
                 return $locked;
             }
 
+            $contractSize = $symbol->contractSizeFor(companyId: $account->company_id);
+
+            if ($contractSize === null) {
+                throw InvalidTradePlanException::field(field: 'symbol_id', message: 'The selected symbol has no contract size for the account company.');
+            }
+
             $exitedLots = $locked->exits->isEmpty()
                 ? '0'
                 : sum('0', ...$locked->exits->pluck('lot_size')->all());
@@ -69,7 +76,7 @@ final readonly class UpdateTradeAction
 
             $metrics = $this->planningService->calculate(
                 accountBalance: $account->balance,
-                contractSize: $symbol->contract_size,
+                contractSize: $contractSize,
                 conversionRate: $data->conversionRate,
                 entryPrice: $data->entryPrice,
                 initialStopLoss: $data->initialStopLoss,
@@ -85,6 +92,7 @@ final readonly class UpdateTradeAction
             $hasTakeProfitAdjustments = $locked->takeProfitAdjustments()->exists();
 
             $locked->update([
+                'company_id'          => $account->company_id,
                 'direction'           => $data->direction,
                 'order_type'          => $data->orderType,
                 'status'              => $data->status,

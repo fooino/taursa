@@ -7,6 +7,7 @@ use App\Enums\SymbolType;
 final readonly class SymbolData
 {
     public function __construct(
+        public int $companyId,
         public string $name,
         public string|null $displayName,
         public string|null $icon,

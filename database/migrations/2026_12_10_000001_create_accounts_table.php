@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\AccountType;
+use App\Models\Company;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -13,9 +14,10 @@ return new class extends Migration
 
             $table->id();
 
+            $table->foreignIdFor(model: Company::class)->constrained()->restrictOnDelete()->restrictOnUpdate();
+
             $table->string(column: 'client_id')->unique();
             $table->string(column: 'name');
-            $table->string(column: 'firm_name')->nullable();
 
             $table->enum(column: 'type', allowed: AccountType::cases())->default(AccountType::Demo->value);
 

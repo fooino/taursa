@@ -6,6 +6,7 @@ use App\Actions\Symbols\SaveSymbolAction;
 use App\Domain\Data\SymbolData;
 use App\Enums\SymbolType;
 use App\Livewire\Concerns\ReordersByPriority;
+use App\Models\Company;
 use App\Models\Symbol;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Str;
@@ -24,6 +25,8 @@ final class Index extends Component
     public bool $showForm = false;
 
     public int|null $editingId = null;
+
+    public int|null $companyId = null;
 
     public string|null $name = null;
 
@@ -45,6 +48,29 @@ final class Index extends Component
 
     /** @var TemporaryUploadedFile|null */
     public $logo = null;
+
+    /**
+     * Select the first company by default.
+     */
+    public function mount(): void
+    {
+        $this->companyId = Company::query()->orderBy(column: 'name')->value(column: 'id');
+    }
+
+    /**
+     * Reload the specification when the selected company changes.
+     */
+    public function updatedCompanyId(): void
+    {
+        if ($this->editingId === null) {
+            return;
+        }
+
+        $symbol = Symbol::query()->findOrFail(id: $this->editingId);
+
+        $this->contractSize = $symbol->contractSizeFor(companyId: (int) $this->companyId) ?? '100000';
+        $this->pointSize = $symbol->pointSizeFor(companyId: (int) $this->companyId) ?? '0.00001';
+    }
 
     /**
      * Prepare a blank symbol form.
@@ -69,8 +95,8 @@ final class Index extends Component
         $this->type = $symbol->type->value;
         $this->baseCurrency = $symbol->base_currency;
         $this->quoteCurrency = $symbol->quote_currency;
-        $this->contractSize = $symbol->contract_size;
-        $this->pointSize = $symbol->point_size;
+        $this->contractSize = $symbol->contractSizeFor(companyId: (int) $this->companyId) ?? '100000';
+        $this->pointSize = $symbol->pointSizeFor(companyId: (int) $this->companyId) ?? '0.00001';
         $this->isActive = $symbol->is_active;
         $this->logo = null;
         $this->showForm = true;
@@ -89,6 +115,7 @@ final class Index extends Component
 
         app(SaveSymbolAction::class)->execute(
             data: new SymbolData(
+                companyId: (int) $validated['companyId'],
                 name: $validated['name'],
                 displayName: $validated['displayName'],
                 icon: $validated['icon'],
@@ -156,6 +183,11 @@ final class Index extends Component
         $this->pointSize = sanitizeNumber(value: nullIfBlankOrZero(value: $this->pointSize));
 
         return $this->validate(rules: [
+            'companyId' => [
+                'required',
+                'integer',
+                Rule::exists(table: 'companies', column: 'id')->whereNull('deleted_at'),
+            ],
             'name' => [
                 'required',
                 'string',
@@ -219,7 +251,9 @@ final class Index extends Component
             view: 'livewire.symbols.index',
             data: [
                 'symbolTypes' => SymbolType::cases(),
+                'companies'   => Company::query()->orderBy(column: 'name')->get(columns: ['id', 'name', 'unique_name']),
                 'symbols'     => Symbol::query()
+                    ->with(relations: ['companies' => fn($query) => $query->whereKey($this->companyId)])
                     ->withCount('trades')
                     ->orderedByPriority()
                     ->get(),

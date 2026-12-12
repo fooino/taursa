@@ -16,6 +16,7 @@ use App\Enums\Direction;
 use App\Enums\OrderType;
 use App\Enums\TradeStatus;
 use App\Models\Account;
+use App\Models\Company;
 use App\Models\Emotion;
 use App\Models\Symbol;
 use App\Models\Tag;
@@ -99,12 +100,12 @@ final class Form extends Component
     public string|null $exit_note = null;
 
     /**
-     * @var array<int, array{id: int, name: string, currency: string, balance: string, balance_display: string}>
+     * @var array<int, array{id: int, name: string, currency: string, balance: string, balance_display: string, company_id: int}>
      */
     public array $accounts = [];
 
     /**
-     * @var array<int, array{id: int, name: string, display_name: string, contract_size: string, quote_currency: string}>
+     * @var array<int, array{id: int, name: string, display_name: string, contract_sizes: array<int, string>, quote_currency: string}>
      */
     public array $symbols = [];
 
@@ -393,10 +394,14 @@ final class Form extends Component
         $account = collect($this->accounts)->firstWhere('id', $this->account_id);
         $symbol = collect($this->symbols)->firstWhere('id', $this->symbol_id);
         $preview = $this->preview();
+        $contractSize = $account === null || $symbol === null
+            ? null
+            : ($symbol['contract_sizes'][$account['company_id']] ?? null);
 
         return view(view: 'livewire.trades.form', data: [
             'account'            => $account,
             'symbol'             => $symbol,
+            'contractSize'       => $contractSize === null ? null : numberFormat(number: $contractSize),
             'orderTypes'         => OrderType::cases(),
             'tradeStatuses'      => TradeStatus::cases(),
             'riskAmount'         => $preview['risk_amount'],
@@ -569,15 +574,18 @@ final class Form extends Component
 
         $account = collect($this->accounts)->firstWhere('id', $this->account_id);
         $symbol = collect($this->symbols)->firstWhere('id', $this->symbol_id);
+        $contractSize = $account === null || $symbol === null
+            ? null
+            : ($symbol['contract_sizes'][$account['company_id']] ?? null);
 
-        if ($account === null || $symbol === null || $this->blank($this->entry_price) || $this->blank($this->initial_stop_loss) || $this->blank($this->lot_size) || $this->blank($this->conversion_rate)) {
+        if ($account === null || $symbol === null || $contractSize === null || $this->blank($this->entry_price) || $this->blank($this->initial_stop_loss) || $this->blank($this->lot_size) || $this->blank($this->conversion_rate)) {
             return $empty;
         }
 
         try {
             $metrics = app(TradePlanningService::class)->calculate(
                 accountBalance: $account['balance'],
-                contractSize: $symbol['contract_size'],
+                contractSize: $contractSize,
                 conversionRate: (string) $this->conversion_rate,
                 entryPrice: (string) $this->entry_price,
                 initialStopLoss: (string) $this->initial_stop_loss,
@@ -661,6 +669,7 @@ final class Form extends Component
     private function loadLibraries(): void
     {
         $this->accounts = Account::query()
+            ->with(relations: 'company')
             ->orderedByPriority()
             ->get()
             ->map(static fn(Account $account): array => [
@@ -669,11 +678,13 @@ final class Form extends Component
                 'currency'        => $account->currency,
                 'balance'         => $account->balance,
                 'balance_display' => $account->balance_prettified,
+                'company_id'      => $account->company_id,
             ])
             ->values()
             ->all();
 
         $this->symbols = Symbol::query()
+            ->with(relations: 'companies')
             ->active()
             ->orderedByPriority()
             ->get()
@@ -681,7 +692,9 @@ final class Form extends Component
                 'id'             => $symbol->id,
                 'name'           => $symbol->name,
                 'display_name'   => $symbol->label,
-                'contract_size'  => $symbol->contract_size,
+                'contract_sizes' => $symbol->companies
+                    ->mapWithKeys(static fn(Company $company): array => [$company->id => (string) $company->pivot->contract_size])
+                    ->all(),
                 'quote_currency' => $symbol->quote_currency,
             ])
             ->values()

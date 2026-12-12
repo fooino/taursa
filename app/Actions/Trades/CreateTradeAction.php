@@ -46,10 +46,15 @@ final readonly class CreateTradeAction
         return DB::transaction(function () use ($data, $exit): Trade {
             $account = Account::query()->findOrFail($data->accountId);
             $symbol = Symbol::query()->findOrFail($data->symbolId);
+            $contractSize = $symbol->contractSizeFor(companyId: $account->company_id);
+
+            if ($contractSize === null) {
+                throw InvalidTradePlanException::field(field: 'symbol_id', message: 'The selected symbol has no contract size for the account company.');
+            }
 
             $metrics = $this->planningService->calculate(
                 accountBalance: $account->balance,
-                contractSize: $symbol->contract_size,
+                contractSize: $contractSize,
                 conversionRate: $data->conversionRate,
                 entryPrice: $data->entryPrice,
                 initialStopLoss: $data->initialStopLoss,
@@ -64,6 +69,7 @@ final readonly class CreateTradeAction
 
             $trade = Trade::query()->create([
                 'account_id'          => $account->id,
+                'company_id'          => $account->company_id,
                 'symbol_id'           => $symbol->id,
                 'import_batch_id'     => $data->importBatchId,
                 'direction'           => $data->direction,

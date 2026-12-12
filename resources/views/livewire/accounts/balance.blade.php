@@ -14,7 +14,7 @@
         
         <x-ui.stat label="Current balance" :value="$account->currency . ' ' . $account->current_balance_prettified" hint="Includes deposits, withdrawals and realized trades" tone="brand" icon="chart" />
         
-        <x-ui.stat label="Client ID" :value="$account->client_id" :hint="$account->firm_name ?: 'No firm'" icon="database" />
+        <x-ui.stat label="Client ID" :value="$account->client_id" :hint="$account->company->name ?? 'No company'" icon="database" />
     </div>
 
     <div class="grid gap-5 xl:grid-cols-[360px_minmax(0,1fr)]">

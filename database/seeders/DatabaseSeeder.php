@@ -13,6 +13,7 @@ final class DatabaseSeeder extends Seeder
     {
         $this->call(class: [
             UserSeeder::class,
+            CompanySeeder::class,
             SymbolSeeder::class,
             EmotionSeeder::class,
         ]);

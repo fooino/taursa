@@ -6,6 +6,7 @@ use App\Actions\Accounts\SaveAccountAction;
 use App\Domain\Data\AccountData;
 use App\Enums\AccountType;
 use App\Models\Account;
+use App\Models\Company;
 use App\Support\Accounts\SelectedAccount;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
@@ -19,7 +20,7 @@ final class Form extends Component
 
     public string|null $name = null;
 
-    public string|null $firmName = null;
+    public int|null $companyId = null;
 
     public string|null $clientId = null;
 
@@ -42,7 +43,7 @@ final class Form extends Component
         $this->accountId = $account->id;
 
         $this->name = nullIfBlank(value: $account->name);
-        $this->firmName = nullIfBlank(value: $account->firm_name);
+        $this->companyId = $account->company_id;
         $this->clientId = nullIfBlank(value: $account->client_id);
 
         $this->type = $account->type->value;
@@ -63,8 +64,8 @@ final class Form extends Component
 
         $account = $saveAccount->execute(
             data: new AccountData(
+                companyId: (int) $validated['companyId'],
                 name: $validated['name'],
-                firmName: $validated['firmName'],
                 clientId: $validated['clientId'],
                 type: AccountType::from(value: $validated['type']),
                 balance: $validated['balance'],
@@ -94,28 +95,10 @@ final class Form extends Component
                 'isProp'         => AccountType::tryFrom(value: $this->type)?->isProp() ?? false,
                 'requiresTarget' => AccountType::tryFrom(value: $this->type)?->requiresTarget() ?? false,
 
-                'firmNames' => $this->firmNames(),
+                'companies' => Company::query()->orderBy(column: 'name')->get(columns: ['id', 'name', 'unique_name']),
             ]
         )
             ->title($this->accountId === null ? 'New account' : 'Edit account');
-    }
-
-    private function firmNames(): array
-    {
-        $firmNames = Account::query()
-            ->whereNotNull('firm_name')
-            ->select('firm_name')
-            ->withTrashed()
-            ->distinct()
-            ->orderBy('firm_name')
-            ->pluck('firm_name')
-            ->all();
-
-        if ($this->firmName !== null && !in_array($this->firmName, $firmNames, true)) {
-            $firmNames[] = $this->firmName;
-        }
-
-        return $firmNames;
     }
 
     private function doValidation(): array
@@ -130,10 +113,10 @@ final class Form extends Component
                 'string',
                 'max:255',
             ],
-            'firmName' => [
-                'nullable',
-                'string',
-                'max:255',
+            'companyId' => [
+                'required',
+                'integer',
+                Rule::exists(table: 'companies', column: 'id')->whereNull('deleted_at'),
             ],
             'clientId' => [
                 'required',
@@ -181,7 +164,6 @@ final class Form extends Component
     private function normalizeInputs(): void
     {
         $this->name = nullIfBlank(value: $this->name);
-        $this->firmName = nullIfBlank(value: $this->firmName);
         $this->clientId = nullIfBlank(value: $this->clientId);
         $this->balance = sanitizeNumber(value: nullIfBlank(value: $this->balance));
 

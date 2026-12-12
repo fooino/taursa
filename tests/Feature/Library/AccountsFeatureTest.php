@@ -4,6 +4,7 @@ use App\Enums\AccountType;
 use App\Livewire\Accounts\Form as AccountForm;
 use App\Livewire\Accounts\Index as AccountsIndex;
 use App\Models\Account;
+use App\Models\Company;
 use App\Models\User;
 use Livewire\Livewire;
 
@@ -20,9 +21,11 @@ it('guests can not open the accounts page', function (): void {
 });
 
 it('an account can be created from the separate form page', function (): void {
+    $company = Company::factory()->create();
+
     Livewire::test(AccountForm::class)
         ->set('name', 'Main account')
-        ->set('firmName', 'Combat Capital')
+        ->set('companyId', $company->id)
         ->set('clientId', '10001')
         ->set('type', 'real')
         ->set('balance', '10000.50')
@@ -33,6 +36,7 @@ it('an account can be created from the separate form page', function (): void {
     $account = Account::query()->firstOrFail();
 
     expect($account->name)->toBe('Main account')
+        ->and($account->company_id)->toBe($company->id)
         ->and($account->client_id)->toBe('10001')
         ->and(number($account->balance))->toBe('10000.5')
         ->and($account->type)->toBe(AccountType::Real)

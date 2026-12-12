@@ -10,6 +10,16 @@
     </x-ui.page-header>
 
     <section class="border border-line bg-surface">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
+            <label class="flex items-center gap-2 text-[12px] uppercase tracking-[0.12em] text-muted">
+                Specifications for
+                <select wire:model.live="companyId" class="h-9 rounded-[4px] border border-line bg-canvas px-3 text-[12px] normal-case tracking-normal text-ink focus:border-brand/60 focus:outline-none">
+                    @foreach ($companies as $company)
+                        <option value="{{ $company->id }}">{{ $company->name }}</option>
+                    @endforeach
+                </select>
+            </label>
+        </div>
         <div class="overflow-x-auto">
             <table class="w-full min-w-[1100px] border-collapse text-left">
                 <thead>
@@ -54,8 +64,8 @@
                                 </div>
                             </td>
                             <td class="px-3 py-3"><x-ui.badge class="!text-[12px]" variant="neutral">{{ $symbol->type->label() }}</x-ui.badge></td>
-                            <td class="tabular px-3 py-3 text-right text-ink">{{ $symbol->contract_size_prettified }}</td>
-                            <td class="tabular px-3 py-3 text-right text-muted">{{ $symbol->point_size_prettified }}</td>
+                            <td class="tabular px-3 py-3 text-right text-ink">{{ $symbol->companies->first()?->pivot?->contract_size !== null ? numberFormat($symbol->companies->first()->pivot->contract_size) : '—' }}</td>
+                            <td class="tabular px-3 py-3 text-right text-muted">{{ $symbol->companies->first()?->pivot?->point_size !== null ? numberFormat($symbol->companies->first()->pivot->point_size) : '—' }}</td>
                             <td class="tabular px-3 py-3 text-right text-muted">{{ numberFormat($symbol->trades_count) }}</td>
                             <td class="px-3 py-3">
                                 <x-ui.badge class="!text-[12px]" :variant="$symbol->is_active ? 'positive' : 'negative'">{{ $symbol->is_active ? 'Active' : 'Inactive' }}</x-ui.badge>
@@ -120,6 +130,12 @@
 
                     <x-ui.input name="baseCurrency" label="Base currency / asset" wire:model="baseCurrency" placeholder="XAU" required />
                     <x-ui.input name="quoteCurrency" label="Quote currency" wire:model="quoteCurrency" placeholder="USD" required />
+
+                    <x-ui.select name="companyId" label="Company" wire:model.live="companyId" hint="Contract and point sizes are stored per company." required class="sm:col-span-2">
+                        @foreach ($companies as $company)
+                            <option value="{{ $company->id }}">{{ $company->name }} · {{ $company->unique_name }}</option>
+                        @endforeach
+                    </x-ui.select>
 
                     <x-ui.input
                         name="contractSize"

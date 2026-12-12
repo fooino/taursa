@@ -84,7 +84,7 @@
                         @if ($account && $symbol)
                             <div class="w-full border border-line bg-canvas px-3 py-2.5">
                                 <p class="text-[12px] uppercase tracking-[0.14em] text-muted">Reference</p>
-                                <p class="mt-0.5 text-[12px] text-muted">{{ $account['currency'] }} {{ $account['balance_display'] }} · {{ $symbol['name'] }} contract {{ $symbol['contract_size'] }}</p>
+                                <p class="mt-0.5 text-[12px] text-muted">{{ $account['currency'] }} {{ $account['balance_display'] }} · {{ $symbol['name'] }} contract {{ $contractSize ?? '—' }}</p>
                             </div>
                         @endif
                     </div>

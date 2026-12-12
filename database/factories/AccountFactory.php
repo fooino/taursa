@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Enums\AccountType;
 use App\Models\Account;
+use App\Models\Company;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -21,8 +22,8 @@ final class AccountFactory extends Factory
     public function definition(): array
     {
         return [
+            'company_id'      => Company::factory(),
             'name'            => fake()->words(nb: 2, asText: true),
-            'firm_name'       => fake()->company(),
             'type'            => AccountType::Demo,
             'client_id'       => (string) fake()->unique()->numberBetween(100000, 999999),
             'priority'        => 0,

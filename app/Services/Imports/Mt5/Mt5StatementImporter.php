@@ -18,6 +18,7 @@ use App\Enums\OrderType;
 use App\Enums\TradeSource;
 use App\Enums\TradeStatus;
 use App\Models\Account;
+use App\Models\Company;
 use App\Models\ImportBatch;
 use App\Models\Symbol;
 use App\Models\Trade;
@@ -212,11 +213,36 @@ final readonly class Mt5StatementImporter
         $warnings = [];
         $unresolved = [];
 
+        $detectedCompany = $this->detectCompany(name: $statement->header->company);
+
+        if ($statement->header->company !== '' && $detectedCompany === null) {
+            $warnings[] = sprintf(
+                'The statement company "%s" is not registered. The trade company is taken from the account.',
+                $statement->header->company,
+            );
+        } elseif ($detectedCompany !== null && $detectedCompany->id !== $account->company_id) {
+            $warnings[] = sprintf(
+                'The statement company "%s" does not match the account company "%s". The trade company is taken from the account.',
+                $detectedCompany->unique_name,
+                $account->company?->unique_name ?? 'unknown',
+            );
+        }
+
         foreach ($statement->positions as $position) {
             $symbol = $symbols[$this->normalizeSymbol(name: $position->symbol)] ?? null;
 
             if ($symbol === null) {
                 $unresolved[] = $position->symbol;
+
+                continue;
+            }
+
+            if ($symbol->contractSizeFor(companyId: $account->company_id) === null) {
+                $unresolved[] = $position->symbol;
+                $warnings[] = sprintf(
+                    'Symbol %s has no contract size for the account company.',
+                    $position->symbol,
+                );
 
                 continue;
             }
@@ -249,6 +275,16 @@ final readonly class Mt5StatementImporter
 
                 if ($symbol === null) {
                     $unresolved[] = $order->symbol;
+
+                    continue;
+                }
+
+                if ($symbol->contractSizeFor(companyId: $account->company_id) === null) {
+                    $unresolved[] = $order->symbol;
+                    $warnings[] = sprintf(
+                        'Symbol %s has no contract size for the account company.',
+                        $order->symbol,
+                    );
 
                     continue;
                 }
@@ -459,6 +495,25 @@ final readonly class Mt5StatementImporter
             isOrder: true,
             duplicate: false,
         );
+    }
+
+    /**
+     * Resolve the statement company by its short or legal name.
+     */
+    private function detectCompany(string $name): Company|null
+    {
+        $name = trim($name);
+
+        if ($name === '') {
+            return null;
+        }
+
+        return Company::query()
+            ->where(function ($query) use ($name): void {
+                $query->whereRaw('LOWER(unique_name) = ?', [Str::lower($name)])
+                    ->orWhereRaw('LOWER(name) = ?', [Str::lower($name)]);
+            })
+            ->first();
     }
 
     /**

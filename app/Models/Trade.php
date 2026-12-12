@@ -62,6 +62,11 @@ final class Trade extends Model
         return $this->belongsTo(related: Account::class);
     }
 
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(related: Company::class);
+    }
+
     public function symbol(): BelongsTo
     {
         return $this->belongsTo(related: Symbol::class);

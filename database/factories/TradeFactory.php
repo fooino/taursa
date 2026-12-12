@@ -26,7 +26,10 @@ final class TradeFactory extends Factory
     public function definition(): array
     {
         return [
-            'account_id'          => Account::factory(),
+            'account_id' => Account::factory(),
+            'company_id' => static fn(array $attributes): int => (int) Account::query()
+                ->findOrFail($attributes['account_id'])
+                ->company_id,
             'symbol_id'           => Symbol::factory(),
             'direction'           => Direction::Buy,
             'order_type'          => OrderType::Market,

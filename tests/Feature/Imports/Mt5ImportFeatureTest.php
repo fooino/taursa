@@ -3,6 +3,7 @@
 use App\Domain\Contracts\StatementParser;
 use App\Enums\TradeStatus;
 use App\Models\Account;
+use App\Models\Company;
 use App\Models\Symbol;
 use App\Models\Trade;
 use App\Services\Imports\Mt5\Mt5StatementImporter;
@@ -35,7 +36,12 @@ it('it parses a utf-16 statement as well as utf-8', function (): void {
 });
 
 it('it previews and imports a statement into a chosen account', function (): void {
-    $account = Account::factory()->create(['balance' => '10000']);
+    $company = Company::factory()->create([
+        'name'        => 'Test Broker',
+        'unique_name' => 'Test Broker Ltd.',
+    ]);
+
+    $account = Account::factory()->create(['balance' => '10000', 'company_id' => $company->id]);
     Symbol::factory()->gold()->create();
     Symbol::factory()->forex('EURUSD')->create();
 
@@ -53,7 +59,8 @@ it('it previews and imports a statement into a chosen account', function (): voi
         ->and($preview->importablePositions)->toBe(2)
         ->and($preview->importableOrders)->toBe(1)
         ->and($preview->duplicateCount)->toBe(0)
-        ->and($preview->unresolvedSymbols)->toBe([]);
+        ->and($preview->unresolvedSymbols)->toBe([])
+        ->and($preview->warnings)->toBe([]);
 
     $result = $importer->import(
         contents: $contents,
@@ -70,6 +77,7 @@ it('it previews and imports a statement into a chosen account', function (): voi
     $gold = Trade::query()->where('external_id', 'position:1111')->firstOrFail();
 
     expect($gold->status)->toBe(TradeStatus::Closed)
+        ->and($gold->company_id)->toBe($company->id)
         ->and(number((string) $gold->initial_stop_loss))->toBe('1990')
         ->and(number((string) $gold->current_stop_loss))->toBe('1995')
         ->and(number((string) $gold->net_pnl))->toBe('99')

@@ -73,6 +73,7 @@ it('it creates an open trade with risk and planned rr', function (): void {
     );
 
     expect($trade->status)->toBe(TradeStatus::Open)
+        ->and($trade->company_id)->toBe($account->company_id)
         ->and(number((string) $trade->risk_amount))->toBe('50')
         ->and(number((string) $trade->risk_percent))->toBe('0.5')
         ->and(number((string) $trade->planned_rr))->toBe('2')

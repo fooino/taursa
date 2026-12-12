@@ -21,9 +21,6 @@ return new class extends Migration
             $table->string(column: 'base_currency', length: 10);
             $table->string(column: 'quote_currency', length: 10);
 
-            $table->amount(column: 'contract_size');
-            $table->amount(column: 'point_size');
-
             $table->string(column: 'logo_path', length: 255)->nullable();
             $table->boolean(column: 'is_active')->default(value: true);
 

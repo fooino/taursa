@@ -56,6 +56,7 @@ final class Index extends Component
             view: 'livewire.accounts.index',
             data: [
                 'accounts' => Account::query()
+                    ->with(relations: 'company')
                     ->withCount('trades')
                     ->orderedByPriority()
                     ->get(),

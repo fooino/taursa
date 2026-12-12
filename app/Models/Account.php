@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Guarded('id')]
@@ -26,6 +27,11 @@ final class Account extends Model
     | Relationships
     |--------------------------------------------------------------------------
     */
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(related: Company::class);
+    }
+
     public function trades(): HasMany
     {
         return $this->hasMany(related: Trade::class);

@@ -7,6 +7,7 @@ use App\Domain\Data\ExitInput;
 use App\Domain\Data\PnlInput;
 use App\Domain\Data\RiskInput;
 use App\Domain\Exceptions\InvalidRiskException;
+use App\Domain\Exceptions\InvalidTradeException;
 use App\Domain\Services\PlannedRewardRiskCalculator;
 use App\Domain\Services\TradeResultCalculator;
 use App\Enums\TradeStatus;
@@ -37,6 +38,12 @@ final readonly class RecalculateTradeResultAction
                 return $trade;
             }
 
+            $contractSize = $symbol->contractSizeFor(companyId: $trade->company_id);
+
+            if ($contractSize === null) {
+                throw InvalidTradeException::field(field: 'symbol_id', message: 'The trade symbol has no contract size for the trade company.');
+            }
+
             $risk = null;
 
             if ($trade->initial_stop_loss !== null) {
@@ -45,7 +52,7 @@ final readonly class RecalculateTradeResultAction
                         entryPrice: $trade->entry_price,
                         stopLoss: $trade->initial_stop_loss,
                         lotSize: $trade->lot_size,
-                        contractSize: $symbol->contract_size,
+                        contractSize: $contractSize,
                         conversionRate: $trade->conversion_rate,
                         accountBalance: $account->balance,
                     ));
@@ -91,7 +98,7 @@ final readonly class RecalculateTradeResultAction
                     pnl: new PnlInput(
                         direction: $trade->direction,
                         entryPrice: $trade->entry_price,
-                        contractSize: $symbol->contract_size,
+                        contractSize: $contractSize,
                         conversionRate: $trade->conversion_rate,
                         exits: $exits,
                         commission: $trade->commission,

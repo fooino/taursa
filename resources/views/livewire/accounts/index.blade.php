@@ -51,7 +51,7 @@
                                 </td>
                                 <td class="px-3 py-3">
                                     <p class="font-semibold text-ink">{{ $account->name }}</p>
-                                    <p class="mt-0.5 text-[12px] text-muted">{{ $account->firm_name ?: 'No firm' }}</p>
+                                    <p class="mt-0.5 text-[12px] text-muted">{{ $account->company->name ?? 'No company' }}</p>
                                 </td>
                                 <td class="tabular px-3 py-3 text-muted">{{ $account->client_id }}</td>
                                 <td class="px-3 py-3">

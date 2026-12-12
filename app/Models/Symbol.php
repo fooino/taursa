@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
@@ -57,19 +58,16 @@ final class Symbol extends Model
         return $this->hasMany(related: Trade::class);
     }
 
+    public function companies(): BelongsToMany
+    {
+        return $this->belongsToMany(related: Company::class, table: 'company_symbol')
+            ->withPivot(columns: ['contract_size', 'point_size'])
+            ->withTimestamps();
+    }
+
     protected function getLabelAttribute(): string
     {
         return $this->display_name ?: $this->name;
-    }
-
-    protected function getContractSizePrettifiedAttribute(): string
-    {
-        return numberFormat(number: $this->contract_size);
-    }
-
-    protected function getPointSizePrettifiedAttribute(): string
-    {
-        return numberFormat(number: $this->point_size);
     }
 
     /*
@@ -77,6 +75,16 @@ final class Symbol extends Model
     | Custom Functions
     |--------------------------------------------------------------------------
     */
+    public function contractSizeFor(int $companyId): string|null
+    {
+        return $this->companies()->whereKey($companyId)->first()?->pivot?->contract_size;
+    }
+
+    public function pointSizeFor(int $companyId): string|null
+    {
+        return $this->companies()->whereKey($companyId)->first()?->pivot?->point_size;
+    }
+
     public function logoUrl(): string|null
     {
         return $this->logo_path === null ? null : Storage::disk(name: 'public')->url(path: $this->logo_path);

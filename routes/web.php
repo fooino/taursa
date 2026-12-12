@@ -14,6 +14,8 @@ Route::middleware(['auth'])->group(function (): void {
 
     Route::get(uri: 'imports', action: App\Livewire\Imports\Create::class)->name(name: 'imports.create');
 
+    Route::get(uri: 'companies', action: App\Livewire\Companies\Index::class)->name(name: 'companies.index');
+
     Route::get(uri: 'symbols', action: App\Livewire\Symbols\Index::class)->name(name: 'symbols.index');
 
     Route::get(uri: 'tags', action: App\Livewire\Tags\Index::class)->name(name: 'tags.index');

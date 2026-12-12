@@ -9,6 +9,7 @@
         ],
         'Library' => [
             ['label' => 'Accounts', 'icon' => 'wallet', 'route' => 'accounts.index', 'path' => 'accounts'],
+            ['label' => 'Companies', 'icon' => 'layers', 'route' => 'companies.index', 'path' => 'companies'],
             ['label' => 'Symbols', 'icon' => 'coins', 'route' => 'symbols.index', 'path' => 'symbols'],
             ['label' => 'Tags', 'icon' => 'tag', 'route' => 'tags.index', 'path' => 'tags'],
         ],

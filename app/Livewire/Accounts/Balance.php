@@ -98,7 +98,7 @@ final class Balance extends Component
 
     public function render(): View
     {
-        $account = Account::query()->findOrFail($this->accountId);
+        $account = Account::query()->with(relations: 'company')->findOrFail($this->accountId);
 
         return view(
             view: 'livewire.accounts.balance',
