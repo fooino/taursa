@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivityLog;
 use App\Enums\AccountTransactionType;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -13,7 +14,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[Guarded('id')]
 final class AccountTransaction extends Model
 {
-    use SoftDeletes;
+    use HasActivityLog,
+        SoftDeletes;
 
     /*
     |--------------------------------------------------------------------------

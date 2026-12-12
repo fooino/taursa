@@ -19,9 +19,9 @@
     @else
         <section class="border border-line bg-surface">
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[980px] border-collapse text-left">
+                <table class="w-full min-w-[1200px] border-collapse text-left">
                     <thead>
-                        <tr class="border-b border-line text-[9px] uppercase tracking-[0.14em] text-muted">
+                        <tr class="border-b border-line text-[12px] uppercase tracking-[0.12em] text-muted">
                             <th class="w-8 px-3 py-3"></th>
                             <th class="px-3 py-3 font-medium">Account</th>
                             <th class="px-3 py-3 font-medium">Client ID</th>
@@ -30,6 +30,8 @@
                             <th class="px-3 py-3 text-right font-medium">Current</th>
                             <th class="px-3 py-3 text-right font-medium">Rules</th>
                             <th class="px-3 py-3 text-right font-medium">Trades</th>
+                            <th class="px-3 py-3 font-medium">Created</th>
+                            <th class="px-3 py-3 font-medium">Updated</th>
                             <th class="px-4 py-3 text-right font-medium">Order</th>
                         </tr>
                     </thead>
@@ -37,7 +39,7 @@
                         @foreach ($accounts as $index => $account)
                             <tr
                                 wire:key="account-{{ $account->id }}"
-                                class="group text-[12px] transition-colors hover:bg-raised/60"
+                                class="group text-[14px] transition-colors hover:bg-raised/60"
                                 draggable="true"
                                 @dragstart="dragging = {{ $account->id }}"
                                 @dragend="dragging = null"
@@ -49,15 +51,15 @@
                                 </td>
                                 <td class="px-3 py-3">
                                     <p class="font-semibold text-ink">{{ $account->name }}</p>
-                                    <p class="mt-0.5 text-[10px] text-muted">{{ $account->firm_name ?: 'No firm' }}</p>
+                                    <p class="mt-0.5 text-[12px] text-muted">{{ $account->firm_name ?: 'No firm' }}</p>
                                 </td>
                                 <td class="tabular px-3 py-3 text-muted">{{ $account->client_id }}</td>
                                 <td class="px-3 py-3">
-                                    <x-ui.badge :variant="$account->type->isProp() ? 'brand' : 'neutral'">{{ $account->type->label() }}</x-ui.badge>
+                                    <x-ui.badge class="!text-[12px]" :variant="$account->type->isProp() ? 'brand' : 'neutral'">{{ $account->type->label() }}</x-ui.badge>
                                 </td>
                                 <td class="tabular px-3 py-3 text-right text-ink">{{ $account->currency }} {{ $account->balance_prettified }}</td>
                                 <td class="tabular px-3 py-3 text-right font-medium text-brand">{{ $account->currency }} {{ $account->current_balance_prettified }}</td>
-                                <td class="px-3 py-3 text-right text-[10px] text-muted">
+                                <td class="px-3 py-3 text-right text-[12px] text-muted">
                                     @if ($account->max_drawdown_percent !== null || $account->daily_max_drawdown_percent !== null || $account->target_percent !== null)
                                         <span class="text-negative">{{ $account->max_drawdown_percent_prettified }}</span>
                                         <span class="mx-1 text-muted">/</span>
@@ -69,6 +71,8 @@
                                     @endif
                                 </td>
                                 <td class="tabular px-3 py-3 text-right text-muted">{{ numberFormat($account->trades_count) }}</td>
+                                <td class="whitespace-nowrap px-3 py-3"><x-ui.time class="!text-[14px]" :value="$account->created_at" /></td>
+                                <td class="whitespace-nowrap px-3 py-3"><x-ui.time class="!text-[14px]" :value="$account->updated_at" /></td>
                                 <td class="px-4 py-3">
                                     <div class="flex items-center justify-end gap-1">
                                         <button type="button" wire:click="moveUp({{ $account->id }})" @disabled($index === 0) class="cursor-pointer p-1.5 text-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-25" aria-label="Move up" title="Move up">

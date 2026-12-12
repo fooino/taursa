@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivityLog;
 use App\Enums\AdjustmentType;
 use App\Support\Timezone\HasLocalizedTimestamps;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
@@ -15,7 +16,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Guarded('id')]
 final class TradeAdjustment extends Model
 {
-    use HasFactory,
+    use HasActivityLog,
+        HasFactory,
         HasLocalizedTimestamps;
 
     /*

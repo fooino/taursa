@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivityLog;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -9,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 #[Guarded('id')]
 final class Emotion extends Model
 {
+    use HasActivityLog;
+
     /*
     |--------------------------------------------------------------------------
     | Accessors, Mutators & Casts

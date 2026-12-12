@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivityLog;
 use Fooino\Core\Facades\Math;
 
 use App\Enums\Direction;
@@ -26,7 +27,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[Guarded('id')]
 final class Trade extends Model
 {
-    use HasFactory,
+    use HasActivityLog,
+        HasFactory,
         HasLocalizedTimestamps,
         SoftDeletes;
 

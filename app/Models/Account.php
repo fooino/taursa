@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivityLog;
 use App\Enums\AccountType;
 use App\Models\Concerns\HasPriority;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
@@ -13,7 +14,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Guarded('id')]
 final class Account extends Model
 {
-    use HasFactory,
+    use HasActivityLog,
+        HasFactory,
         HasPriority,
         SoftDeletes;
 

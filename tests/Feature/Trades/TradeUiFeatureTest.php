@@ -13,11 +13,14 @@ use App\Models\Symbol;
 use App\Models\Tag;
 use App\Models\Trade;
 use App\Models\User;
+use App\Support\Timezone\TimezoneContext;
 use Carbon\CarbonImmutable;
 use Livewire\Livewire;
 
 function tradeFormContext(): array
 {
+    app(TimezoneContext::class)->set(timezone: 'Asia/Tehran');
+
     return [
         'account' => Account::factory()->create(['balance' => '10000']),
         'symbol'  => Symbol::factory()->gold()->create(),
@@ -64,7 +67,7 @@ it('the form logs an open trade with a live risk calculation', function (): void
     expect(number($trade->entry_price))->toBe('4020')
         ->and(number((string) $trade->risk_amount))->toBe('50')
         ->and(number((string) $trade->risk_percent))->toBe('0.5')
-        ->and($trade->opened_at?->format('Y-m-d H:i:s'))->toBe('2026-11-29 10:37:00');
+        ->and($trade->opened_at?->format(STANDARD_DATE_TIME_FORMAT))->toBe('2026-11-29 10:37:00');
 });
 
 it('the form logs a closed backfill with its first exit', function (): void {

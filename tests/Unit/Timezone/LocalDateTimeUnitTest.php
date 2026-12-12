@@ -11,7 +11,7 @@ it('it converts a local datetime input to utc', function (): void {
 
     $utc = $converter->toUtc(value: '2026-11-29T14:07');
 
-    expect($utc->format('Y-m-d H:i:s'))->toBe('2026-11-29 10:37:00')
+    expect($utc->format(STANDARD_DATE_TIME_FORMAT))->toBe('2026-11-29 10:37:00')
         ->and($utc->getTimezone()->getName())->toBe('UTC');
 });
 
@@ -21,7 +21,7 @@ it('it formats utc values back into local input and display values', function ()
     $utc = CarbonImmutable::parse('2026-11-29 10:37:00', 'UTC');
 
     expect($converter->toInput(value: $utc))->toBe('2026-11-29T14:07')
-        ->and($converter->toLocal(value: $utc)->format('Y-m-d H:i:s'))->toBe('2026-11-29 14:07:00');
+        ->and($converter->toLocal(value: $utc)->format(STANDARD_DATE_TIME_FORMAT))->toBe('2026-11-29 14:07:00');
 });
 
 it('it accepts a custom browser timezone from the request header', function (): void {
@@ -34,12 +34,12 @@ it('it accepts a custom browser timezone from the request header', function (): 
         ->assertSee('Europe/Berlin');
 });
 
-it('it falls back to the configured timezone for an invalid header', function (): void {
+it('it falls back to UTC for an invalid header', function (): void {
     Route::get('/timezone-probe', fn(): string => app(TimezoneContext::class)->get())
         ->middleware(ResolveTimezone::class);
 
     $this->withHeader('X-Timezone', 'Not/AZone')
         ->get('/timezone-probe')
         ->assertOk()
-        ->assertSee((string) config('app.display_timezone'));
+        ->assertSee('UTC');
 });

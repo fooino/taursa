@@ -21,9 +21,9 @@
             <p class="py-6 text-center text-[11px] text-muted">No planned R:R data. Add a take profit to the plan.</p>
         @else
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[520px] border-collapse text-left text-[11px]">
+                <table class="w-full min-w-[520px] border-collapse text-left text-[14px]">
                     <thead>
-                        <tr class="border-b border-line text-[9px] uppercase tracking-[0.12em] text-muted">
+                        <tr class="border-b border-line text-[12px] uppercase tracking-[0.12em] text-muted">
                             <th class="py-2 pr-3 font-medium">Plan R:R</th>
                             <th class="px-3 py-2 text-right font-medium">Trades</th>
                             <th class="px-3 py-2 text-right font-medium">Required win</th>

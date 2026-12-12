@@ -33,9 +33,9 @@
     </div>
 
     <div class="overflow-x-auto">
-        <table class="w-full min-w-[600px] border-collapse text-left text-[11px]">
+        <table class="w-full min-w-[600px] border-collapse text-left text-[14px]">
             <thead>
-                <tr class="border-b border-line text-[9px] uppercase tracking-[0.12em] text-muted">
+                <tr class="border-b border-line text-[12px] uppercase tracking-[0.12em] text-muted">
                     <th class="px-5 py-2 font-medium">Metric</th>
                     <th class="px-3 py-2 text-right font-medium">Current</th>
                     <th class="px-3 py-2 text-right font-medium">Baseline</th>

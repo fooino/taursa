@@ -69,19 +69,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Display Timezone
-    |--------------------------------------------------------------------------
-    |
-    | Fallback timezone used when the browser has not sent its X-Timezone
-    | header yet. The browser always takes precedence at request time, so
-    | this value is never persisted to the database.
-    |
-    */
-
-    'display_timezone' => env('APP_DISPLAY_TIMEZONE', 'Asia/Tehran'),
-
-    /*
-    |--------------------------------------------------------------------------
     | Application Version
     |--------------------------------------------------------------------------
     |

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivityLog;
 use App\Support\Timezone\HasLocalizedTimestamps;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -12,7 +13,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Guarded('id')]
 final class TradeExit extends Model
 {
-    use HasFactory,
+    use HasActivityLog,
+        HasFactory,
         HasLocalizedTimestamps;
 
     /*

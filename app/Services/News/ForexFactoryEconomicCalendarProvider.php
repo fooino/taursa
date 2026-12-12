@@ -60,7 +60,7 @@ final readonly class ForexFactoryEconomicCalendarProvider implements EconomicCal
 
             $events[] = new EconomicEventData(
                 source: 'forexfactory',
-                externalId: sha1($scheduledAt->format('Y-m-d H:i:s') . '|' . $currency . '|' . $title),
+                externalId: sha1($scheduledAt->format(STANDARD_DATE_TIME_FORMAT) . '|' . $currency . '|' . $title),
                 title: $title,
                 currency: $currency,
                 scheduledAt: $scheduledAt,

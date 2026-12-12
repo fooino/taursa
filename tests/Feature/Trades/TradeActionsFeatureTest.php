@@ -99,7 +99,7 @@ it('it creates a closed trade with one full exit and calculates the result', fun
         ->and(number((string) $trade->net_pnl))->toBe('100')
         ->and(number((string) $trade->r_multiple))->toBe('2')
         ->and(number((string) $trade->average_exit_price))->toBe('4040')
-        ->and($trade->closed_at?->format('Y-m-d H:i:s'))->toBe('2026-11-29 12:07:00');
+        ->and($trade->closed_at?->format(STANDARD_DATE_TIME_FORMAT))->toBe('2026-11-29 12:07:00');
 });
 
 it('it records partial exits and closes the trade on the final lot', function (): void {
@@ -152,7 +152,7 @@ it('it marks a stop at entry as risk free', function (): void {
     );
 
     expect(number((string) $trade->current_stop_loss))->toBe('4020')
-        ->and($trade->became_risk_free_at?->format('Y-m-d H:i:s'))->toBe('2026-11-29 12:00:00')
+        ->and($trade->became_risk_free_at?->format(STANDARD_DATE_TIME_FORMAT))->toBe('2026-11-29 12:00:00')
         ->and($trade->adjustments)->toHaveCount(1);
 });
 

@@ -73,7 +73,7 @@
             <div class="hidden overflow-x-auto md:block">
                 <table class="w-full min-w-[1050px] border-collapse text-left">
                     <thead>
-                        <tr class="border-b border-line text-[9px] uppercase tracking-[0.14em] text-muted">
+                        <tr class="border-b border-line text-[12px] uppercase tracking-[0.12em] text-muted">
                             <th class="px-4 py-3 font-medium">Opened</th>
                             <th class="px-3 py-3 font-medium">Symbol</th>
                             <th class="px-3 py-3 font-medium">Side</th>
@@ -101,22 +101,22 @@
                                 $pnl = $trade->net_pnl;
                                 $r = $trade->r_multiple;
                             @endphp
-                            <tr class="group text-[12px] transition-colors hover:bg-raised/60">
+                            <tr class="group text-[14px] transition-colors hover:bg-raised/60">
                                 <td class="whitespace-nowrap px-4 py-3">
                                     <x-ui.time :value="$trade->opened_at" />
-                                    <p class="mt-0.5 text-[9px] uppercase tracking-[0.1em] text-muted">{{ $trade->account->name }} · {{ $trade->account->client_id }}</p>
+                                    <p class="mt-0.5 text-[12px] uppercase tracking-[0.1em] text-muted">{{ $trade->account->name }} · {{ $trade->account->client_id }}</p>
                                 </td>
                                 <td class="px-3 py-3">
                                     <a href="{{ route('trades.show', $trade) }}" wire:navigate class="font-semibold text-ink hover:text-brand">{{ $trade->symbol->name }}</a>
-                                    <p class="text-[9px] uppercase tracking-[0.1em] text-muted">{{ $trade->order_type->label() }}</p>
+                                    <p class="text-[12px] uppercase tracking-[0.1em] text-muted">{{ $trade->order_type->label() }}</p>
                                 </td>
                                 <td class="px-3 py-3">
-                                    <x-ui.badge :variant="$trade->direction === App\Enums\Direction::Buy ? 'positive' : 'negative'">{{ $trade->direction->label() }}</x-ui.badge>
+                                    <x-ui.badge class="!text-[12px]" :variant="$trade->direction === App\Enums\Direction::Buy ? 'positive' : 'negative'">{{ $trade->direction->label() }}</x-ui.badge>
                                 </td>
-                                <td class="px-3 py-3"><x-ui.badge :variant="$statusVariant">{{ $trade->status->label() }}</x-ui.badge></td>
+                                <td class="px-3 py-3"><x-ui.badge class="!text-[12px]" :variant="$statusVariant">{{ $trade->status->label() }}</x-ui.badge></td>
                                 <td class="tabular px-3 py-3 text-right text-muted">{{ $trade->lot_size_prettified }}</td>
                                 <td class="tabular px-3 py-3 text-right text-muted">{{ $trade->entry_price_prettified }}</td>
-                                <td class="tabular px-3 py-3 text-right text-[11px] text-muted">
+                                <td class="tabular px-3 py-3 text-right text-[14px] text-muted">
                                     {{ $trade->initial_stop_loss_prettified ?? '—' }}
                                     <span class="text-muted"> / </span>
                                     {{ $trade->initial_take_profit_prettified ?? '—' }}
@@ -127,15 +127,15 @@
                                 </td>
                                 <td class="tabular px-3 py-3 text-right font-semibold {{ $r !== null && greaterThan($r, 0) ? 'text-positive' : ($r !== null && lessThan($r, 0) ? 'text-negative' : 'text-muted') }}">
                                     {{ $r !== null ? (greaterThan($r, 0) ? '+' : '').$trade->r_multiple_prettified.'R' : '—' }}
-                                    <p class="text-[9px] font-normal text-muted">{{ $trade->pnl_percent_prettified }}</p>
+                                    <p class="text-[12px] font-normal text-muted">{{ $trade->pnl_percent_prettified }}</p>
                                 </td>
                                 <td class="px-3 py-3">
                                     <div class="flex flex-wrap gap-1">
                                         @foreach ($trade->tags->take(2) as $tag)
-                                            <span class="border border-line px-1.5 py-0.5 text-[9px] text-muted">{{ $tag->name }}</span>
+                                            <span class="border border-line px-1.5 py-0.5 text-[12px] text-muted">{{ $tag->name }}</span>
                                         @endforeach
                                         @if ($trade->tags->count() > 2)
-                                            <span class="text-[9px] text-muted">+{{ $trade->tags->count() - 2 }}</span>
+                                            <span class="text-[12px] text-muted">+{{ $trade->tags->count() - 2 }}</span>
                                         @endif
                                     </div>
                                 </td>
@@ -158,7 +158,7 @@
                             <div>
                                 <div class="flex items-center gap-2">
                                     <span class="text-sm font-semibold text-ink">{{ $trade->symbol->name }}</span>
-                                    <x-ui.badge :variant="$trade->direction === App\Enums\Direction::Buy ? 'positive' : 'negative'">{{ $trade->direction->label() }}</x-ui.badge>
+                                    <x-ui.badge class="!text-[12px]" :variant="$trade->direction === App\Enums\Direction::Buy ? 'positive' : 'negative'">{{ $trade->direction->label() }}</x-ui.badge>
                                     <x-ui.badge variant="neutral">{{ $trade->status->label() }}</x-ui.badge>
                                 </div>
                                 <p class="mt-1 text-[10px] text-muted">{{ $trade->account->name }} · {{ $trade->account->client_id }} · {{ $trade->lot_size_prettified }} lots</p>

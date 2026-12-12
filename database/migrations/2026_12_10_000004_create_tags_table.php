@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('tags', function (Blueprint $table): void {
             $table->id();
 
-            $table->string(column: 'name', length: 60)->unique();
+            $table->string(column: 'name', length: 225)->unique();
             $table->string(column: 'color', length: 7)->nullable();
 
             $table->timestamps();

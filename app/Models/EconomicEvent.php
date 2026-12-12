@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivityLog;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -11,6 +12,8 @@ use Illuminate\Database\Eloquent\Model;
 #[Guarded('id')]
 final class EconomicEvent extends Model
 {
+    use HasActivityLog;
+
     /*
     |--------------------------------------------------------------------------
     | Accessors, Mutators & Casts

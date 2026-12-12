@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivityLog;
 use App\Enums\ImportStatus;
 use App\Enums\TradeSource;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
@@ -12,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Guarded('id')]
 final class ImportBatch extends Model
 {
+    use HasActivityLog;
+
     /*
     |--------------------------------------------------------------------------
     | Accessors, Mutators & Casts

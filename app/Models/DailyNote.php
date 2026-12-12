@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivityLog;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Model;
 
 #[Guarded('id')]
 final class DailyNote extends Model
 {
+    use HasActivityLog;
+
     /*
     |--------------------------------------------------------------------------
     | Accessors, Mutators & Casts

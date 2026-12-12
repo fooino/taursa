@@ -27,8 +27,8 @@ trait HasLocalizedTimestamps
         $utc = $this->asCarbon(value: $value)->utc();
 
         return Date::convert(
-            date: $utc->format('Y-m-d H:i:s'),
-            format: 'Y-m-d H:i:s',
+            date: $utc->format(STANDARD_DATE_TIME_FORMAT),
+            format: STANDARD_DATE_TIME_FORMAT,
             from: 'UTC',
             to: app(TimezoneContext::class)->get(),
             fallback: '—',
@@ -38,7 +38,7 @@ trait HasLocalizedTimestamps
     /**
      * Convert a UTC timestamp to a Gregorian wall clock in the browser timezone.
      */
-    protected function toLocalTime(DateTimeInterface|null $value, string $format = 'Y-m-d H:i:s'): string|null
+    protected function toLocalTime(DateTimeInterface|null $value, string $format = STANDARD_DATE_TIME_FORMAT): string|null
     {
         if ($value === null) {
             return null;

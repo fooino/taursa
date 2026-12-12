@@ -25,16 +25,10 @@ final class TimezoneContext
     }
 
     /**
-     * Return the browser timezone or the configured fallback.
+     * Return the browser timezone, or UTC when no valid header was supplied.
      */
     public function get(): string
     {
-        if ($this->timezone !== null) {
-            return $this->timezone;
-        }
-
-        $fallback = (string) config('app.display_timezone', 'UTC');
-
-        return Date::validateTimezone(timezone: $fallback) ? $fallback : 'UTC';
+        return $this->timezone ?? 'UTC';
     }
 }

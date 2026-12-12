@@ -15,6 +15,7 @@
         'Data' => [
             ['label' => 'Import statement', 'icon' => 'upload', 'route' => 'imports.create', 'path' => 'imports'],
             ['label' => 'Trash', 'icon' => 'trash', 'route' => 'trash.index', 'path' => 'trash'],
+            ['label' => 'Activity log', 'icon' => 'book', 'route' => 'logs.index', 'path' => 'logs'],
         ],
     ];
 @endphp

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivityLog;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,6 +12,8 @@ use Throwable;
 #[Guarded('id')]
 final class TradeAttachment extends Model
 {
+    use HasActivityLog;
+
     /*
     |--------------------------------------------------------------------------
     | Accessors, Mutators & Casts

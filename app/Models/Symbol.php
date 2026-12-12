@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivityLog;
 use App\Enums\SymbolType;
 use App\Models\Concerns\HasPriority;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
@@ -16,7 +17,8 @@ use Illuminate\Support\Facades\Storage;
 #[Guarded('id')]
 final class Symbol extends Model
 {
-    use HasFactory,
+    use HasActivityLog,
+        HasFactory,
         HasPriority,
         SoftDeletes;
 

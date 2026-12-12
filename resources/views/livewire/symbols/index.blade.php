@@ -11,9 +11,9 @@
 
     <section class="border border-line bg-surface">
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[860px] border-collapse text-left">
+            <table class="w-full min-w-[1100px] border-collapse text-left">
                 <thead>
-                    <tr class="border-b border-line text-[9px] uppercase tracking-[0.14em] text-muted">
+                    <tr class="border-b border-line text-[12px] uppercase tracking-[0.12em] text-muted">
                         <th class="w-8 px-3 py-3"></th>
                         <th class="px-3 py-3 font-medium">Symbol</th>
                         <th class="px-3 py-3 font-medium">Type</th>
@@ -21,6 +21,8 @@
                         <th class="px-3 py-3 text-right font-medium">Point</th>
                         <th class="px-3 py-3 text-right font-medium">Trades</th>
                         <th class="px-3 py-3 font-medium">Status</th>
+                        <th class="px-3 py-3 font-medium">Created</th>
+                        <th class="px-3 py-3 font-medium">Updated</th>
                         <th class="px-4 py-3 text-right font-medium">Order</th>
                     </tr>
                 </thead>
@@ -28,7 +30,7 @@
                     @foreach ($symbols as $index => $symbol)
                         <tr
                             wire:key="symbol-{{ $symbol->id }}"
-                            class="group text-[12px] transition-colors hover:bg-raised/60"
+                            class="group text-[14px] transition-colors hover:bg-raised/60"
                             draggable="true"
                             @dragstart="dragging = {{ $symbol->id }}"
                             @dragend="dragging = null"
@@ -43,21 +45,23 @@
                                     @if ($symbol->imageUrl())
                                         <img src="{{ $symbol->imageUrl() }}" alt="" class="size-7 border border-line bg-canvas object-contain p-0.5" loading="lazy" />
                                     @else
-                                        <span class="flex size-7 items-center justify-center border border-brand/25 bg-brand/10 text-[9px] font-bold text-brand">{{ Illuminate\Support\Str::upper(Illuminate\Support\Str::substr($symbol->name, 0, 2)) }}</span>
+                                        <span class="flex size-7 items-center justify-center border border-brand/25 bg-brand/10 text-[12px] font-bold text-brand">{{ Illuminate\Support\Str::upper(Illuminate\Support\Str::substr($symbol->name, 0, 2)) }}</span>
                                     @endif
                                     <div>
                                         <p class="font-semibold text-ink">{{ $symbol->name }}</p>
-                                        <p class="text-[10px] text-muted">{{ $symbol->display_name ?: $symbol->type->label() }}</p>
+                                        <p class="text-[12px] text-muted">{{ $symbol->display_name ?: $symbol->type->label() }}</p>
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-3 py-3"><x-ui.badge variant="neutral">{{ $symbol->type->label() }}</x-ui.badge></td>
+                            <td class="px-3 py-3"><x-ui.badge class="!text-[12px]" variant="neutral">{{ $symbol->type->label() }}</x-ui.badge></td>
                             <td class="tabular px-3 py-3 text-right text-ink">{{ $symbol->contract_size_prettified }}</td>
                             <td class="tabular px-3 py-3 text-right text-muted">{{ $symbol->point_size_prettified }}</td>
                             <td class="tabular px-3 py-3 text-right text-muted">{{ numberFormat($symbol->trades_count) }}</td>
                             <td class="px-3 py-3">
-                                <x-ui.badge :variant="$symbol->is_active ? 'positive' : 'negative'">{{ $symbol->is_active ? 'Active' : 'Inactive' }}</x-ui.badge>
+                                <x-ui.badge class="!text-[12px]" :variant="$symbol->is_active ? 'positive' : 'negative'">{{ $symbol->is_active ? 'Active' : 'Inactive' }}</x-ui.badge>
                             </td>
+                            <td class="whitespace-nowrap px-3 py-3"><x-ui.time class="!text-[14px]" :value="$symbol->created_at" /></td>
+                            <td class="whitespace-nowrap px-3 py-3"><x-ui.time class="!text-[14px]" :value="$symbol->updated_at" /></td>
                             <td class="px-4 py-3">
                                 <div class="flex items-center justify-end gap-1">
                                     <button type="button" wire:click="moveUp({{ $symbol->id }})" @disabled($index === 0) class="cursor-pointer p-1.5 text-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-25" aria-label="Move up" title="Move up">

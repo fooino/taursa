@@ -75,7 +75,7 @@ final class Calendar extends Component
     public function selectDay(string $date): void
     {
         try {
-            $selected = CarbonImmutable::createFromFormat('Y-m-d', $date, app(TimezoneContext::class)->get());
+            $selected = CarbonImmutable::createFromFormat(STANDARD_DATE_FORMAT, $date, app(TimezoneContext::class)->get());
         } catch (Throwable) {
             return;
         }
@@ -335,7 +335,7 @@ final class Calendar extends Component
     private function monthStart(): CarbonImmutable
     {
         try {
-            $date = CarbonImmutable::createFromFormat('Y-m-d', $this->month . '-01', app(TimezoneContext::class)->get());
+            $date = CarbonImmutable::createFromFormat(STANDARD_DATE_FORMAT, $this->month . '-01', app(TimezoneContext::class)->get());
         } catch (Throwable) {
             $date = null;
         }
