@@ -11,6 +11,7 @@ final readonly class SaveCompanyAction
     public function execute(CompanyData $data, Company|null $company = null): Company
     {
         return DB::transaction(function () use ($data, $company): Company {
+
             $attributes = [
                 'name'        => $data->name,
                 'unique_name' => $data->uniqueName,

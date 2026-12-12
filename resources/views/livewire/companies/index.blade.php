@@ -52,8 +52,8 @@
                                 <td class="tabular px-3 py-3 text-right text-muted">{{ numberFormat($company->accounts_count) }}</td>
                                 <td class="tabular px-3 py-3 text-right text-muted">{{ numberFormat($company->symbols_count) }}</td>
                                 <td class="tabular px-3 py-3 text-right text-muted">{{ numberFormat($company->trades_count) }}</td>
-                                <td class="whitespace-nowrap px-3 py-3"><x-ui.time class="!text-[14px]" :value="$company->created_at" /></td>
-                                <td class="whitespace-nowrap px-3 py-3"><x-ui.time class="!text-[14px]" :value="$company->updated_at" /></td>
+                                <td class="whitespace-nowrap px-3 py-3"><x-ui.time :value="$company->created_at" /></td>
+                                <td class="whitespace-nowrap px-3 py-3"><x-ui.time :value="$company->updated_at" /></td>
                                 <td class="px-4 py-3 text-right">
                                     <button type="button" wire:click="edit({{ $company->id }})" class="cursor-pointer p-1.5 text-muted hover:text-ink" aria-label="Edit company" title="Edit company">
                                         <x-ui.icon name="pencil" class="size-4" />

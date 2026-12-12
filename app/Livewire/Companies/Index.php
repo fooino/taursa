@@ -90,7 +90,7 @@ final class Index extends Component
             'name' => [
                 'required',
                 'string',
-                'max:100',
+                'max:255',
             ],
             'uniqueName' => [
                 'required',
@@ -111,7 +111,7 @@ final class Index extends Component
             data: [
                 'companies' => Company::query()
                     ->withCount(['accounts', 'trades', 'symbols'])
-                    ->orderBy(column: 'name')
+                    ->latest('id')
                     ->get(),
             ]
         );

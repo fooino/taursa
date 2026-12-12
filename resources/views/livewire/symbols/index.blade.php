@@ -70,8 +70,8 @@
                             <td class="px-3 py-3">
                                 <x-ui.badge class="!text-[12px]" :variant="$symbol->is_active ? 'positive' : 'negative'">{{ $symbol->is_active ? 'Active' : 'Inactive' }}</x-ui.badge>
                             </td>
-                            <td class="whitespace-nowrap px-3 py-3"><x-ui.time class="!text-[14px]" :value="$symbol->created_at" /></td>
-                            <td class="whitespace-nowrap px-3 py-3"><x-ui.time class="!text-[14px]" :value="$symbol->updated_at" /></td>
+                            <td class="whitespace-nowrap px-3 py-3"><x-ui.time :value="$symbol->created_at" /></td>
+                            <td class="whitespace-nowrap px-3 py-3"><x-ui.time :value="$symbol->updated_at" /></td>
                             <td class="px-4 py-3">
                                 <div class="flex items-center justify-end gap-1">
                                     <button type="button" wire:click="moveUp({{ $symbol->id }})" @disabled($index === 0) class="cursor-pointer p-1.5 text-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-25" aria-label="Move up" title="Move up">

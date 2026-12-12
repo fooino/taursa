@@ -71,8 +71,8 @@
                                     @endif
                                 </td>
                                 <td class="tabular px-3 py-3 text-right text-muted">{{ numberFormat($account->trades_count) }}</td>
-                                <td class="whitespace-nowrap px-3 py-3"><x-ui.time class="!text-[14px]" :value="$account->created_at" /></td>
-                                <td class="whitespace-nowrap px-3 py-3"><x-ui.time class="!text-[14px]" :value="$account->updated_at" /></td>
+                                <td class="whitespace-nowrap px-3 py-3"><x-ui.time :value="$account->created_at" /></td>
+                                <td class="whitespace-nowrap px-3 py-3"><x-ui.time :value="$account->updated_at" /></td>
                                 <td class="px-4 py-3">
                                     <div class="flex items-center justify-end gap-1">
                                         <button type="button" wire:click="moveUp({{ $account->id }})" @disabled($index === 0) class="cursor-pointer p-1.5 text-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-25" aria-label="Move up" title="Move up">
