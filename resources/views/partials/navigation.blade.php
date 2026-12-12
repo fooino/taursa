@@ -23,7 +23,7 @@
 <nav class="flex flex-1 flex-col gap-6 overflow-y-auto px-3 py-4">
     @foreach ($sections as $heading => $items)
         <div>
-            <p class="mb-2 px-3 text-[9px] font-semibold uppercase tracking-[0.2em] text-muted">{{ $heading }}</p>
+            <p class="mb-2 px-3 text-[12px] font-semibold uppercase tracking-[0.2em] text-muted">{{ $heading }}</p>
             <div class="space-y-0.5">
                 @foreach ($items as $item)
                     @php
@@ -49,22 +49,22 @@
     @php($user = auth()->user())
 
     <div class="mb-2 flex items-center gap-3 px-2 py-2">
-        <span class="flex size-8 shrink-0 items-center justify-center border border-brand/30 bg-brand/10 text-[11px] font-semibold text-brand">
+        <span class="flex size-8 shrink-0 items-center justify-center border border-brand/30 bg-brand/10 text-[12px] font-semibold text-brand">
             {{ $user?->initials() ?? 'T' }}
         </span>
         <div class="min-w-0 flex-1">
             <p class="truncate text-[12px] font-medium text-ink">{{ $user?->name ?? 'Taursa' }}</p>
-            <p class="truncate text-[10px] text-muted">{{ $user?->email }}</p>
+            <p class="truncate text-[12px] text-muted">{{ $user?->email }}</p>
         </div>
     </div>
 
     <form method="POST" action="{{ route('logout') }}">
         @csrf
-        <button type="submit" class="group flex h-9 w-full items-center gap-3 border-l-2 border-transparent px-3 text-[13px] font-medium text-muted transition-colors hover:bg-raised hover:text-negative">
+        <button type="submit" class="group flex h-9 w-full items-center gap-3 border-l-2 border-transparent px-3 text-[14px] font-medium text-muted transition-colors hover:bg-raised hover:text-negative">
             <x-ui.icon name="log-out" class="size-4 shrink-0 text-muted group-hover:text-negative" />
             <span>Log out</span>
         </button>
     </form>
 
-    <p class="mt-4 px-3 text-[9px] uppercase tracking-[0.16em] text-muted">v{{ config('app.version') }} · Local only</p>
+    <p class="mt-4 px-3 text-[12px] uppercase tracking-[0.16em] text-muted">v{{ config('app.version') }} · Local only</p>
 </div>

@@ -66,8 +66,8 @@
             <section class="border border-line bg-surface">
                 <div class="flex items-center justify-between gap-4 border-b border-line px-5 py-4">
                     <div>
-                        <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">Equity curve</p>
-                        <p class="mt-1 text-[11px] text-muted">{{ $summary->currency }} {{ numberFormat($summary->startingBalance) }} → {{ numberFormat($summary->endingBalance) }}</p>
+                        <p class="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand">Equity curve</p>
+                        <p class="mt-1 text-[12px] text-muted">{{ $summary->currency }} {{ numberFormat($summary->startingBalance) }} → {{ numberFormat($summary->endingBalance) }}</p>
                     </div>
                     <x-ui.badge variant="negative">Max DD {{ numberFormat($summary->maxDrawdownPercent) }}%</x-ui.badge>
                 </div>
@@ -78,7 +78,7 @@
 
             <section class="border border-line bg-surface">
                 <div class="border-b border-line px-5 py-4">
-                    <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">Distribution</p>
+                    <p class="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand">Distribution</p>
                     <h2 class="mt-1 text-base font-semibold tracking-[-0.02em] text-ink">R multiples</h2>
                 </div>
                 <div class="h-[300px] p-4">
@@ -91,7 +91,7 @@
             <section class="border border-line bg-surface">
                 <div class="flex items-center justify-between border-b border-line px-5 py-4">
                     <div>
-                        <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">Recent activity</p>
+                        <p class="text-[12px] font-semibold uppercase tracking-[0.16em] text-muted">Recent activity</p>
                         <h2 class="mt-1 text-base font-semibold tracking-[-0.02em] text-ink">Latest trades</h2>
                     </div>
                     <x-ui.button :href="route('trades.index')" variant="ghost" size="sm" icon="arrow-up-right">All trades</x-ui.button>
@@ -101,17 +101,17 @@
                     @foreach ($recentTrades as $trade)
                         @php($pnl = $trade->net_pnl)
                         <a href="{{ route('trades.show', $trade) }}" wire:navigate class="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-raised/50">
-                            <span class="flex size-8 shrink-0 items-center justify-center border border-line text-[10px] font-semibold text-muted">{{ Illuminate\Support\Str::substr($trade->symbol->name, 0, 2) }}</span>
+                            <span class="flex size-8 shrink-0 items-center justify-center border border-line text-[12px] font-semibold text-muted">{{ Illuminate\Support\Str::substr($trade->symbol->name, 0, 2) }}</span>
                             <div class="min-w-0 flex-1">
                                 <div class="flex items-center gap-2">
                                     <p class="truncate text-[12px] font-semibold text-ink">{{ $trade->symbol->name }}</p>
                                     <x-ui.badge :variant="$trade->direction === App\Enums\Direction::Buy ? 'positive' : 'negative'">{{ $trade->direction->label() }}</x-ui.badge>
                                 </div>
-                                <p class="mt-0.5 text-[10px] text-muted">{{ $trade->account->name }} · {{ $trade->account->client_id }} · {{ $trade->status->label() }}</p>
+                                <p class="mt-0.5 text-[12px] text-muted">{{ $trade->account->name }} · {{ $trade->account->client_id }} · {{ $trade->status->label() }}</p>
                             </div>
                             <div class="text-right">
                                 <p class="tabular text-[12px] font-semibold {{ $pnl !== null && greaterThan($pnl, 0) ? 'text-positive' : ($pnl !== null && lessThan($pnl, 0) ? 'text-negative' : 'text-muted') }}">{{ $trade->net_pnl_prettified ?? '—' }}</p>
-                                <p class="tabular text-[10px] text-muted">{{ $trade->r_multiple !== null ? $trade->r_multiple_prettified.'R' : '—' }}</p>
+                                <p class="tabular text-[12px] text-muted">{{ $trade->r_multiple !== null ? $trade->r_multiple_prettified.'R' : '—' }}</p>
                             </div>
                         </a>
                     @endforeach
@@ -120,7 +120,7 @@
 
             <section class="border border-line bg-surface">
                 <div class="border-b border-line px-5 py-4">
-                    <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">Behavior</p>
+                    <p class="text-[12px] font-semibold uppercase tracking-[0.16em] text-muted">Behavior</p>
                     <h2 class="mt-1 text-base font-semibold tracking-[-0.02em] text-ink">Management snapshot</h2>
                 </div>
 
@@ -131,17 +131,17 @@
                         ['Partial exits', $report->management->partialExits, $report->management->noPartialExits],
                     ] as [$label, $with, $without])
                         <div class="border-b border-line pb-4 last:border-0 last:pb-0">
-                            <p class="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">{{ $label }}</p>
+                            <p class="text-[12px] font-semibold uppercase tracking-[0.12em] text-muted">{{ $label }}</p>
                             <div class="mt-2 grid grid-cols-2 gap-2">
                                 <div>
-                                    <p class="text-[10px] text-muted">{{ $with->label }}</p>
+                                    <p class="text-[12px] text-muted">{{ $with->label }}</p>
                                     <p class="tabular mt-0.5 text-sm font-semibold {{ greaterThan($with->netPnl, 0) ? 'text-positive' : (lessThan($with->netPnl, 0) ? 'text-negative' : 'text-muted') }}">{{ numberFormat($with->netPnl) }}</p>
-                                    <p class="text-[9px] text-muted">{{ $with->count }} trades · {{ $with->avgR !== null ? numberFormat($with->avgR).'R' : '—' }}</p>
+                                    <p class="text-[12px] text-muted">{{ $with->count }} trades · {{ $with->avgR !== null ? numberFormat($with->avgR).'R' : '—' }}</p>
                                 </div>
                                 <div>
-                                    <p class="text-[10px] text-muted">{{ $without->label }}</p>
+                                    <p class="text-[12px] text-muted">{{ $without->label }}</p>
                                     <p class="tabular mt-0.5 text-sm font-semibold {{ greaterThan($without->netPnl, 0) ? 'text-positive' : (lessThan($without->netPnl, 0) ? 'text-negative' : 'text-muted') }}">{{ numberFormat($without->netPnl) }}</p>
-                                    <p class="text-[9px] text-muted">{{ $without->count }} trades · {{ $without->avgR !== null ? numberFormat($without->avgR).'R' : '—' }}</p>
+                                    <p class="text-[12px] text-muted">{{ $without->count }} trades · {{ $without->avgR !== null ? numberFormat($without->avgR).'R' : '—' }}</p>
                                 </div>
                             </div>
                         </div>

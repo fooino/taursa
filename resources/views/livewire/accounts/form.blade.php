@@ -16,7 +16,7 @@
     <form wire:submit="save" class="space-y-5">
         <section class="border border-line bg-surface p-5 sm:p-6">
             <div class="mb-5 border-b border-line pb-4">
-                <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">Identity</p>
+                <p class="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand">Identity</p>
                 <h2 class="mt-1 text-base font-semibold tracking-[-0.02em] text-ink">Account details</h2>
             </div>
 
@@ -52,9 +52,9 @@
 
         <section class="border border-brand/25 bg-brand/5 p-5 sm:p-6">
                 <div class="mb-5 border-b border-brand/20 pb-4">
-                    <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">Risk rules</p>
+                    <p class="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand">Risk rules</p>
                     <h2 class="mt-1 text-base font-semibold tracking-[-0.02em] text-ink">Drawdown and target limits</h2>
-                    <p class="mt-1 text-[11px] text-muted">Required for prop accounts; optional for demo/real. Maximum drawdown uses the initial balance. The daily limit uses the balance at 00:00 UTC.</p>
+                    <p class="mt-1 text-[12px] text-muted">Required for prop accounts; optional for demo/real. Maximum drawdown uses the initial balance. The daily limit uses the balance at 00:00 UTC.</p>
                 </div>
 
                 <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

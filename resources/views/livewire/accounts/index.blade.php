@@ -111,7 +111,7 @@
                 <p class="mt-2 text-[12px] leading-5 text-muted">The account will be hidden from the app. Its trades stay intact and you can restore it from Trash.</p>
                 <div class="mt-6 flex justify-end gap-2">
                     <x-ui.button type="button" variant="ghost" wire:click="cancelDelete">Cancel</x-ui.button>
-                    <button type="button" wire:click="deleteAccount" class="inline-flex h-10 cursor-pointer items-center gap-2 border border-negative bg-negative px-4 text-[11px] font-bold uppercase tracking-[0.1em] text-white transition-colors hover:bg-negative/80">
+                    <button type="button" wire:click="deleteAccount" class="inline-flex h-10 cursor-pointer items-center gap-2 border border-negative bg-negative px-4 text-[12px] font-bold uppercase tracking-[0.1em] text-white transition-colors hover:bg-negative/80">
                         Delete account
                     </button>
                 </div>

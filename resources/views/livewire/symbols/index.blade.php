@@ -92,7 +92,7 @@
             <form wire:submit="save" class="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto border border-line bg-surface p-6 shadow-2xl sm:p-7">
                 <div class="mb-6 flex items-start justify-between gap-4 border-b border-line pb-5">
                     <div>
-                        <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-brand">{{ $editingId ? 'Edit symbol' : 'New symbol' }}</p>
+                        <p class="text-[12px] font-semibold uppercase tracking-[0.18em] text-brand">{{ $editingId ? 'Edit symbol' : 'New symbol' }}</p>
                         <h2 class="mt-1 text-xl font-semibold tracking-[-0.03em] text-ink">Instrument specification</h2>
                     </div>
                     <button type="button" wire:click="cancel" class="cursor-pointer p-2 text-muted hover:text-ink" aria-label="Close" title="Close">
@@ -111,7 +111,7 @@
                     </x-ui.select>
 
                     <div class="space-y-1.5">
-                        <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Active</span>
+                        <span class="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Active</span>
                         <label class="flex h-10 cursor-pointer items-center justify-between border border-line bg-canvas px-3 text-sm text-ink">
                             <span class="text-[12px] text-muted">Available for new trades</span>
                             <input type="checkbox" wire:model="isActive" class="size-4 accent-brand" />
@@ -141,7 +141,7 @@
                     <x-ui.input name="icon" label="Icon key" wire:model="icon" placeholder="xauusd" hint="Optional financial-flag-icons key, e.g. eurusd, btcusd, xauusd." optional />
 
                     <div class="space-y-1.5">
-                        <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Logo</span>
+                        <span class="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Logo</span>
                         <div class="flex items-center gap-3">
                             @if ($logo)
                                 <img src="{{ $logo->temporaryUrl() }}" alt="" class="size-12 border border-line object-contain p-1" />
@@ -151,10 +151,10 @@
                                 Choose image
                                 <input type="file" wire:model="logo" accept="image/png,image/jpeg,image/webp" class="sr-only" />
                             </label>
-                            <span wire:loading wire:target="logo" class="text-[11px] text-brand">Uploading…</span>
+                            <span wire:loading wire:target="logo" class="text-[12px] text-brand">Uploading…</span>
                         </div>
                         @error('logo')
-                            <p class="text-[11px] text-negative">{{ $message }}</p>
+                            <p class="text-[12px] text-negative">{{ $message }}</p>
                         @enderror
                     </div>
                 </div>

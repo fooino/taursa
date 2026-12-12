@@ -1,6 +1,6 @@
 <x-layouts::auth :title="__('Sign in')">
     <div class="mb-8">
-        <p class="mb-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-brand">Sign in</p>
+        <p class="mb-3 text-[12px] font-semibold uppercase tracking-[0.22em] text-brand">Sign in</p>
         <h2 class="text-[30px] font-semibold leading-none tracking-[-0.045em] text-ink">Welcome back.</h2>
         <p class="mt-3 text-sm leading-6 text-muted">Your plan is waiting on this machine. If you fail to plan, you plan to fail.</p>
     </div>
@@ -57,7 +57,7 @@
 
     <div class="mt-7 flex items-start gap-3 border border-line bg-surface/60 p-4">
         <x-ui.icon name="shield" class="mt-0.5 size-4 shrink-0 text-brand" />
-        <p class="text-[11px] leading-5 text-muted">
+        <p class="text-[12px] leading-5 text-muted">
             Single-user local access. There is no registration, password reset or external account connected to Taursa.
         </p>
     </div>

@@ -7,7 +7,7 @@
 <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
     <div class="min-w-0">
         @if ($eyebrow)
-            <p class="mb-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-brand">{{ $eyebrow }}</p>
+            <p class="mb-2 text-[12px] font-semibold uppercase tracking-[0.22em] text-brand">{{ $eyebrow }}</p>
         @endif
         <h1 class="text-[26px] font-semibold leading-tight tracking-[-0.04em] text-ink sm:text-[32px]">{{ $title }}</h1>
         @if ($description)

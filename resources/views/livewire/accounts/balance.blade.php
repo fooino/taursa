@@ -18,7 +18,7 @@
     <div class="grid gap-5 xl:grid-cols-[360px_minmax(0,1fr)]">
         <section class="border border-line bg-surface p-5">
             <div class="mb-4 border-b border-line pb-4">
-                <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">Cash movement</p>
+                <p class="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand">Cash movement</p>
                 <h2 class="mt-1 text-base font-semibold tracking-[-0.02em] text-ink">Record deposit or withdrawal</h2>
             </div>
 
@@ -37,19 +37,19 @@
 
         <section class="border border-line bg-surface">
             <div class="border-b border-line px-5 py-4">
-                <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">History</p>
+                <p class="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand">History</p>
                 <h2 class="mt-1 text-base font-semibold tracking-[-0.02em] text-ink">Deposits and withdrawals</h2>
             </div>
 
             @if ($transactions->isEmpty())
-                <p class="p-8 text-center text-[11px] text-muted">No cash movements recorded yet. The initial balance is the starting point.</p>
+                <p class="p-8 text-center text-[12px] text-muted">No cash movements recorded yet. The initial balance is the starting point.</p>
             @else
                 <div class="divide-y divide-line">
                     @foreach ($transactions as $transaction)
                         <div class="flex items-center justify-between gap-4 px-5 py-3.5">
                             <div>
                                 <p class="text-[12px] font-medium text-ink">{{ $transaction->type->label() }}</p>
-                                <p class="mt-0.5 text-[10px] text-muted">{{ $transaction->occurred_at->format('M j, Y H:i') }}@if ($transaction->note) · {{ $transaction->note }}@endif</p>
+                                <p class="mt-0.5 text-[12px] text-muted">{{ $transaction->occurred_at->format('M j, Y H:i') }}@if ($transaction->note) · {{ $transaction->note }}@endif</p>
                             </div>
                             <p class="tabular text-[12px] font-semibold {{ $transaction->type === App\Enums\AccountTransactionType::Deposit ? 'text-positive' : 'text-negative' }}">
                                 {{ $transaction->type === App\Enums\AccountTransactionType::Deposit ? '+' : '−' }} USD {{ $transaction->amount_prettified }}

@@ -22,7 +22,7 @@
 <section class="border border-line bg-surface">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
         <div>
-            <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">Against baseline</p>
+            <p class="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand">Against baseline</p>
             <h2 class="mt-1 text-base font-semibold tracking-[-0.02em] text-ink">Current period vs previous {{ $baseline->baselineDays }} days</h2>
         </div>
         @if ($baseline->lowSample)
@@ -71,10 +71,10 @@
     <section class="border border-brand/25 bg-brand/5">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-brand/20 px-5 py-4">
             <div>
-                <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">Prop guardrails</p>
+                <p class="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand">Prop guardrails</p>
                 <h2 class="mt-1 text-base font-semibold tracking-[-0.02em] text-ink">{{ $selectedAccount->name }} · current balance vs limits</h2>
             </div>
-            <div class="flex flex-wrap gap-3 text-right text-[10px]">
+            <div class="flex flex-wrap gap-3 text-right text-[12px]">
                 <div><p class="text-muted">Current</p><p class="tabular text-ink">USD {{ $fmt($selectedAccount->current_balance) }}</p></div>
                 <div><p class="text-muted">Max floor</p><p class="tabular text-negative">{{ $fmt($selectedAccount->maxDrawdownFloor()) }}</p></div>
                 <div><p class="text-muted">Daily floor</p><p class="tabular text-warning">{{ $fmt($selectedAccount->dailyDrawdownFloor()) }}</p></div>
@@ -84,7 +84,7 @@
         <div class="h-[300px] p-4">
             <canvas data-chart="{{ json_encode($guardrailChart) }}" data-chart-key="analytics-guardrails"></canvas>
         </div>
-        <p class="border-t border-brand/15 px-5 py-3 text-[10px] text-muted">Daily floor appears after the hourly prop calculation has run for today.</p>
+        <p class="border-t border-brand/15 px-5 py-3 text-[12px] text-muted">Daily floor appears after the hourly prop calculation has run for today.</p>
     </section>
 @endif
 
@@ -92,10 +92,10 @@
     <section class="border border-line bg-surface">
         <div class="flex items-center justify-between border-b border-line px-5 py-4">
             <div>
-                <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">Equity</p>
+                <p class="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand">Equity</p>
                 <h2 class="mt-1 text-base font-semibold tracking-[-0.02em] text-ink">The result curve</h2>
             </div>
-            <span class="text-[10px] uppercase tracking-[0.12em] text-muted">{{ $summary->currency }}</span>
+            <span class="text-[12px] uppercase tracking-[0.12em] text-muted">{{ $summary->currency }}</span>
         </div>
         <div class="h-[300px] p-4">
             <canvas data-chart="{{ json_encode($equityChart) }}" data-chart-key="analytics-equity"></canvas>
@@ -104,7 +104,7 @@
 
     <section class="border border-line bg-surface">
         <div class="border-b border-line px-5 py-4">
-            <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">Distribution</p>
+            <p class="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand">Distribution</p>
             <h2 class="mt-1 text-base font-semibold tracking-[-0.02em] text-ink">R multiples</h2>
         </div>
         <div class="h-[300px] p-4">

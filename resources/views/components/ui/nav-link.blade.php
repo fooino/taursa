@@ -9,7 +9,7 @@
     href="{{ $href }}"
     wire:navigate
     @class([
-        'group relative flex h-9 items-center gap-3 border-l-2 px-3 text-[13px] font-medium transition-colors duration-150',
+        'group relative flex h-9 items-center gap-3 border-l-2 px-3 text-[14px] font-medium transition-colors duration-150',
         'border-brand bg-brand/10 text-ink' => $active,
         'border-transparent text-muted hover:bg-raised hover:text-ink' => ! $active,
     ])
@@ -19,7 +19,7 @@
     <span class="truncate">{{ $slot }}</span>
 
     @if ($badge)
-        <span class="ml-auto border border-line bg-canvas px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">{{ $badge }}</span>
+        <span class="ml-auto border border-line bg-canvas px-1.5 py-0.5 text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{{ $badge }}</span>
     @endif
 
     @if ($active)

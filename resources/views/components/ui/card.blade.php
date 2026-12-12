@@ -8,9 +8,9 @@
     @if ($title)
         <header class="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
             <div class="min-w-0">
-                <h2 class="text-[13px] font-semibold tracking-[-0.01em] text-ink">{{ $title }}</h2>
+                <h2 class="text-[14px] font-semibold tracking-[-0.01em] text-ink">{{ $title }}</h2>
                 @if ($description)
-                    <p class="mt-1 text-[11px] leading-4 text-muted">{{ $description }}</p>
+                    <p class="mt-1 text-[12px] leading-4 text-muted">{{ $description }}</p>
                 @endif
             </div>
             @isset($actions)

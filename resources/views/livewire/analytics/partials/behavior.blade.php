@@ -16,13 +16,13 @@
                 ['Partial exits', $report->management->partialExits, $report->management->noPartialExits],
             ] as [$label, $with, $without])
                 <div class="grid grid-cols-[86px_1fr] gap-3 border-b border-line pb-4 last:border-0 last:pb-0">
-                    <p class="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">{{ $label }}</p>
+                    <p class="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{{ $label }}</p>
                     <div class="grid grid-cols-2 gap-3">
                         @foreach ([$with, $without] as $behavior)
                             <div>
-                                <p class="truncate text-[10px] text-muted">{{ $behavior->label }}</p>
+                                <p class="truncate text-[12px] text-muted">{{ $behavior->label }}</p>
                                 <p class="tabular mt-0.5 text-sm font-semibold {{ greaterThan($behavior->netPnl, 0) ? 'text-positive' : (lessThan($behavior->netPnl, 0) ? 'text-negative' : 'text-muted') }}">{{ $fmt($behavior->netPnl) }}</p>
-                                <p class="text-[9px] text-muted">{{ $behavior->count }} trades · {{ $behavior->avgR !== null ? $fmt($behavior->avgR).'R avg' : '—' }}</p>
+                                <p class="text-[12px] text-muted">{{ $behavior->count }} trades · {{ $behavior->avgR !== null ? $fmt($behavior->avgR).'R avg' : '—' }}</p>
                             </div>
                         @endforeach
                     </div>
@@ -35,24 +35,24 @@
         @if ($exit->hasData())
             <div class="grid grid-cols-3 gap-2 border-b border-line pb-4">
                 <div>
-                    <p class="text-[9px] uppercase tracking-[0.1em] text-muted">Average capture</p>
+                    <p class="text-[12px] uppercase tracking-[0.1em] text-muted">Average capture</p>
                     <p class="tabular mt-1 text-sm font-semibold text-brand">{{ $fmt($exit->averageCapturePercent, 1) }}%</p>
                 </div>
                 <div>
-                    <p class="text-[9px] uppercase tracking-[0.1em] text-muted">Early exits</p>
+                    <p class="text-[12px] uppercase tracking-[0.1em] text-muted">Early exits</p>
                     <p class="tabular mt-1 text-sm font-semibold text-warning">{{ $exit->earlyExits }}</p>
                 </div>
                 <div>
-                    <p class="text-[9px] uppercase tracking-[0.1em] text-muted">Left on table</p>
+                    <p class="text-[12px] uppercase tracking-[0.1em] text-muted">Left on table</p>
                     <p class="tabular mt-1 text-sm font-semibold text-muted">{{ $fmt($exit->totalLeftR) }}R</p>
                 </div>
             </div>
             <div class="mt-3 h-[260px]">
                 <canvas data-chart="{{ json_encode($exitChart) }}" data-chart-key="analytics-exit"></canvas>
             </div>
-            <p class="mt-2 text-[10px] leading-4 text-muted">Only trades with a manually recorded MFE are shown. MT5 imports do not include MFE/MAE.</p>
+            <p class="mt-2 text-[12px] leading-4 text-muted">Only trades with a manually recorded MFE are shown. MT5 imports do not include MFE/MAE.</p>
         @else
-            <p class="py-8 text-center text-[11px] leading-5 text-muted">
+            <p class="py-8 text-center text-[12px] leading-5 text-muted">
                 No MFE data yet. Enter MFE on a trade to see the exit-efficiency scatter.<br>
                 MT5 imports do not provide MFE/MAE.
             </p>
@@ -81,5 +81,5 @@
     <div class="mt-5 h-[280px]">
         <canvas data-chart="{{ json_encode($paretoChart) }}" data-chart-key="analytics-pareto"></canvas>
     </div>
-    <p class="mt-2 text-[10px] leading-4 text-muted">Top 30 trades by net P&amp;L, with cumulative contribution. A high dependence on a few winners is a risk, not automatically a problem.</p>
+    <p class="mt-2 text-[12px] leading-4 text-muted">Top 30 trades by net P&amp;L, with cumulative contribution. A high dependence on a few winners is a risk, not automatically a problem.</p>
 </x-ui.card>

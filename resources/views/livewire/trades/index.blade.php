@@ -44,13 +44,13 @@
             </select>
 
             <div class="flex items-center gap-2 xl:col-span-2">
-                <input type="date" wire:model.live="from" class="h-10 min-w-0 flex-1 rounded-[4px] border border-line bg-canvas px-2 text-[11px] text-muted focus:border-brand/60 focus:outline-none" aria-label="From date" />
+                <input type="date" wire:model.live="from" class="h-10 min-w-0 flex-1 rounded-[4px] border border-line bg-canvas px-2 text-[12px] text-muted focus:border-brand/60 focus:outline-none" aria-label="From date" />
                 <span class="text-muted">→</span>
-                <input type="date" wire:model.live="to" class="h-10 min-w-0 flex-1 rounded-[4px] border border-line bg-canvas px-2 text-[11px] text-muted focus:border-brand/60 focus:outline-none" aria-label="To date" />
+                <input type="date" wire:model.live="to" class="h-10 min-w-0 flex-1 rounded-[4px] border border-line bg-canvas px-2 text-[12px] text-muted focus:border-brand/60 focus:outline-none" aria-label="To date" />
             </div>
         </div>
 
-        <div class="flex items-center justify-between gap-4 border-b border-line px-4 py-2.5 text-[10px] uppercase tracking-[0.12em] text-muted">
+        <div class="flex items-center justify-between gap-4 border-b border-line px-4 py-2.5 text-[12px] uppercase tracking-[0.12em] text-muted">
             <span>{{ $trades->total() }} {{ Illuminate\Support\Str::plural('trade', $trades->total()) }}</span>
             @if ($hasFilters)
                 <button type="button" wire:click="clearFilters" class="text-brand hover:text-brand-bright">Clear filters</button>
@@ -161,16 +161,16 @@
                                     <x-ui.badge class="!text-[12px]" :variant="$trade->direction === App\Enums\Direction::Buy ? 'positive' : 'negative'">{{ $trade->direction->label() }}</x-ui.badge>
                                     <x-ui.badge variant="neutral">{{ $trade->status->label() }}</x-ui.badge>
                                 </div>
-                                <p class="mt-1 text-[10px] text-muted">{{ $trade->account->name }} · {{ $trade->account->client_id }} · {{ $trade->lot_size_prettified }} lots</p>
+                                <p class="mt-1 text-[12px] text-muted">{{ $trade->account->name }} · {{ $trade->account->client_id }} · {{ $trade->lot_size_prettified }} lots</p>
                             </div>
                             <div class="text-right">
                                 <p class="tabular text-sm font-semibold {{ $pnl !== null && greaterThan($pnl, 0) ? 'text-positive' : ($pnl !== null && lessThan($pnl, 0) ? 'text-negative' : 'text-muted') }}">{{ $trade->net_pnl_prettified ?? '—' }}</p>
-                                <p class="tabular mt-0.5 text-[10px] text-muted">{{ $trade->r_multiple !== null ? $trade->r_multiple_prettified.'R' : '—' }}</p>
+                                <p class="tabular mt-0.5 text-[12px] text-muted">{{ $trade->r_multiple !== null ? $trade->r_multiple_prettified.'R' : '—' }}</p>
                             </div>
                         </div>
                         <div class="mt-3 flex items-center justify-between border-t border-line pt-3">
                             <x-ui.time :value="$trade->opened_at" />
-                            <span class="text-[10px] text-muted">{{ $trade->entry_price_prettified }} → {{ $trade->average_exit_price_prettified ?? 'open' }}</span>
+                            <span class="text-[12px] text-muted">{{ $trade->entry_price_prettified }} → {{ $trade->average_exit_price_prettified ?? 'open' }}</span>
                         </div>
                     </a>
                 @endforeach
@@ -178,7 +178,7 @@
 
             @if ($trades->hasPages())
                 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3">
-                    <p class="text-[10px] uppercase tracking-[0.12em] text-muted">Page {{ $trades->currentPage() }} of {{ $trades->lastPage() }}</p>
+                    <p class="text-[12px] uppercase tracking-[0.12em] text-muted">Page {{ $trades->currentPage() }} of {{ $trades->lastPage() }}</p>
                     <div class="flex items-center gap-2">
                         <x-ui.button size="sm" variant="secondary" wire:click="previousPage" :disabled="$trades->onFirstPage()" icon="chevron-left">Previous</x-ui.button>
                         <x-ui.button size="sm" variant="secondary" wire:click="nextPage" :disabled="! $trades->hasMorePages()">Next</x-ui.button>

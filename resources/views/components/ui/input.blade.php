@@ -20,7 +20,7 @@
 <div {{ $attributes->only('class')->merge(['class' => 'space-y-1.5']) }} @if ($isPassword) x-data="{ revealed: false }" @endif>
     @if ($label)
         <div class="flex items-baseline justify-between gap-3">
-            <label for="{{ $id }}" class="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+            <label for="{{ $id }}" class="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
                 {{ $label }}@if ($required)<span class="ml-1 text-negative">*</span>@endif
             </label>
         </div>
@@ -72,10 +72,10 @@
     </div>
 
     @if ($hint && ! $hasError)
-        <p class="text-[11px] leading-4 text-muted">{{ $hint }}</p>
+        <p class="text-[12px] leading-4 text-muted">{{ $hint }}</p>
     @endif
 
     @if ($errorMessage)
-        <p class="text-[11px] leading-4 text-negative">{{ $errorMessage }}</p>
+        <p class="text-[12px] leading-4 text-negative">{{ $errorMessage }}</p>
     @endif
 </div>

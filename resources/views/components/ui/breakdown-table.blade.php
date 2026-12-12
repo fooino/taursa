@@ -11,7 +11,7 @@
 @php($visibleRows = array_slice($rows, 0, $limit))
 
 @if ($visibleRows === [])
-    <p class="py-6 text-center text-[11px] text-muted">No closed trades in this group yet.</p>
+    <p class="py-6 text-center text-[12px] text-muted">No closed trades in this group yet.</p>
 @else
     <div class="overflow-x-auto">
         <table class="w-full min-w-[520px] border-collapse text-left text-[14px]">
