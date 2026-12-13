@@ -20,8 +20,6 @@ final class Balance extends Component
 
     public string|null $amount = null;
 
-    public string $occurredAtLocal = '';
-
     public string|null $occurredAt = null;
 
     public string|null $note = null;
@@ -33,7 +31,6 @@ final class Balance extends Component
     public function mount(Account $account): void
     {
         $this->accountId = $account->id;
-        $this->occurredAtLocal = nowLocal();
     }
 
     /**
@@ -56,7 +53,7 @@ final class Balance extends Component
         $this->editingId = $transaction->id;
         $this->type = $transaction->type->value;
         $this->amount = $transaction->amount;
-        $this->occurredAtLocal = utcToLocal(value: $transaction->occurred_at) ?? nowLocal();
+        $this->occurredAt = utcToLocal(value: $transaction->occurred_at);
         $this->note = $transaction->note;
         $this->showForm = true;
         $this->resetValidation();
@@ -106,10 +103,8 @@ final class Balance extends Component
 
         $this->type = prepareInput(value: $this->type);
         $this->amount = prepareInput(value: $this->amount, config: $numeric);
-        $this->occurredAtLocal = prepareInput(value: $this->occurredAtLocal);
+        $this->occurredAt = localToUtc(value: prepareInput(value: $this->occurredAt));
         $this->note = prepareInput(value: $this->note);
-
-        $this->occurredAt = localToUtc(value: $this->occurredAtLocal);
 
         return $this->validate(
             rules: [
@@ -149,7 +144,6 @@ final class Balance extends Component
         $this->type = 'deposit';
         $this->amount = null;
         $this->occurredAt = null;
-        $this->occurredAtLocal = nowLocal();
         $this->note = null;
     }
 

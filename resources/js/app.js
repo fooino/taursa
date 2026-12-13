@@ -218,10 +218,7 @@ function initJalaliDatepickers(root = document) {
         input.dataset.pardisReady = 'true';
 
         input._pardisDatepicker = new window.PardisDatepicker(input, {
-            outputFormat: 'gregorian',
-            onChange: (payload) => {
-                input.dataset.gregorian = payload.iso;
-
+            onChange: () => {
                 if (field.matches('[data-jalali-datetime-field]')) {
                     updateJalaliDatetimeField(field);
                 } else {
@@ -233,8 +230,6 @@ function initJalaliDatepickers(root = document) {
                 }
             },
             onClear: () => {
-                input.dataset.gregorian = '';
-
                 if (field.matches('[data-jalali-datetime-field]')) {
                     updateJalaliDatetimeField(field);
                 } else {
@@ -276,7 +271,6 @@ function syncJalaliDatepickers(root = document) {
         if (hidden.value === '') {
             input._pardisDatepicker?.clear();
             input.value = '';
-            input.dataset.gregorian = '';
             if (time) time.value = '';
         }
     });

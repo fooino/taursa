@@ -18,7 +18,7 @@ describe('Balance transactions', function (): void {
             ->assertSet('showForm', true)
             ->set('type', 'deposit')
             ->set('amount', '2,500.50')
-            ->set('occurredAtLocal', '2026-12-13 10:00:00')
+            ->set('occurredAt', '2026-12-13 10:00:00')
             ->set('note', 'Top up')
             ->call('save')
             ->assertHasNoErrors()
@@ -47,7 +47,7 @@ describe('Balance transactions', function (): void {
             ->assertSet('showForm', true)
             ->set('type', 'withdrawal')
             ->set('amount', '250')
-            ->set('occurredAtLocal', '2026-12-14 09:30:00')
+            ->set('occurredAt', '2026-12-14 09:30:00')
             ->set('note', 'Corrected')
             ->call('save')
             ->assertHasNoErrors()
@@ -68,7 +68,7 @@ describe('Balance transactions', function (): void {
         Livewire::test(Balance::class, ['account' => $account])
             ->call('create')
             ->set('amount', '100')
-            ->set('occurredAtLocal', 'not-a-date')
+            ->set('occurredAt', 'not-a-date')
             ->call('save')
             ->assertHasErrors('occurredAt');
 

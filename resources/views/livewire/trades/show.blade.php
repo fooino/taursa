@@ -247,11 +247,11 @@
                                         :required="$activeAction === 'reduce'"
                                         :readonly="$activeAction === 'close'"
                                     />
-                                    <x-ui.datetime name="exit_at" label="Exit time" model="exit_at_local" :value="$exit_at_local" required />
+                                    <x-ui.datetime name="exit_at" label="Exit time" model="exit_at" :value="$exit_at" required />
                                     <x-ui.input name="exit_note" label="Note" wire:model="exit_note" placeholder="Optional" optional />
                                 @else
                                     <x-ui.input name="level_price" label="New price" wire:model="level_price" inputmode="decimal" placeholder="0.00" required />
-                                    <x-ui.datetime name="level_at" label="Changed at" model="level_at_local" :value="$level_at_local" required />
+                                    <x-ui.datetime name="level_at" label="Changed at" model="level_at" :value="$level_at" required />
                                     <x-ui.input name="level_note" label="Note" wire:model="level_note" placeholder="Why the change?" optional />
                                 @endif
 

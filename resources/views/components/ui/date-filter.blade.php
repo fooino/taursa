@@ -19,7 +19,6 @@
             dir="rtl"
             autocomplete="off"
             data-jalali-date
-            data-model="{{ $model }}"
             wire:ignore
             class="{{ $class }} pardis-input"
             aria-label="{{ $label }}"

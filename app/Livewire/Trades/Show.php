@@ -28,15 +28,11 @@ final class Show extends Component
 
     public string|null $exit_lots = null;
 
-    public string $exit_at_local = '';
-
     public string|null $exit_at = null;
 
     public string|null $exit_note = null;
 
     public string|null $level_price = null;
-
-    public string $level_at_local = '';
 
     public string|null $level_at = null;
 
@@ -64,10 +60,10 @@ final class Show extends Component
         $this->activeAction = $action;
         $this->resetValidation();
         $this->exit_price = null;
-        $this->exit_at_local = nowLocal();
+        $this->exit_at = null;
         $this->exit_note = null;
         $this->level_note = null;
-        $this->level_at_local = nowLocal();
+        $this->level_at = null;
 
         if (in_array($action, ['reduce', 'close'], true)) {
             $this->exit_lots = $trade->remainingLots();
@@ -246,14 +242,11 @@ final class Show extends Component
 
         $this->exit_price = prepareInput(value: $this->exit_price, config: $numeric);
         $this->exit_lots = prepareInput(value: $this->exit_lots, config: $numeric);
-        $this->exit_at_local = (string) prepareInput(value: $this->exit_at_local);
+        $this->exit_at = localToUtc(value: prepareInput(value: $this->exit_at));
         $this->exit_note = prepareInput(value: $this->exit_note);
         $this->level_price = prepareInput(value: $this->level_price, config: $numeric);
-        $this->level_at_local = (string) prepareInput(value: $this->level_at_local);
+        $this->level_at = localToUtc(value: prepareInput(value: $this->level_at));
         $this->level_note = prepareInput(value: $this->level_note);
-
-        $this->exit_at = localToUtc($this->exit_at_local);
-        $this->level_at = localToUtc($this->level_at_local);
 
         return $this->validate($rules, messages: [
             'exit_at.required'     => 'Enter a valid exit time.',

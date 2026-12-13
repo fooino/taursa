@@ -51,8 +51,6 @@ final class Form extends Component
 
     public string $status = 'open';
 
-    public string $opened_at_local = '';
-
     public string|null $opened_at = null;
 
     public string|null $entry_price = null;
@@ -92,8 +90,6 @@ final class Form extends Component
     /** @var array<int, TemporaryUploadedFile> */
     public array $screenshots = [];
 
-    public string $exit_at_local = '';
-
     public string|null $exit_at = null;
 
     public string|null $exit_price = null;
@@ -127,8 +123,8 @@ final class Form extends Component
             $this->direction = $trade->direction->value;
             $this->order_type = $trade->order_type->value;
             $this->status = $trade->status->value;
-            $this->opened_at_local = $trade->opened_at === null
-                ? nowLocal()
+            $this->opened_at = $trade->opened_at === null
+                ? null
                 : utcToLocal($trade->opened_at);
             $this->entry_price = $trade->entry_price;
             $this->initial_stop_loss = nullIfBlank(value: $trade->initial_stop_loss);
@@ -161,8 +157,8 @@ final class Form extends Component
 
         $this->account_id = app(SelectedAccount::class)->id() ?? ($this->accounts[0]['id'] ?? null);
         $this->symbol_id = $this->symbols[0]['id'] ?? null;
-        $this->opened_at_local = nowLocal();
-        $this->exit_at_local = nowLocal();
+        $this->opened_at = null;
+        $this->exit_at = null;
 
         if ($this->symbol_id !== null) {
             $this->lot_size = '0.01';
@@ -619,10 +615,8 @@ final class Form extends Component
         $this->direction = (string) prepareInput(value: $this->direction);
         $this->order_type = (string) prepareInput(value: $this->order_type);
         $this->status = (string) prepareInput(value: $this->status);
-        $this->opened_at_local = (string) prepareInput(value: $this->opened_at_local);
-        $this->exit_at_local = (string) prepareInput(value: $this->exit_at_local);
-        $this->opened_at = localToUtc($this->opened_at_local);
-        $this->exit_at = localToUtc($this->exit_at_local);
+        $this->opened_at = localToUtc(value: prepareInput(value: $this->opened_at));
+        $this->exit_at = localToUtc(value: prepareInput(value: $this->exit_at));
         $this->notes = prepareInput(value: $this->notes);
         $this->exit_note = prepareInput(value: $this->exit_note);
     }
