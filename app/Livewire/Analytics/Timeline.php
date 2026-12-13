@@ -23,27 +23,20 @@ final class Timeline extends Component
     #[Url(as: 'symbol', except: '')]
     public string $symbol = '';
 
-    #[Url(as: 'from', except: '')]
-    public string $from = '';
-
-    #[Url(as: 'to', except: '')]
-    public string $to = '';
+    #[Url(as: 'date', except: '')]
+    public string $day = '';
 
     public string|null $newsError = null;
 
     public string|null $lastSyncedAt = null;
 
     /**
-     * Set the default range and refresh the high-impact calendar.
+     * Default to today and refresh the high-impact calendar.
      */
     public function mount(): void
     {
-        if ($this->from === '') {
-            $this->from = utcToLocal(utcAddDays(nowUtc(), -14), 'Y-m-d') ?? '';
-        }
-
-        if ($this->to === '') {
-            $this->to = utcToLocal(nowUtc(), 'Y-m-d') ?? '';
+        if ($this->day === '') {
+            $this->day = utcToLocal(nowUtc(), 'Y-m-d') ?? '';
         }
 
         if (!app()->runningUnitTests()) {
@@ -56,7 +49,7 @@ final class Timeline extends Component
      */
     public function updated(string $property): void
     {
-        if (in_array($property, ['symbol', 'from', 'to'], true)) {
+        if (in_array($property, ['symbol', 'day'], true)) {
             $this->dispatch('timeline:render', data: $this->timelinePayload());
         }
     }
@@ -205,13 +198,13 @@ final class Timeline extends Component
 
     private function fromUtc(): string
     {
-        return localDayStartUtc($this->from)
-            ?? substr(utcAddDays(nowUtc(), -14), 0, 10) . ' 00:00:00';
+        return localDayStartUtc($this->day)
+            ?? substr(nowUtc(), 0, 10) . ' 00:00:00';
     }
 
     private function toUtc(): string
     {
-        return utcAddDays(localDayStartUtc($this->to), 1)
+        return localDayEndUtc($this->day)
             ?? substr(nowUtc(), 0, 10) . ' 23:59:59';
     }
 }

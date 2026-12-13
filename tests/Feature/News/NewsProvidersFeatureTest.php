@@ -96,7 +96,7 @@ describe('News providers', function (): void {
         ]);
 
         $this->actingAs($user)
-            ->get('/analytics/timeline')
+            ->get('/analytics/timeline?date=2026-12-07')
             ->assertOk()
             ->assertSee('Market timeline')
             ->assertSee('US Non-Farm Payrolls')

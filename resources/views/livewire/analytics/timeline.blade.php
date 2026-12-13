@@ -27,7 +27,7 @@
     @endif
 
     <section class="border border-line bg-surface">
-        <div class="grid gap-3 border-b border-line p-4 md:grid-cols-2 xl:grid-cols-6">
+        <div class="grid gap-3 border-b border-line p-4 md:grid-cols-2 xl:grid-cols-4">
             <select wire:model.live="symbol" class="h-10 rounded-[4px] border border-line bg-canvas px-3 text-[12px] text-ink focus:border-brand/60 focus:outline-none">
                 <option value="">All symbols</option>
                 @foreach ($symbols as $symbolOption)
@@ -35,13 +35,9 @@
                 @endforeach
             </select>
 
-            <div class="flex items-center gap-2 md:col-span-2 xl:col-span-3">
-                <x-ui.date-filter model="from" label="From date" :value="$from" />
-                <span class="text-muted">→</span>
-                <x-ui.date-filter model="to" label="To date" :value="$to" />
-            </div>
+            <x-ui.date-filter model="day" label="Day" :value="$day" />
 
-            <div class="flex items-center justify-end text-[12px] font-semibold uppercase tracking-[0.12em] text-muted">
+            <div class="flex items-center justify-end text-[12px] font-semibold uppercase tracking-[0.12em] text-muted md:col-span-2 xl:col-span-2">
                 {{ config('news.driver') }}
             </div>
         </div>
@@ -57,8 +53,8 @@
             <div class="p-6">
                 <x-ui.empty-state
                     icon="clock"
-                    title="Nothing in this time window"
-                    description="There are no positions or high-impact events in the selected range. Widen the dates or import a statement."
+                    title="Nothing on this day"
+                    description="There are no positions or high-impact events on this day. Pick another day or import a statement."
                 />
             </div>
         @else
@@ -69,7 +65,7 @@
     </section>
 
     <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <x-ui.card title="High-impact events" description="Scheduled economic events in this range, newest first.">
+        <x-ui.card title="High-impact events" description="Scheduled economic events on this day, newest first.">
             @forelse ($events as $event)
                 <div class="flex items-start gap-3 border-b border-line py-3 first:pt-0 last:border-0 last:pb-0">
                     <span class="mt-1 flex size-6 shrink-0 items-center justify-center border border-warning/30 bg-warning/5 text-[12px] font-bold text-warning">{{ $event->currency }}</span>
@@ -86,7 +82,7 @@
                 </div>
             @empty
                 <p class="py-6 text-center text-[12px] leading-5 text-muted">
-                    No high-impact events are stored for this range.<br>
+                    No high-impact events are stored for this day.<br>
                     The free Forex Factory feed covers the current week only; historical weeks are not backfilled.
                 </p>
             @endforelse
