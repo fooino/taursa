@@ -98,13 +98,6 @@
                     <tbody class="divide-y divide-line">
                         @foreach ($trades as $trade)
                             @php
-                                $statusVariant = match ($trade->status) {
-                                    App\Enums\TradeStatus::Open => 'brand',
-                                    App\Enums\TradeStatus::Closed => 'neutral',
-                                    App\Enums\TradeStatus::Cancelled => 'negative',
-                                    App\Enums\TradeStatus::NotFilled => 'warning',
-                                    App\Enums\TradeStatus::Planned => 'info',
-                                };
                                 $pnl = $trade->net_pnl;
                                 $r = $trade->r_multiple;
                             @endphp
@@ -118,9 +111,9 @@
                                     <p class="text-[12px] uppercase tracking-[0.1em] text-muted">{{ $trade->order_type->label() }}</p>
                                 </td>
                                 <td class="px-3 py-3">
-                                    <x-ui.badge class="!text-[12px]" :variant="$trade->direction === App\Enums\Direction::Buy ? 'positive' : 'negative'">{{ $trade->direction->label() }}</x-ui.badge>
+                                    <x-ui.badge class="!text-[12px]" :variant="$trade->direction->badge()">{{ $trade->direction->label() }}</x-ui.badge>
                                 </td>
-                                <td class="px-3 py-3"><x-ui.badge class="!text-[12px]" :variant="$statusVariant">{{ $trade->status->label() }}</x-ui.badge></td>
+                                <td class="px-3 py-3"><x-ui.badge class="!text-[12px]" :variant="$trade->status->badge()">{{ $trade->status->label() }}</x-ui.badge></td>
                                 <td class="tabular px-3 py-3 text-right text-muted">{{ $trade->lot_size_prettified }}</td>
                                 <td class="tabular px-3 py-3 text-right text-muted">{{ $trade->entry_price_prettified }}</td>
                                 <td class="tabular px-3 py-3 text-right text-[14px] text-muted">
@@ -165,8 +158,8 @@
                             <div>
                                 <div class="flex items-center gap-2">
                                     <span class="text-sm font-semibold text-ink">{{ $trade->symbol->name }}</span>
-                                    <x-ui.badge class="!text-[12px]" :variant="$trade->direction === App\Enums\Direction::Buy ? 'positive' : 'negative'">{{ $trade->direction->label() }}</x-ui.badge>
-                                    <x-ui.badge variant="neutral">{{ $trade->status->label() }}</x-ui.badge>
+                                    <x-ui.badge class="!text-[12px]" :variant="$trade->direction->badge()">{{ $trade->direction->label() }}</x-ui.badge>
+                                    <x-ui.badge :variant="$trade->status->badge()">{{ $trade->status->label() }}</x-ui.badge>
                                 </div>
                                 <p class="mt-1 text-[12px] text-muted">{{ $trade->account->name }} · {{ $trade->account->client_id }} · {{ $trade->lot_size_prettified }} lots</p>
                             </div>

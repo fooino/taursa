@@ -59,4 +59,26 @@ enum TradeStatus: string
             || $this === self::Cancelled
             || $this === self::NotFilled;
     }
+
+    public function badge(): string
+    {
+        return match ($this) {
+            self::Planned   => 'info',
+            self::Open      => 'brand',
+            self::Closed    => 'neutral',
+            self::Cancelled => 'negative',
+            self::NotFilled => 'warning',
+        };
+    }
+
+    public function color(): string
+    {
+        return match ($this) {
+            self::Planned   => 'text-info',
+            self::Open      => 'text-brand',
+            self::Closed    => 'text-muted',
+            self::Cancelled => 'text-negative',
+            self::NotFilled => 'text-warning',
+        };
+    }
 }

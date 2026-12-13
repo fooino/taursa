@@ -130,7 +130,7 @@ final class Account extends Model
     |--------------------------------------------------------------------------
     */
     #[Scope]
-    public function forId(Builder $query, int|null $accountId): void
+    public function forId(Builder $query, int|null $accountId = null): void
     {
         if ($accountId !== null) {
             $query->whereKey(id: $accountId);

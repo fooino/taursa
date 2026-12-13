@@ -63,7 +63,7 @@
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-3 py-3"><x-ui.badge class="!text-[12px]" variant="neutral">{{ $symbol->type->label() }}</x-ui.badge></td>
+                            <td class="px-3 py-3"><x-ui.badge class="!text-[12px]" :variant="$symbol->type->badge()">{{ $symbol->type->label() }}</x-ui.badge></td>
                             <td class="tabular px-3 py-3 text-right text-ink">{{ $symbol->companies->first()?->pivot?->contract_size !== null ? numberFormat($symbol->companies->first()->pivot->contract_size) : '—' }}</td>
                             <td class="tabular px-3 py-3 text-right text-muted">{{ $symbol->companies->first()?->pivot?->point_size !== null ? numberFormat($symbol->companies->first()->pivot->point_size) : '—' }}</td>
                             <td class="tabular px-3 py-3 text-right text-muted">{{ numberFormat($symbol->trades_count) }}</td>

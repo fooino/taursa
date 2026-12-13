@@ -31,4 +31,14 @@ enum AccountType: string
     {
         return $this === self::PropDemo;
     }
+
+    public function badge(): string
+    {
+        return $this->isProp() ? 'brand' : 'neutral';
+    }
+
+    public function color(): string
+    {
+        return $this->isProp() ? 'text-brand' : 'text-muted';
+    }
 }

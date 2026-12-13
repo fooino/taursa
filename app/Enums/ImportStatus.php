@@ -19,4 +19,22 @@ enum ImportStatus: string
             self::Failed    => 'Failed',
         };
     }
+
+    public function badge(): string
+    {
+        return match ($this) {
+            self::Pending   => 'warning',
+            self::Completed => 'positive',
+            self::Failed    => 'negative',
+        };
+    }
+
+    public function color(): string
+    {
+        return match ($this) {
+            self::Pending   => 'text-warning',
+            self::Completed => 'text-positive',
+            self::Failed    => 'text-negative',
+        };
+    }
 }

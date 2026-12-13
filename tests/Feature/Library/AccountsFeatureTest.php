@@ -13,6 +13,7 @@ use Livewire\Livewire;
 describe('Account CRUD', function (): void {
 
     it('accounts page renders for the authenticated user', function (): void {
+
         $this->actingAs(User::factory()->create())
             ->get('/accounts')
             ->assertOk()
@@ -21,10 +22,12 @@ describe('Account CRUD', function (): void {
     });
 
     it('guests can not open the accounts page', function (): void {
+
         $this->get('/accounts')->assertRedirect('/login');
     });
 
     it('an account can be created from the separate form page', function (): void {
+
         $company = Company::factory()->create();
 
         Livewire::test(AccountForm::class)
@@ -49,6 +52,7 @@ describe('Account CRUD', function (): void {
     });
 
     it('prop accounts require their drawdown rules', function (): void {
+
         Livewire::test(AccountForm::class)
             ->set('name', 'Prop account')
             ->set('clientId', '20002')
@@ -58,7 +62,22 @@ describe('Account CRUD', function (): void {
             ->assertHasErrors(['maxDrawdownPercent', 'dailyMaxDrawdownPercent', 'targetPercent']);
     });
 
+    it('prop account types mark the drawdown and target fields as required', function (): void {
+
+        Livewire::test(AccountForm::class)
+            ->set('type', 'prop_demo')
+            ->assertViewHas('isProp', true)
+            ->assertViewHas('requiresTarget', true)
+            ->set('type', 'prop_real')
+            ->assertViewHas('isProp', true)
+            ->assertViewHas('requiresTarget', false)
+            ->set('type', 'real')
+            ->assertViewHas('isProp', false)
+            ->assertViewHas('requiresTarget', false);
+    });
+
     it('an account can be moved to trash', function (): void {
+
         $account = Account::factory()->create();
 
         Livewire::test(AccountsIndex::class)
@@ -70,6 +89,7 @@ describe('Account CRUD', function (): void {
     });
 
     it('moves an account up and dispatches the order toast', function (): void {
+
         $top = Account::factory()->create(['name' => 'Top account', 'priority' => 200]);
         $bottom = Account::factory()->create(['name' => 'Bottom account', 'priority' => 100]);
 

@@ -84,6 +84,11 @@ Every test file must also declare the namespace matching its directory (`Tests\F
 
 Every test file must wrap all of its `it()` tests in a single `describe()` block. The description must be short and match the file's focus (e.g. `describe('Company model', ...)`, `describe('Account CRUD', ...)`). Imports, `uses()`, and helper functions stay at the file's top level, outside the block.
 
+## 10. Enums own presentation
+
+- Every enum must expose `label(): string`, plus `badge(): string` and `color(): string` when the UI uses badges or tone colors.
+- Blades, Livewire components, and controllers must not map enum cases with `match`, ternaries, or `if` statements for presentation. Call the enum method instead (e.g. `$trade->status->badge()`, `$account->type->label()`).
+
 ## Workflow
 
 - Work step by step as instructed.

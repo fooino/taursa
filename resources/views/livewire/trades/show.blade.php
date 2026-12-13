@@ -2,13 +2,6 @@
     $pnl = $trade->net_pnl;
     $r = $trade->r_multiple;
     $pnlTone = $pnl !== null && greaterThan($pnl, 0) ? 'text-positive' : ($pnl !== null && lessThan($pnl, 0) ? 'text-negative' : 'text-muted');
-    $statusVariant = match ($trade->status) {
-        App\Enums\TradeStatus::Open => 'brand',
-        App\Enums\TradeStatus::Closed => 'neutral',
-        App\Enums\TradeStatus::Cancelled => 'negative',
-        App\Enums\TradeStatus::NotFilled => 'warning',
-        App\Enums\TradeStatus::Planned => 'info',
-    };
 @endphp
 
 <div class="space-y-6">
@@ -40,9 +33,9 @@
     <header class="flex flex-col gap-5 border border-line bg-surface p-5 sm:p-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
             <div class="mb-3 flex flex-wrap items-center gap-2">
-                <x-ui.badge :variant="$trade->direction === App\Enums\Direction::Buy ? 'positive' : 'negative'">{{ $trade->direction->label() }}</x-ui.badge>
-                <x-ui.badge :variant="$statusVariant">{{ $trade->status->label() }}</x-ui.badge>
-                <x-ui.badge variant="neutral">{{ $trade->order_type->label() }}</x-ui.badge>
+                <x-ui.badge :variant="$trade->direction->badge()">{{ $trade->direction->label() }}</x-ui.badge>
+                <x-ui.badge :variant="$trade->status->badge()">{{ $trade->status->label() }}</x-ui.badge>
+                <x-ui.badge :variant="$trade->order_type->badge()">{{ $trade->order_type->label() }}</x-ui.badge>
                 <span class="text-[12px] uppercase tracking-[0.14em] text-muted">{{ $trade->account->name }} · {{ $trade->account->client_id }}</span>
             </div>
             <h1 class="text-[32px] font-semibold leading-none tracking-[-0.05em] text-ink sm:text-[42px]">{{ $trade->symbol->name }}</h1>

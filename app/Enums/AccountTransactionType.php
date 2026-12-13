@@ -27,4 +27,9 @@ enum AccountTransactionType: string
             self::Withdrawal => 'text-negative',
         };
     }
+
+    public function badge(): string
+    {
+        return $this === self::Deposit ? 'positive' : 'negative';
+    }
 }

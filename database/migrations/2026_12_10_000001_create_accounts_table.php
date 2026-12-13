@@ -19,24 +19,24 @@ return new class extends Migration
             $table->string(column: 'client_id')->unique();
             $table->string(column: 'name');
 
-            $table->enum(column: 'type', allowed: AccountType::cases())->default(AccountType::Demo->value);
+            $table->enum(column: 'type', allowed: AccountType::cases())->default(value: AccountType::Demo->value);
 
-            $table->amount(column: 'balance');
-            $table->amount(column: 'current_balance')->default(0);
+            $table->amount(column: 'balance')->unsigned();
+            $table->amount(column: 'current_balance')->default(value: 0)->unsigned();
 
-            $table->percent(column: 'max_drawdown_percent')->nullable();
-            $table->amount(column: 'max_drawdown_amount')->nullable();
+            $table->percent(column: 'max_drawdown_percent')->nullable()->unsigned();
+            $table->amount(column: 'max_drawdown_amount')->nullable()->unsigned();
 
-            $table->percent(column: 'daily_max_drawdown_percent')->nullable();
-            $table->amount(column: 'daily_max_drawdown_amount')->nullable();
+            $table->percent(column: 'daily_max_drawdown_percent')->nullable()->unsigned();
+            $table->amount(column: 'daily_max_drawdown_amount')->nullable()->unsigned();
 
-            $table->percent(column: 'target_percent')->nullable();
-            $table->amount(column: 'target_amount')->nullable();
+            $table->percent(column: 'target_percent')->nullable()->unsigned();
+            $table->amount(column: 'target_amount')->nullable()->unsigned();
 
-            $table->amount(column: 'daily_start_balance')->nullable();
+            $table->amount(column: 'daily_start_balance')->nullable()->unsigned();
             $table->date(column: 'drawdowns_calculated_on')->nullable();
 
-            $table->unsignedBigInteger(column: 'priority')->default(0);
+            $table->unsignedBigInteger(column: 'priority')->default(value: 0);
 
             $table->timestamps();
             $table->softDeletes();
@@ -48,6 +48,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('accounts');
+        Schema::dropIfExists(table: 'accounts');
     }
 };

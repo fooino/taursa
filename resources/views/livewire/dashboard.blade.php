@@ -105,7 +105,7 @@
                             <div class="min-w-0 flex-1">
                                 <div class="flex items-center gap-2">
                                     <p class="truncate text-[12px] font-semibold text-ink">{{ $trade->symbol->name }}</p>
-                                    <x-ui.badge :variant="$trade->direction === App\Enums\Direction::Buy ? 'positive' : 'negative'">{{ $trade->direction->label() }}</x-ui.badge>
+                                    <x-ui.badge :variant="$trade->direction->badge()">{{ $trade->direction->label() }}</x-ui.badge>
                                 </div>
                                 <p class="mt-0.5 text-[12px] text-muted">{{ $trade->account->name }} · {{ $trade->account->client_id }} · {{ $trade->status->label() }}</p>
                             </div>

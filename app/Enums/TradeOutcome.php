@@ -31,4 +31,22 @@ enum TradeOutcome: string
             self::Breakeven => 'Breakeven',
         };
     }
+
+    public function badge(): string
+    {
+        return match ($this) {
+            self::Win       => 'positive',
+            self::Loss      => 'negative',
+            self::Breakeven => 'neutral',
+        };
+    }
+
+    public function color(): string
+    {
+        return match ($this) {
+            self::Win       => 'text-positive',
+            self::Loss      => 'text-negative',
+            self::Breakeven => 'text-muted',
+        };
+    }
 }

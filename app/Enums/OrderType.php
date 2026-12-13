@@ -21,4 +21,24 @@ enum OrderType: string
             self::StopLimit => 'Stop limit',
         };
     }
+
+    public function badge(): string
+    {
+        return match ($this) {
+            self::Market    => 'info',
+            self::Limit     => 'neutral',
+            self::Stop      => 'warning',
+            self::StopLimit => 'warning',
+        };
+    }
+
+    public function color(): string
+    {
+        return match ($this) {
+            self::Market    => 'text-info',
+            self::Limit     => 'text-muted',
+            self::Stop      => 'text-warning',
+            self::StopLimit => 'text-warning',
+        };
+    }
 }

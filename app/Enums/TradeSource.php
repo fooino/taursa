@@ -17,4 +17,14 @@ enum TradeSource: string
             self::Mt5Html => 'MetaTrader 5 statement',
         };
     }
+
+    public function badge(): string
+    {
+        return $this === self::Manual ? 'neutral' : 'info';
+    }
+
+    public function color(): string
+    {
+        return $this === self::Manual ? 'text-muted' : 'text-info';
+    }
 }

@@ -62,7 +62,7 @@ final readonly class SaveCompanyAction
         $rows = [];
 
         foreach ($symbolIds as $symbolId) {
-            
+
             $specification = $specifications[$symbolId] ?? null;
 
             $rows[] = [

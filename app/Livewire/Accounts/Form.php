@@ -77,7 +77,7 @@ final class Form extends Component
         );
 
         if ($isFirstAccount) {
-            app(SelectedAccount::class)->set($account);
+            app(SelectedAccount::class)->set(account: $account);
         }
 
         session()->flash('status', $this->accountId === null ? 'Account created.' : 'Account updated.');
@@ -94,8 +94,9 @@ final class Form extends Component
                 'accountTypes'   => AccountType::cases(),
                 'isProp'         => AccountType::tryFrom(value: $this->type)?->isProp() ?? false,
                 'requiresTarget' => AccountType::tryFrom(value: $this->type)?->requiresTarget() ?? false,
-
-                'companies' => Company::query()->orderBy(column: 'name')->get(columns: ['id', 'name', 'unique_name']),
+                'companies'      => Company::query()
+                    ->latest('id')
+                    ->get(columns: ['id', 'name', 'unique_name']),
             ]
         )
             ->title($this->accountId === null ? 'New account' : 'Edit account');
@@ -116,7 +117,7 @@ final class Form extends Component
             'companyId' => [
                 'required',
                 'integer',
-                Rule::exists(table: 'companies', column: 'id')->whereNull('deleted_at'),
+                Rule::exists(table: 'companies', column: 'id')->whereNull(column: 'deleted_at'),
             ],
             'clientId' => [
                 'required',
@@ -126,7 +127,7 @@ final class Form extends Component
             ],
             'type' => [
                 'required',
-                Rule::enum(AccountType::class),
+                Rule::enum(type: AccountType::class),
             ],
             'balance' => [
                 'required',
@@ -167,7 +168,7 @@ final class Form extends Component
 
         $this->name = prepareInput(value: $this->name);
         $this->clientId = prepareInput(value: $this->clientId);
-        $this->type = (string) prepareInput(value: $this->type);
+        $this->type = prepareInput(value: $this->type);
         $this->balance = prepareInput(value: $this->balance, config: $numeric);
 
         $this->dailyMaxDrawdownPercent = prepareInput(value: $this->dailyMaxDrawdownPercent, config: ['nullOnZero' => true, ...$numeric]);

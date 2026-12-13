@@ -39,4 +39,14 @@ enum Direction: string
             self::Sell => self::Buy,
         };
     }
+
+    public function badge(): string
+    {
+        return $this === self::Buy ? 'positive' : 'negative';
+    }
+
+    public function color(): string
+    {
+        return $this === self::Buy ? 'text-positive' : 'text-negative';
+    }
 }

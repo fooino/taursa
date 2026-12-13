@@ -2,7 +2,7 @@
     <x-ui.page-header
         title="Accounts"
         eyebrow="Library"
-        description="Every trade belongs to one account. Drag rows or use the arrows to set the order. New accounts start at the top."
+        description="Every trade belongs to one account. Drag rows or use the arrows to set the order."
     >
         <x-slot:actions>
             <x-ui.button variant="secondary" :href="route('trash.index')" icon="trash">Trash</x-ui.button>
@@ -51,11 +51,11 @@
                                 </td>
                                 <td class="px-3 py-3">
                                     <p class="font-semibold text-ink">{{ $account->name }}</p>
-                                    <p class="mt-0.5 text-[12px] text-muted">{{ $account->company->name ?? 'No company' }}</p>
+                                    <p class="mt-0.5 text-[12px] text-muted">{{ $account->company?->name ?? 'No company' }}</p>
                                 </td>
                                 <td class="tabular px-3 py-3 text-muted">{{ $account->client_id }}</td>
                                 <td class="px-3 py-3">
-                                    <x-ui.badge class="!text-[12px]" :variant="$account->type->isProp() ? 'brand' : 'neutral'">{{ $account->type->label() }}</x-ui.badge>
+                                    <x-ui.badge class="!text-[12px]" :variant="$account->type->badge()">{{ $account->type->label() }}</x-ui.badge>
                                 </td>
                                 <td class="tabular px-3 py-3 text-right text-ink">{{ $account->currency }} {{ $account->balance_prettified }}</td>
                                 <td class="tabular px-3 py-3 text-right font-medium text-brand">{{ $account->currency }} {{ $account->current_balance_prettified }}</td>

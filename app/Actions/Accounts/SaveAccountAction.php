@@ -15,8 +15,8 @@ final readonly class SaveAccountAction
             $balance = $data->balance;
 
             $attributes = [
-                'name'                       => $data->name,
                 'company_id'                 => $data->companyId,
+                'name'                       => $data->name,
                 'client_id'                  => $data->clientId,
                 'type'                       => $data->type,
                 'balance'                    => $balance,

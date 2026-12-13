@@ -17,4 +17,20 @@ enum AdjustmentType: string
             self::TakeProfitMoved => 'Take profit moved',
         };
     }
+
+    public function badge(): string
+    {
+        return match ($this) {
+            self::StopLossMoved   => 'warning',
+            self::TakeProfitMoved => 'info',
+        };
+    }
+
+    public function color(): string
+    {
+        return match ($this) {
+            self::StopLossMoved   => 'text-warning',
+            self::TakeProfitMoved => 'text-info',
+        };
+    }
 }

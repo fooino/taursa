@@ -27,4 +27,30 @@ enum SymbolType: string
             self::Other     => 'Other',
         };
     }
+
+    public function badge(): string
+    {
+        return match ($this) {
+            self::Forex     => 'info',
+            self::Metal     => 'warning',
+            self::Crypto    => 'brand',
+            self::Index     => 'neutral',
+            self::Commodity => 'warning',
+            self::Stock     => 'info',
+            self::Other     => 'muted',
+        };
+    }
+
+    public function color(): string
+    {
+        return match ($this) {
+            self::Forex     => 'text-info',
+            self::Metal     => 'text-warning',
+            self::Crypto    => 'text-brand',
+            self::Index     => 'text-muted',
+            self::Commodity => 'text-warning',
+            self::Stock     => 'text-info',
+            self::Other     => 'text-muted',
+        };
+    }
 }
