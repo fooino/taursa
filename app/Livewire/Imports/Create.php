@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Imports;
 
+use App\Actions\Imports\ImportMt5StatementAction;
 use App\Domain\Data\Import\ImportResult;
 use App\Domain\Exceptions\InvalidStatementException;
 use App\Models\Account;
@@ -124,7 +125,7 @@ final class Create extends Component
         }
 
         try {
-            $result = app(Mt5StatementImporter::class)->import(
+            $result = app(ImportMt5StatementAction::class)->execute(
                 contents: $this->contents(),
                 accountId: (int) $this->account_id,
                 statementTimezone: $this->statement_timezone,

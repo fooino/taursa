@@ -6,6 +6,7 @@ use App\Domain\Exceptions\InvalidTradeException;
 use App\Models\Trade;
 use App\Models\TradeAttachment;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
@@ -32,34 +33,40 @@ final readonly class StoreTradeAttachmentsAction
             throw InvalidTradeException::field(field: 'screenshots', message: sprintf('A trade can hold at most %d screenshots.', self::MAX_PER_TRADE));
         }
 
-        $stored = [];
+        $stored = DB::transaction(function () use ($trade, $files, $existing): array {
 
-        foreach ($files as $index => $file) {
-            $path = Storage::disk(name: 'public')->putFileAs(
-                path: 'trades/' . $trade->id,
-                file: $file,
-                name: Str::ulid()->toBase32() . '.' . ($file->extension() ?: 'bin'),
-            );
+            $stored = [];
 
-            if (!is_string($path)) {
-                throw InvalidTradeException::field(field: 'screenshots', message: 'The screenshot could not be stored.');
+            foreach ($files as $index => $file) {
+
+                $path = Storage::disk(name: 'public')->putFileAs(
+                    path: 'trades/' . $trade->id,
+                    file: $file,
+                    name: Str::ulid()->toBase32() . '.' . ($file->extension() ?: 'bin'),
+                );
+
+                if (!is_string($path)) {
+                    throw InvalidTradeException::field(field: 'screenshots', message: 'The screenshot could not be stored.');
+                }
+
+                try {
+                    $stored[] = $trade->attachments()->create([
+                        'disk'          => 'public',
+                        'path'          => $path,
+                        'original_name' => Str::limit($file->getClientOriginalName(), 250, ''),
+                        'mime_type'     => $file->getMimeType() ?: 'application/octet-stream',
+                        'size'          => $file->getSize() ?: 0,
+                        'sort_order'    => $existing + $index,
+                    ]);
+                } catch (Throwable $exception) {
+                    Storage::disk(name: 'public')->delete(paths: $path);
+
+                    throw $exception;
+                }
             }
 
-            try {
-                $stored[] = $trade->attachments()->create([
-                    'disk'          => 'public',
-                    'path'          => $path,
-                    'original_name' => Str::limit($file->getClientOriginalName(), 250, ''),
-                    'mime_type'     => $file->getMimeType() ?: 'application/octet-stream',
-                    'size'          => $file->getSize() ?: 0,
-                    'sort_order'    => $existing + $index,
-                ]);
-            } catch (Throwable $exception) {
-                Storage::disk(name: 'public')->delete(paths: $path);
-
-                throw $exception;
-            }
-        }
+            return $stored;
+        });
 
         return $stored;
     }

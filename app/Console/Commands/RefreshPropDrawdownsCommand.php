@@ -26,7 +26,7 @@ final class RefreshPropDrawdownsCommand extends Command
         $action->execute($accounts);
 
         foreach ($accounts as $account) {
-            $this->info(sprintf('Calculated prop limits for %s.', $account->name));
+            $this->info(sprintf('Calculated prop limits for %s.', $account->label()));
         }
 
         return self::SUCCESS;

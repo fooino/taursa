@@ -25,7 +25,6 @@ use App\Models\Trade;
 use DateTimeImmutable;
 use DateTimeZone;
 use Fooino\Core\Facades\Date as FooinoDate;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -80,7 +79,7 @@ final readonly class Mt5StatementImporter
     }
 
     /**
-     * Commit the import in a single transaction, skipping existing and unresolved rows.
+     * Commit the import, skipping existing and unresolved rows.
      */
     public function import(
         string $contents,
@@ -96,91 +95,89 @@ final readonly class Mt5StatementImporter
             includeCancelledOrders: $includeCancelledOrders,
         );
 
-        return DB::transaction(function () use ($prepared, $accountId, $statementTimezone, $originalFilename): ImportResult {
-            $batch = ImportBatch::query()->create([
-                'account_id'         => $accountId,
-                'source'             => TradeSource::Mt5Html,
-                'original_filename'  => Str::limit($originalFilename, 250, ''),
-                'status'             => ImportStatus::Pending,
-                'statement_timezone' => $statementTimezone,
-                'statement_from'     => $prepared->firstOpenedAtUtc,
-                'statement_to'       => $prepared->lastClosedAtUtc,
-                'meta'               => [
-                    'account_holder'     => $prepared->header->accountHolder,
-                    'account_number'     => $prepared->header->accountNumber,
-                    'company'            => $prepared->header->company,
-                    'currency'           => $prepared->header->currency,
-                    'server'             => $prepared->header->server,
-                    'account_type'       => $prepared->header->accountType,
-                    'generated_at_local' => $prepared->header->generatedAtLocal,
-                    'warnings'           => $prepared->warnings,
-                ],
-            ]);
+        $batch = ImportBatch::query()->create([
+            'account_id'         => $accountId,
+            'source'             => TradeSource::Mt5Html,
+            'original_filename'  => Str::limit($originalFilename, 250, ''),
+            'status'             => ImportStatus::Pending,
+            'statement_timezone' => $statementTimezone,
+            'statement_from'     => $prepared->firstOpenedAtUtc,
+            'statement_to'       => $prepared->lastClosedAtUtc,
+            'meta'               => [
+                'account_holder'     => $prepared->header->accountHolder,
+                'account_number'     => $prepared->header->accountNumber,
+                'company'            => $prepared->header->company,
+                'currency'           => $prepared->header->currency,
+                'server'             => $prepared->header->server,
+                'account_type'       => $prepared->header->accountType,
+                'generated_at_local' => $prepared->header->generatedAtLocal,
+                'warnings'           => $prepared->warnings,
+            ],
+        ]);
 
-            $imported = 0;
-            $duplicates = 0;
-            $skippedUnresolved = 0;
-            $skippedInvalid = 0;
-            $warnings = $prepared->warnings;
+        $imported = 0;
+        $duplicates = 0;
+        $skippedUnresolved = 0;
+        $skippedInvalid = 0;
+        $warnings = $prepared->warnings;
 
-            foreach ($prepared->trades as $preparedTrade) {
-                if ($preparedTrade->duplicate) {
-                    $duplicates++;
+        foreach ($prepared->trades as $preparedTrade) {
+            if ($preparedTrade->duplicate) {
+                $duplicates++;
 
-                    continue;
-                }
-
-                try {
-                    $trade = $this->createTradeAction->execute(
-                        data: $preparedTrade->data,
-                        exit: $preparedTrade->exit,
-                    );
-
-                    $attributes = ['import_batch_id' => $batch->id];
-
-                    if ($preparedTrade->currentStopLoss !== null) {
-                        $attributes['current_stop_loss'] = $preparedTrade->currentStopLoss;
-                    }
-
-                    if ($preparedTrade->currentTakeProfit !== null) {
-                        $attributes['current_take_profit'] = $preparedTrade->currentTakeProfit;
-                    }
-
-                    if ($preparedTrade->isOrder && $preparedTrade->closedAt !== null) {
-                        $attributes['closed_at'] = $preparedTrade->closedAt;
-                    }
-
-                    $trade->update($attributes);
-                    $imported++;
-                } catch (Throwable $exception) {
-                    $skippedInvalid++;
-                    $warnings[] = sprintf('Skipped %s: %s', $preparedTrade->externalId, $exception->getMessage());
-                }
+                continue;
             }
 
-            $skippedUnresolved = count($prepared->unresolvedSymbols);
+            try {
+                $trade = $this->createTradeAction->execute(
+                    data: $preparedTrade->data,
+                    exit: $preparedTrade->exit,
+                );
 
-            $batch->update([
-                'status'         => ImportStatus::Completed,
-                'imported_count' => $imported,
-                'updated_count'  => 0,
-                'skipped_count'  => $duplicates + $skippedUnresolved + $skippedInvalid,
-                'meta'           => [
-                    ...($batch->meta ?? []),
-                    'warnings'        => $warnings,
-                    'skipped_invalid' => $skippedInvalid,
-                ],
-            ]);
+                $attributes = ['import_batch_id' => $batch->id];
 
-            return new ImportResult(
-                batchId: $batch->id,
-                imported: $imported,
-                duplicates: $duplicates,
-                skippedUnresolved: $skippedUnresolved,
-                skippedInvalid: $skippedInvalid,
-                warnings: $warnings,
-            );
-        }, attempts: 3);
+                if ($preparedTrade->currentStopLoss !== null) {
+                    $attributes['current_stop_loss'] = $preparedTrade->currentStopLoss;
+                }
+
+                if ($preparedTrade->currentTakeProfit !== null) {
+                    $attributes['current_take_profit'] = $preparedTrade->currentTakeProfit;
+                }
+
+                if ($preparedTrade->isOrder && $preparedTrade->closedAt !== null) {
+                    $attributes['closed_at'] = $preparedTrade->closedAt;
+                }
+
+                $trade->update($attributes);
+                $imported++;
+            } catch (Throwable $exception) {
+                $skippedInvalid++;
+                $warnings[] = sprintf('Skipped %s: %s', $preparedTrade->externalId, $exception->getMessage());
+            }
+        }
+
+        $skippedUnresolved = count($prepared->unresolvedSymbols);
+
+        $batch->update([
+            'status'         => ImportStatus::Completed,
+            'imported_count' => $imported,
+            'updated_count'  => 0,
+            'skipped_count'  => $duplicates + $skippedUnresolved + $skippedInvalid,
+            'meta'           => [
+                ...($batch->meta ?? []),
+                'warnings'        => $warnings,
+                'skipped_invalid' => $skippedInvalid,
+            ],
+        ]);
+
+        return new ImportResult(
+            batchId: $batch->id,
+            imported: $imported,
+            duplicates: $duplicates,
+            skippedUnresolved: $skippedUnresolved,
+            skippedInvalid: $skippedInvalid,
+            warnings: $warnings,
+        );
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace App\Actions\Trades;
 
 use App\Models\Trade;
+use Illuminate\Support\Facades\DB;
 
 final readonly class DeleteTradeAction
 {
@@ -11,6 +12,8 @@ final readonly class DeleteTradeAction
      */
     public function execute(Trade $trade): void
     {
-        $trade->delete();
+        DB::transaction(function () use ($trade): void {
+            $trade->delete();
+        });
     }
 }

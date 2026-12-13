@@ -3,6 +3,7 @@
 namespace App\Actions\Tags;
 
 use App\Models\Tag;
+use Illuminate\Support\Facades\DB;
 
 final readonly class DeleteTagAction
 {
@@ -10,6 +11,8 @@ final readonly class DeleteTagAction
     {
         $tag = $tag instanceof Tag ? $tag : Tag::query()->findOrFail($tag);
 
-        $tag->delete();
+        DB::transaction(function () use ($tag): void {
+            $tag->delete();
+        });
     }
 }

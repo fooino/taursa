@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Imports;
 
+use App\Actions\Imports\ImportMt5StatementAction;
 use App\Domain\Contracts\StatementParser;
 use App\Enums\TradeStatus;
 use App\Models\Account;
@@ -66,7 +67,7 @@ describe('MT5 import', function (): void {
             ->and($preview->unresolvedSymbols)->toBe([])
             ->and($preview->warnings)->toBe([]);
 
-        $result = $importer->import(
+        $result = app(ImportMt5StatementAction::class)->execute(
             contents: $contents,
             accountId: $account->id,
             statementTimezone: 'Asia/Tehran',
@@ -105,9 +106,7 @@ describe('MT5 import', function (): void {
         Symbol::factory()->gold()->create();
         Symbol::factory()->forex('EURUSD')->create();
 
-        $importer = app(Mt5StatementImporter::class);
-
-        $importer->import(
+        app(ImportMt5StatementAction::class)->execute(
             contents: mt5Fixture(),
             accountId: $account->id,
             statementTimezone: 'Asia/Tehran',
@@ -115,7 +114,7 @@ describe('MT5 import', function (): void {
             originalFilename: 'statement.html',
         );
 
-        $result = $importer->import(
+        $result = app(ImportMt5StatementAction::class)->execute(
             contents: mt5Fixture(),
             accountId: $account->id,
             statementTimezone: 'Asia/Tehran',

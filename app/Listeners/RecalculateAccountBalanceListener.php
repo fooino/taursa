@@ -9,6 +9,6 @@ final readonly class RecalculateAccountBalanceListener
 {
     public function handle(TradeClosed $event): void
     {
-        RecalculateAccountBalanceJob::dispatch($event->trade->account_id);
+        RecalculateAccountBalanceJob::dispatch($event->trade->account_id)->delay(delay: 5);
     }
 }

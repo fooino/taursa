@@ -14,7 +14,7 @@ final class RecalculateAccountBalanceCommand extends Command
 
     public function handle(RecalculateAccountBalanceAction $action): int
     {
-        $account = Account::query()->orderBy(column: (new Account)->qualifyColumn(column: 'updated_at'))->first();
+        $account = Account::query()->orderBy(column: 'updated_at')->first();
 
         if ($account === null) {
             $this->info('No accounts to recalculate.');
@@ -23,7 +23,7 @@ final class RecalculateAccountBalanceCommand extends Command
         }
 
         $action->execute($account);
-        $this->info(sprintf('Recalculated balance for %s.', $account->name));
+        $this->info(sprintf('Recalculated balance for %s.', $account->label()));
 
         return self::SUCCESS;
     }

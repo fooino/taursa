@@ -89,6 +89,12 @@ Every test file must wrap all of its `it()` tests in a single `describe()` block
 - Every enum must expose `label(): string`, plus `badge(): string` and `color(): string` when the UI uses badges or tone colors.
 - Blades, Livewire components, and controllers must not map enum cases with `match`, ternaries, or `if` statements for presentation. Call the enum method instead (e.g. `$trade->status->badge()`, `$account->type->label()`).
 
+## 11. Transactions belong to actions
+
+- Actions must wrap their database writes in `DB::transaction()`.
+- Jobs, commands, and services must not use `DB::transaction()` (or `DB::beginTransaction()`); they delegate the work to an action, otherwise the transaction can nest.
+- Keep the transaction boundary at the action layer only.
+
 ## Workflow
 
 - Work step by step as instructed.

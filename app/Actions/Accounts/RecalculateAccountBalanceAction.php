@@ -4,6 +4,7 @@ namespace App\Actions\Accounts;
 
 use App\Models\Account;
 use App\Services\Accounts\AccountBalanceService;
+use Illuminate\Support\Facades\DB;
 
 final readonly class RecalculateAccountBalanceAction
 {
@@ -13,10 +14,13 @@ final readonly class RecalculateAccountBalanceAction
     {
         $account = $accountId instanceof Account ? $accountId : Account::query()->findOrFail($accountId);
 
-        $account->update([
-            'current_balance' => $this->balanceService->balanceAt($account),
-        ]);
+        return DB::transaction(function () use ($account): Account {
 
-        return $account->refresh();
+            $account->update([
+                'current_balance' => $this->balanceService->balanceAt($account),
+            ]);
+
+            return $account->refresh();
+        });
     }
 }

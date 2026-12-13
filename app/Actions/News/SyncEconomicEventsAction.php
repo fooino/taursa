@@ -5,6 +5,7 @@ namespace App\Actions\News;
 use App\Models\EconomicEvent;
 use App\Services\News\EconomicCalendarManager;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 final readonly class SyncEconomicEventsAction
@@ -40,25 +41,28 @@ final readonly class SyncEconomicEventsAction
             $to = substr(utcAddDays(nowUtc(), 7), 0, 10) . ' 23:59:59';
             $events = $this->calendarManager->fetch(from: $from, to: $to);
 
-            foreach ($events as $event) {
-                EconomicEvent::query()->updateOrCreate(
-                    attributes: [
-                        'source'      => $event->source,
-                        'external_id' => $event->externalId,
-                    ],
-                    values: [
-                        'title'        => $event->title,
-                        'currency'     => $event->currency,
-                        'impact'       => 'high',
-                        'scheduled_at' => $event->scheduledAt,
-                        'actual'       => $event->actual,
-                        'forecast'     => $event->forecast,
-                        'previous'     => $event->previous,
-                        'unit'         => $event->unit,
-                        'raw'          => $event->raw,
-                    ],
-                );
-            }
+            DB::transaction(function () use ($events): void {
+
+                foreach ($events as $event) {
+                    EconomicEvent::query()->updateOrCreate(
+                        attributes: [
+                            'source'      => $event->source,
+                            'external_id' => $event->externalId,
+                        ],
+                        values: [
+                            'title'        => $event->title,
+                            'currency'     => $event->currency,
+                            'impact'       => 'high',
+                            'scheduled_at' => $event->scheduledAt,
+                            'actual'       => $event->actual,
+                            'forecast'     => $event->forecast,
+                            'previous'     => $event->previous,
+                            'unit'         => $event->unit,
+                            'raw'          => $event->raw,
+                        ],
+                    );
+                }
+            });
 
             Cache::put(
                 key: 'economic-calendar:last-sync',
