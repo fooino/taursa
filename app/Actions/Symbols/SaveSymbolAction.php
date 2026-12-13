@@ -3,6 +3,7 @@
 namespace App\Actions\Symbols;
 
 use App\Domain\Data\SymbolData;
+use App\Models\Company;
 use App\Models\Symbol;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -39,7 +40,9 @@ final readonly class SaveSymbolAction
                 );
             }
 
-            if ($symbol === null) {
+            $wasCreating = $symbol === null;
+
+            if ($wasCreating) {
 
                 $attributes['priority'] = (int) Symbol::query()->max('priority') + FOOINO_PRIORITY_STEP;
 
@@ -48,12 +51,25 @@ final readonly class SaveSymbolAction
                 $symbol->update($attributes);
             }
 
-            $symbol->companies()->syncWithoutDetaching([
-                $data->companyId => [
-                    'contract_size' => $data->contractSize,
-                    'point_size'    => $data->pointSize,
-                ],
-            ]);
+            $specification = [
+                'contract_size' => $data->contractSize,
+                'point_size'    => $data->pointSize,
+            ];
+
+            if ($wasCreating) {
+
+                $companyIds = Company::query()
+                    ->pluck(column: 'id')
+                    ->map(static fn($companyId): int => (int) $companyId)
+                    ->all();
+
+                $symbol->companies()->sync(array_fill_keys($companyIds, $specification));
+            } else {
+
+                $symbol->companies()->syncWithoutDetaching([
+                    $data->companyId => $specification,
+                ]);
+            }
 
             return $symbol->refresh();
         });

@@ -63,12 +63,12 @@
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-3 py-3"><x-ui.badge class="!text-[12px]" :variant="$symbol->type->badge()">{{ $symbol->type->label() }}</x-ui.badge></td>
+                            <td class="px-3 py-3"><x-ui.badge :variant="$symbol->type->badge()">{{ $symbol->type->label() }}</x-ui.badge></td>
                             <td class="tabular px-3 py-3 text-right text-ink">{{ $symbol->companies->first()?->pivot?->contract_size !== null ? numberFormat($symbol->companies->first()->pivot->contract_size) : '—' }}</td>
                             <td class="tabular px-3 py-3 text-right text-muted">{{ $symbol->companies->first()?->pivot?->point_size !== null ? numberFormat($symbol->companies->first()->pivot->point_size) : '—' }}</td>
                             <td class="tabular px-3 py-3 text-right text-muted">{{ numberFormat($symbol->trades_count) }}</td>
                             <td class="px-3 py-3">
-                                <x-ui.badge class="!text-[12px]" :variant="$symbol->is_active ? 'positive' : 'negative'">{{ $symbol->is_active ? 'Active' : 'Inactive' }}</x-ui.badge>
+                                <x-ui.badge :variant="$symbol->is_active ? 'positive' : 'negative'">{{ $symbol->is_active ? 'Active' : 'Inactive' }}</x-ui.badge>
                             </td>
                             <td class="whitespace-nowrap px-3 py-3"><x-ui.time :value="$symbol->created_at" /></td>
                             <td class="whitespace-nowrap px-3 py-3"><x-ui.time :value="$symbol->updated_at" /></td>
@@ -131,7 +131,7 @@
                     <x-ui.input name="baseCurrency" label="Base currency / asset" wire:model="baseCurrency" placeholder="XAU" required />
                     <x-ui.input name="quoteCurrency" label="Quote currency" wire:model="quoteCurrency" placeholder="USD" required />
 
-                    <x-ui.select name="companyId" label="Company" wire:model.live="companyId" hint="Contract and point sizes are stored per company." required class="sm:col-span-2">
+                    <x-ui.select name="companyId" label="Company" wire:model.live="companyId" hint="{{ $editingId ? 'Contract and point sizes are stored per company.' : 'Contract and point sizes are applied to every company.' }}" required class="sm:col-span-2">
                         @foreach ($companies as $company)
                             <option value="{{ $company->id }}">{{ $company->name }} · {{ $company->unique_name }}</option>
                         @endforeach

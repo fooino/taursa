@@ -23,7 +23,7 @@ final class SymbolSeeder extends Seeder
                 'base_currency'  => 'XAU',
                 'quote_currency' => 'USD',
                 'contract_size'  => '100.0000000000',
-                'point_size'     => '0.0100000000',
+                'point_size'     => '0.0010000000',
             ],
             [
                 'name'           => 'XAGUSD',
@@ -76,6 +76,24 @@ final class SymbolSeeder extends Seeder
                 'point_size'     => '0.0010000000',
             ],
             [
+                'name'           => 'DJIUSD',
+                'display_name'   => 'Dow Jones 30',
+                'type'           => SymbolType::Index,
+                'base_currency'  => 'DIJ',
+                'quote_currency' => 'USD',
+                'contract_size'  => '10.000000000',
+                'point_size'     => '0.0100000000',
+            ],
+            [
+                'name'           => 'NDXUSD',
+                'display_name'   => 'Nasdaq 100',
+                'type'           => SymbolType::Index,
+                'base_currency'  => 'NDX',
+                'quote_currency' => 'USD',
+                'contract_size'  => '10.000000000',
+                'point_size'     => '0.0100000000',
+            ],
+            [
                 'name'           => 'BTCUSD',
                 'icon'           => 'btcusd',
                 'display_name'   => 'Bitcoin / US Dollar',
@@ -95,29 +113,12 @@ final class SymbolSeeder extends Seeder
                 'contract_size'  => '1.0000000000',
                 'point_size'     => '0.0010000000',
             ],
-            [
-                'name'           => 'DJIUSD',
-                'display_name'   => 'Dow Jones 30',
-                'type'           => SymbolType::Index,
-                'base_currency'  => 'DIJ',
-                'quote_currency' => 'USD',
-                'contract_size'  => '10.000000000',
-                'point_size'     => '0.0100000000',
-            ],
-            [
-                'name'           => 'NDXUSD',
-                'display_name'   => 'Nasdaq 100',
-                'type'           => SymbolType::Index,
-                'base_currency'  => 'NDX',
-                'quote_currency' => 'USD',
-                'contract_size'  => '10.000000000',
-                'point_size'     => '0.0100000000',
-            ],
         ];
 
         $company = Company::query()->where('unique_name', 'Combat Capital Markets Ltd')->firstOrFail();
 
         foreach ($symbols as $symbol) {
+
             $specification = [
                 'contract_size' => $symbol['contract_size'],
                 'point_size'    => $symbol['point_size'],

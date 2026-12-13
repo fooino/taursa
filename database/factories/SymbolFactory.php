@@ -40,6 +40,7 @@ final class SymbolFactory extends Factory
     public function configure(): static
     {
         return $this->afterCreating(function (Symbol $symbol): void {
+
             $specification = self::specificationFor(symbol: $symbol);
 
             Company::query()->each(
@@ -60,8 +61,9 @@ final class SymbolFactory extends Factory
         return match ($symbol->name) {
             'XAUUSD'           => ['contract_size' => '100.0000000000', 'point_size' => '0.0010000000'],
             'XAGUSD'           => ['contract_size' => '5000.0000000000', 'point_size' => '0.0001000000'],
-            'BTCUSD', 'ETHUSD' => ['contract_size' => '1.0000000000', 'point_size' => '0.0010000000'],
+            'USDJPY', 'GBPJPY' => ['contract_size' => '100000.0000000000', 'point_size' => '0.0010000000'],
             'DJIUSD', 'NDXUSD' => ['contract_size' => '10.0000000000', 'point_size' => '0.0100000000'],
+            'BTCUSD', 'ETHUSD' => ['contract_size' => '1.0000000000', 'point_size' => '0.0010000000'],
             default            => ['contract_size' => '100000.0000000000', 'point_size' => '0.0000100000'],
         };
     }

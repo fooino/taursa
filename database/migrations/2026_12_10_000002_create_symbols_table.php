@@ -13,10 +13,10 @@ return new class extends Migration
 
             $table->id();
 
-            $table->string(column: 'name', length: 40)->unique();
-            $table->string(column: 'icon', length: 40)->nullable();
-            $table->string(column: 'display_name', length: 80)->nullable();
-            $table->enum(column: 'type', allowed: SymbolType::cases())->default(SymbolType::Other->value);
+            $table->string(column: 'name', length: 128)->unique();
+            $table->string(column: 'icon', length: 128)->nullable();
+            $table->string(column: 'display_name', length: 128)->nullable();
+            $table->enum(column: 'type', allowed: SymbolType::cases())->default(value: SymbolType::Other->value);
 
             $table->string(column: 'base_currency', length: 10);
             $table->string(column: 'quote_currency', length: 10);
@@ -36,6 +36,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('symbols');
+        Schema::dropIfExists(table: 'symbols');
     }
 };

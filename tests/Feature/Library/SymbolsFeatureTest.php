@@ -19,12 +19,13 @@ describe('Symbol CRUD', function (): void {
             ->assertSee('Add symbol');
     });
 
-    it('a symbol can be created with a contract size for a company', function (): void {
-        $company = Company::factory()->create();
+    it('a symbol can be created with a contract size for every company', function (): void {
+        $selected = Company::factory()->create();
+        $other = Company::factory()->create();
 
         Livewire::test(SymbolsIndex::class)
             ->call('create')
-            ->set('companyId', $company->id)
+            ->set('companyId', $selected->id)
             ->set('name', 'xauusd')
             ->set('displayName', 'Gold')
             ->set('type', 'metal')
@@ -38,8 +39,11 @@ describe('Symbol CRUD', function (): void {
         $symbol = Symbol::query()->firstOrFail();
 
         expect($symbol->name)->toBe('XAUUSD')
-            ->and(number($symbol->contractSizeFor($company->id)))->toBe('100')
-            ->and(number($symbol->pointSizeFor($company->id)))->toBe('0.01')
+            ->and($symbol->companies()->count())->toBe(2)
+            ->and(number($symbol->contractSizeFor($selected->id)))->toBe('100')
+            ->and(number($symbol->pointSizeFor($selected->id)))->toBe('0.01')
+            ->and(number($symbol->contractSizeFor($other->id)))->toBe('100')
+            ->and(number($symbol->pointSizeFor($other->id)))->toBe('0.01')
             ->and($symbol->type)->toBe(SymbolType::Metal);
     });
 

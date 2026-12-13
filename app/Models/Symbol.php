@@ -49,8 +49,7 @@ final class Symbol extends Model
     {
         return [
             'type'      => SymbolType::class,
-            'is_active' => 'boolean',
-            'priority'  => 'integer',
+            'is_active' => 'boolean'
         ];
     }
 

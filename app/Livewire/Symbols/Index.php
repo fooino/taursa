@@ -54,7 +54,7 @@ final class Index extends Component
      */
     public function mount(): void
     {
-        $this->companyId = Company::query()->orderBy(column: 'name')->value(column: 'id');
+        $this->companyId = Company::query()->latest(column: 'id')->value(column: 'id');
     }
 
     /**
@@ -185,64 +185,66 @@ final class Index extends Component
         $this->contractSize = prepareInput(value: $this->contractSize, config: ['nullOnZero' => true, ...$numeric]);
         $this->pointSize = prepareInput(value: $this->pointSize, config: ['nullOnZero' => true, ...$numeric]);
 
-        return $this->validate(rules: [
-            'companyId' => [
-                'required',
-                'integer',
-                Rule::exists(table: 'companies', column: 'id')->whereNull('deleted_at'),
-            ],
-            'name' => [
-                'required',
-                'string',
-                'max:40',
-                Rule::unique(table: 'symbols', column: 'name')->ignore(id: $this->editingId),
-            ],
-            'displayName' => [
-                'nullable',
-                'string',
-                'max:80',
-            ],
-            'icon' => [
-                'nullable',
-                'string',
-                'max:40',
-            ],
-            'type' => [
-                'required',
-                Rule::enum(SymbolType::class),
-            ],
-            'baseCurrency' => [
-                'required',
-                'string',
-                'max:10',
-            ],
-            'quoteCurrency' => [
-                'required',
-                'string',
-                'max:10',
-            ],
-            'contractSize' => [
-                'required',
-                'numeric',
-                'decimal:0,10',
-                'gt:0',
-            ],
-            'pointSize' => [
-                'required',
-                'numeric',
-                'decimal:0,10',
-                'gt:0',
-            ],
-            'logo' => [
-                'nullable',
-                'image',
-                'mimes:jpg,jpeg,png,webp',
-                'max:2048',
-            ],
-            'isActive' => [
-                'boolean',
-            ],
-        ]);
+        return $this->validate(
+            rules: [
+                'companyId' => [
+                    'required',
+                    'integer',
+                    Rule::exists(table: 'companies', column: 'id')->whereNull(column: 'deleted_at'),
+                ],
+                'name' => [
+                    'required',
+                    'string',
+                    'max:128',
+                    Rule::unique(table: 'symbols', column: 'name')->ignore(id: $this->editingId),
+                ],
+                'displayName' => [
+                    'nullable',
+                    'string',
+                    'max:128',
+                ],
+                'icon' => [
+                    'nullable',
+                    'string',
+                    'max:128',
+                ],
+                'type' => [
+                    'required',
+                    Rule::enum(type: SymbolType::class),
+                ],
+                'baseCurrency' => [
+                    'required',
+                    'string',
+                    'max:10',
+                ],
+                'quoteCurrency' => [
+                    'required',
+                    'string',
+                    'max:10',
+                ],
+                'contractSize' => [
+                    'required',
+                    'numeric',
+                    'decimal:0,10',
+                    'gt:0',
+                ],
+                'pointSize' => [
+                    'required',
+                    'numeric',
+                    'decimal:0,10',
+                    'gt:0',
+                ],
+                'logo' => [
+                    'nullable',
+                    'image',
+                    'mimes:jpg,jpeg,png,webp',
+                    'max:2048',
+                ],
+                'isActive' => [
+                    'boolean',
+                ],
+            ]
+        );
     }
 
     /**
@@ -254,7 +256,7 @@ final class Index extends Component
             view: 'livewire.symbols.index',
             data: [
                 'symbolTypes' => SymbolType::cases(),
-                'companies'   => Company::query()->orderBy(column: 'name')->get(columns: ['id', 'name', 'unique_name']),
+                'companies'   => Company::query()->latest(column: 'id')->get(columns: ['id', 'name', 'unique_name']),
                 'symbols'     => Symbol::query()
                     ->with(relations: ['companies' => fn($query) => $query->whereKey($this->companyId)])
                     ->withCount('trades')
