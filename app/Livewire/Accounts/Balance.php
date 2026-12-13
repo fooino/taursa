@@ -22,6 +22,8 @@ final class Balance extends Component
 
     public string $occurredAtLocal = '';
 
+    public string|null $occurredAt = null;
+
     public string|null $note = null;
 
     public function mount(Account $account): void
@@ -34,14 +36,6 @@ final class Balance extends Component
     {
         $validated = $this->doValidation();
 
-        $occurredAt = localToUtc($validated['occurredAtLocal']);
-
-        if ($occurredAt === null) {
-            $this->addError(name: 'occurredAtLocal', message: 'Enter a valid date and time.');
-
-            return;
-        }
-
         $account = Account::query()->findOrFail($this->accountId);
 
         $action->execute(
@@ -49,13 +43,14 @@ final class Balance extends Component
             data: new AccountTransactionData(
                 type: AccountTransactionType::from($validated['type']),
                 amount: $validated['amount'],
-                occurredAt: $occurredAt,
+                occurredAt: $validated['occurredAt'],
                 note: $validated['note'],
             ),
         );
 
         $this->amount = null;
         $this->note = null;
+        $this->occurredAt = null;
         $this->occurredAtLocal = nowLocal();
 
         $this->dispatch('notify', message: 'Balance transaction recorded.', variant: 'success');
@@ -68,15 +63,17 @@ final class Balance extends Component
     {
         $numeric = ['pipe' => static fn(mixed $value): mixed => $value === null ? null : sanitizeNumber(value: $value)];
 
-        $this->type = (string) prepareInput(value: $this->type);
+        $this->type = prepareInput(value: $this->type);
         $this->amount = prepareInput(value: $this->amount, config: $numeric);
-        $this->occurredAtLocal = (string) prepareInput(value: $this->occurredAtLocal);
+        $this->occurredAtLocal = prepareInput(value: $this->occurredAtLocal);
         $this->note = prepareInput(value: $this->note);
+
+        $this->occurredAt = localToUtc($this->occurredAtLocal);
 
         return $this->validate([
             'type' => [
                 'required',
-                Rule::enum(AccountTransactionType::class),
+                Rule::enum(type: AccountTransactionType::class),
             ],
             'amount' => [
                 'required',
@@ -84,15 +81,18 @@ final class Balance extends Component
                 'decimal:0,10',
                 'gt:0',
             ],
-            'occurredAtLocal' => [
+            'occurredAt' => [
                 'required',
-                'string',
+                'date_format:Y-m-d H:i:s',
             ],
             'note' => [
                 'nullable',
                 'string',
                 'max:1000',
             ],
+        ], messages: [
+            'occurredAt.required'    => 'Enter a valid date and time.',
+            'occurredAt.date_format' => 'Enter a valid date and time.',
         ]);
     }
 
@@ -103,8 +103,8 @@ final class Balance extends Component
         return view(
             view: 'livewire.accounts.balance',
             data: [
-                'account'          => $account,
                 'transactionTypes' => AccountTransactionType::cases(),
+                'account'          => $account,
                 'transactions'     => $account
                     ->transactions()
                     ->orderByDesc('occurred_at')

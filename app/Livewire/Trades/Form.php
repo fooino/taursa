@@ -53,6 +53,8 @@ final class Form extends Component
 
     public string $opened_at_local = '';
 
+    public string|null $opened_at = null;
+
     public string|null $entry_price = null;
 
     public string|null $initial_stop_loss = null;
@@ -91,6 +93,8 @@ final class Form extends Component
     public array $screenshots = [];
 
     public string $exit_at_local = '';
+
+    public string|null $exit_at = null;
 
     public string|null $exit_price = null;
 
@@ -171,28 +175,11 @@ final class Form extends Component
     public function save(): void
     {
         $validated = $this->doValidation();
-
-        $openedAt = localToUtc($validated['opened_at_local']);
-
-        if ($openedAt === null) {
-            $this->addError(name: 'opened_at_local', message: 'Enter a valid entry date and time.');
-
-            return;
-        }
-
         $exit = null;
 
         if ($this->requiresExit()) {
-            $exitedAt = localToUtc($validated['exit_at_local'] !== '' ? $validated['exit_at_local'] : $validated['opened_at_local']);
-
-            if ($exitedAt === null) {
-                $this->addError(name: 'exit_at_local', message: 'Enter a valid exit date and time.');
-
-                return;
-            }
-
             $exit = new TradeExitInput(
-                exitedAt: $exitedAt,
+                exitedAt: $validated['exit_at'],
                 price: $validated['exit_price'],
                 lotSize: $validated['exit_lots'] === null ? $validated['lot_size'] : $validated['exit_lots'],
                 note: $validated['exit_note'],
@@ -205,7 +192,7 @@ final class Form extends Component
             direction: Direction::from($validated['direction']),
             orderType: OrderType::from($validated['order_type']),
             status: TradeStatus::from($validated['status']),
-            openedAt: $openedAt,
+            openedAt: $validated['opened_at'],
             entryPrice: $validated['entry_price'],
             initialStopLoss: $validated['initial_stop_loss'],
             initialTakeProfit: $validated['initial_take_profit'],
@@ -445,10 +432,9 @@ final class Form extends Component
                 'required',
                 Rule::enum(TradeStatus::class),
             ],
-            'opened_at_local' => [
+            'opened_at' => [
                 'required',
-                'string',
-                'max:19',
+                'date_format:Y-m-d H:i:s',
             ],
             'entry_price' => [
                 'required',
@@ -539,11 +525,10 @@ final class Form extends Component
                 'mimes:jpg,jpeg,png,webp',
                 'max:10240',
             ],
-            'exit_at_local' => [
+            'exit_at' => [
                 Rule::requiredIf($requiresExit),
                 'nullable',
-                'string',
-                'max:19',
+                'date_format:Y-m-d H:i:s',
             ],
             'exit_price' => [
                 Rule::requiredIf($requiresExit),
@@ -563,6 +548,11 @@ final class Form extends Component
                 'string',
                 'max:1000',
             ],
+        ], messages: [
+            'opened_at.required'    => 'Enter a valid entry date and time.',
+            'opened_at.date_format' => 'Enter a valid entry date and time.',
+            'exit_at.required'      => 'Enter a valid exit date and time.',
+            'exit_at.date_format'   => 'Enter a valid exit date and time.',
         ]);
     }
 
@@ -631,6 +621,8 @@ final class Form extends Component
         $this->status = (string) prepareInput(value: $this->status);
         $this->opened_at_local = (string) prepareInput(value: $this->opened_at_local);
         $this->exit_at_local = (string) prepareInput(value: $this->exit_at_local);
+        $this->opened_at = localToUtc($this->opened_at_local);
+        $this->exit_at = localToUtc($this->exit_at_local);
         $this->notes = prepareInput(value: $this->notes);
         $this->exit_note = prepareInput(value: $this->exit_note);
     }

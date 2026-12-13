@@ -64,7 +64,7 @@ final class AccountTransaction extends Model
     }
 
     #[Scope]
-    public function occurredAtOrBefore(Builder $query, string|null $at): void
+    public function occurredAtOrBefore(Builder $query, string|null $at = null): void
     {
         if ($at !== null) {
             $query->where(column: $query->qualifyColumn(column: 'occurred_at'), operator: '<=', value: $at);

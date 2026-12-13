@@ -34,7 +34,7 @@
 
                 <x-ui.input name="amount" label="Amount ({{ $account->currency }})" wire:model="amount" inputmode="decimal" placeholder="2000" required />
                 
-                <x-ui.datetime name="occurredAtLocal" label="Date and time" model="occurredAtLocal" :value="$occurredAtLocal" required />
+                <x-ui.datetime name="occurredAt" label="Date and time" model="occurredAtLocal" :value="$occurredAtLocal" required />
                 
                 <x-ui.textarea name="note" label="Note" wire:model="note" rows="3" placeholder="Optional context" />
                 

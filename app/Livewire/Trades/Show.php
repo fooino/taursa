@@ -30,11 +30,15 @@ final class Show extends Component
 
     public string $exit_at_local = '';
 
+    public string|null $exit_at = null;
+
     public string|null $exit_note = null;
 
     public string|null $level_price = null;
 
     public string $level_at_local = '';
+
+    public string|null $level_at = null;
 
     public string|null $level_note = null;
 
@@ -117,9 +121,9 @@ final class Show extends Component
                 'decimal:0,10',
                 'gt:0',
             ],
-            'exit_at_local' => [
+            'exit_at' => [
                 'required',
-                'string',
+                'date_format:Y-m-d H:i:s',
             ],
             'exit_note' => [
                 'nullable',
@@ -130,19 +134,11 @@ final class Show extends Component
 
         $trade = $this->trade();
 
-        $exitedAt = localToUtc($validated['exit_at_local']);
-
-        if ($exitedAt === null) {
-            $this->addError(name: 'exit_at_local', message: 'Enter a valid exit time.');
-
-            return;
-        }
-
         try {
             app(RecordTradeExitAction::class)->execute(
                 trade: $trade,
                 input: new TradeExitInput(
-                    exitedAt: $exitedAt,
+                    exitedAt: $validated['exit_at'],
                     price: $validated['exit_price'],
                     lotSize: $this->activeAction === 'close'
                         ? $trade->remainingLots()
@@ -172,9 +168,9 @@ final class Show extends Component
                 'decimal:0,10',
                 'gt:0',
             ],
-            'level_at_local' => [
+            'level_at' => [
                 'required',
-                'string',
+                'date_format:Y-m-d H:i:s',
             ],
             'level_note' => [
                 'nullable',
@@ -183,18 +179,10 @@ final class Show extends Component
             ],
         ]);
 
-        $occurredAt = localToUtc($validated['level_at_local']);
-
-        if ($occurredAt === null) {
-            $this->addError(name: 'level_at_local', message: 'Enter a valid time.');
-
-            return;
-        }
-
         try {
             app(MoveStopLossAction::class)->execute(
                 trade: $this->trade(),
-                occurredAt: $occurredAt,
+                occurredAt: $validated['level_at'],
                 price: $validated['level_price'],
                 note: $validated['level_note'],
             );
@@ -220,9 +208,9 @@ final class Show extends Component
                 'decimal:0,10',
                 'gt:0',
             ],
-            'level_at_local' => [
+            'level_at' => [
                 'required',
-                'string',
+                'date_format:Y-m-d H:i:s',
             ],
             'level_note' => [
                 'nullable',
@@ -231,18 +219,10 @@ final class Show extends Component
             ],
         ]);
 
-        $occurredAt = localToUtc($validated['level_at_local']);
-
-        if ($occurredAt === null) {
-            $this->addError(name: 'level_at_local', message: 'Enter a valid time.');
-
-            return;
-        }
-
         try {
             app(MoveTakeProfitAction::class)->execute(
                 trade: $this->trade(),
-                occurredAt: $occurredAt,
+                occurredAt: $validated['level_at'],
                 price: $validated['level_price'],
                 note: $validated['level_note'],
             );
@@ -272,7 +252,15 @@ final class Show extends Component
         $this->level_at_local = (string) prepareInput(value: $this->level_at_local);
         $this->level_note = prepareInput(value: $this->level_note);
 
-        return $this->validate($rules);
+        $this->exit_at = localToUtc($this->exit_at_local);
+        $this->level_at = localToUtc($this->level_at_local);
+
+        return $this->validate($rules, messages: [
+            'exit_at.required'     => 'Enter a valid exit time.',
+            'exit_at.date_format'  => 'Enter a valid exit time.',
+            'level_at.required'    => 'Enter a valid time.',
+            'level_at.date_format' => 'Enter a valid time.',
+        ]);
     }
 
     /**

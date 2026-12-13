@@ -52,7 +52,7 @@ if (!function_exists('nowLocal')) {
      */
     function nowLocal(string $format = STANDARD_DATE_TIME_FORMAT): string
     {
-        return utcToLocal(nowUtc(), $format) ?? '';
+        return utcToLocal(value: nowUtc(), format: $format) ?? '';
     }
 }
 

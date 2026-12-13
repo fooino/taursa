@@ -26,7 +26,7 @@ final class AccountTransactionFactory extends Factory
             'type'        => AccountTransactionType::Deposit,
             'amount'      => '1000.0000000000',
             'note'        => null,
-            'occurred_at' => now(),
+            'occurred_at' => nowUtc(),
         ];
     }
 }

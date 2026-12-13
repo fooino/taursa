@@ -18,7 +18,7 @@ return new class extends Migration
 
             $table->enum(column: 'type', allowed: AccountTransactionType::cases());
 
-            $table->amount(column: 'amount');
+            $table->amount(column: 'amount')->unsigned();
             $table->text(column: 'note')->nullable();
 
             $table->dateTime(column: 'occurred_at');
@@ -31,6 +31,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('account_transactions');
+        Schema::dropIfExists(table: 'account_transactions');
     }
 };
