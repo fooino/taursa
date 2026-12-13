@@ -137,6 +137,28 @@ final class Account extends Model
         }
     }
 
+    /**
+     * Filter accounts whose prop drawdown limits can be calculated today.
+     *
+     * @param  Builder<static>  $query
+     */
+    #[Scope]
+    public function drawdownsCalculatable(Builder $query): void
+    {
+        $query
+            ->where(function (Builder $query): void {
+                $query
+                    ->whereNotNull(columns: $query->qualifyColumn(column: 'daily_max_drawdown_percent'))
+                    ->orWhereNotNull(column: $query->qualifyColumn(column: 'max_drawdown_percent'))
+                    ->orWhereNotNull(column: $query->qualifyColumn(column: 'target_percent'));
+            })
+            ->where(function (Builder $query): void {
+                $query
+                    ->whereNull(columns: $query->qualifyColumn(column: 'drawdowns_calculated_on'))
+                    ->orWhereDate(column: $query->qualifyColumn(column: 'drawdowns_calculated_on'), operator: '<', value: currentDate());
+            });
+    }
+
     /*
     |--------------------------------------------------------------------------
     | Custom Functions
@@ -144,7 +166,7 @@ final class Account extends Model
     */
     public function label(): string
     {
-        return $this->client_id . ' - ' . $this->name;
+        return $this->client_id . '(' . $this->name . ')';
     }
 
     public function maxDrawdownFloor(): string|null

@@ -3,11 +3,13 @@
 namespace Tests\Feature\Library;
 
 use App\Enums\AccountType;
+use App\Jobs\RefreshPropDrawdownsJob;
 use App\Livewire\Accounts\Form as AccountForm;
 use App\Livewire\Accounts\Index as AccountsIndex;
 use App\Models\Account;
 use App\Models\Company;
 use App\Models\User;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 
 describe('Account CRUD', function (): void {
@@ -74,6 +76,36 @@ describe('Account CRUD', function (): void {
             ->set('type', 'real')
             ->assertViewHas('isProp', false)
             ->assertViewHas('requiresTarget', false);
+    });
+
+    it('dispatches the prop drawdown refresh job when an account is created or edited', function (): void {
+
+        Queue::fake();
+
+        $company = Company::factory()->create();
+
+        Livewire::test(AccountForm::class)
+            ->set('name', 'Main account')
+            ->set('companyId', $company->id)
+            ->set('clientId', '10001')
+            ->set('type', 'real')
+            ->set('balance', '10000')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $account = Account::query()->firstOrFail();
+
+        Queue::assertPushed(
+            RefreshPropDrawdownsJob::class,
+            static fn(RefreshPropDrawdownsJob $job): bool => $job->accountIds === $account->id && $job->delay === 5,
+        );
+
+        Livewire::test(AccountForm::class, ['account' => $account])
+            ->set('name', 'Renamed account')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        Queue::assertPushedTimes(RefreshPropDrawdownsJob::class, 2);
     });
 
     it('an account can be moved to trash', function (): void {

@@ -45,7 +45,7 @@ describe('Account model', function (): void {
             ->and($account->target_percent_prettified)->toBe('20%')
             ->and($account->target_amount_prettified)->toBe('2,000')
             ->and($account->daily_start_balance_prettified)->toBe('10,500')
-            ->and($account->label())->toBe('123456 - Growth');
+            ->and($account->label())->toBe('123456(Growth)');
     });
 
     it('computes drawdown floors and the target level', function (): void {
@@ -132,6 +132,29 @@ describe('Account model', function (): void {
         expect(Account::query()->forId($account->id)->pluck('id')->all())->toBe([$account->id])
             ->and(Account::query()->forId(null)->count())->toBe(2)
             ->and(Account::query()->forId($other->id)->pluck('id')->all())->toBe([$other->id]);
+    });
+
+    it('filters accounts whose drawdowns can be calculated with the drawdownsCalculatable scope', function (): void {
+
+        $neverCalculated = Account::factory()->create([
+            'max_drawdown_percent'    => '10',
+            'drawdowns_calculated_on' => null,
+        ]);
+
+        $stale = Account::factory()->create([
+            'target_percent'          => '20',
+            'drawdowns_calculated_on' => substr(utcAddDays(value: nowUtc(), days: -1), 0, 10),
+        ]);
+
+        Account::factory()->create([
+            'daily_max_drawdown_percent' => '5',
+            'drawdowns_calculated_on'    => currentDate(),
+        ]);
+
+        Account::factory()->create();
+
+        expect(Account::query()->drawdownsCalculatable()->orderBy('id')->pluck('id')->all())
+            ->toBe([$neverCalculated->id, $stale->id]);
     });
 
     it('orders by priority with the orderedByPriority scope', function (): void {

@@ -3,6 +3,7 @@
 namespace App\Actions\Accounts;
 
 use App\Domain\Data\AccountData;
+use App\Jobs\RefreshPropDrawdownsJob;
 use App\Models\Account;
 use Illuminate\Support\Facades\DB;
 
@@ -35,20 +36,25 @@ final readonly class SaveAccountAction
                 $attributes['priority'] = (int) Account::max('priority') + FOOINO_PRIORITY_STEP;
                 $attributes['current_balance'] = $balance;
 
-                return Account::create($attributes);
+                $account = Account::create($attributes);
+            } else {
+
+                if (notEqual(num1: $account->balance, num2: $balance)) {
+
+                    $attributes['current_balance'] = sum(
+                        $account->current_balance,
+                        subtract($balance, $account->balance),
+                    );
+                }
+
+                $account->update($attributes);
+
+                $account = $account->refresh();
             }
 
-            if (notEqual(num1: $account->balance, num2: $balance)) {
+            RefreshPropDrawdownsJob::dispatch($account->id)->delay(delay: 5);
 
-                $attributes['current_balance'] = sum(
-                    $account->current_balance,
-                    subtract($balance, $account->balance),
-                );
-            }
-
-            $account->update($attributes);
-
-            return $account->refresh();
+            return $account;
         });
     }
 }

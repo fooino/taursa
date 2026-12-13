@@ -44,6 +44,7 @@ final class Index extends Component
 
         $account = Account::findOrFail($this->deletingId);
         $name = $account->label();
+
         $account->delete();
 
         $this->deletingId = null;
