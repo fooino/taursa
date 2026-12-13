@@ -7,15 +7,18 @@ use Illuminate\View\Component;
 
 final class Time extends Component
 {
-    public function __construct(public readonly string|null $value = null) {}
+    public function __construct(
+        public readonly string|null $value = null,
+        public readonly string $format = STANDARD_DATE_TIME_FORMAT
+    ) {}
 
     public function render(): View
     {
         return view(
             view: 'components.ui.time',
             data: [
-                'label' => utcToLocal($this->value) ?? '—',
-                'utc'   => $this->value,
+                'label' => utcToLocal(value: $this->value, format: $this->format) ?? '—',
+                'utc'   => $this->value ?? '',
             ]
         );
     }
