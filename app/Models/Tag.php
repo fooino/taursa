@@ -45,7 +45,7 @@ final class Tag extends Model
         $search = trim($search);
 
         if ($search !== '') {
-            $query->where(column: $query->qualifyColumn(column: 'name'), operator: 'like', value: '%' . $search . '%');
+            $query->where(column: $this->qualifyColumn(column: 'name'), operator: 'like', value: '%' . $search . '%');
         }
     }
 

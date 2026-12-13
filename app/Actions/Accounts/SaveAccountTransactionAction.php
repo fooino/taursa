@@ -3,14 +3,14 @@
 namespace App\Actions\Accounts;
 
 use App\Domain\Data\AccountTransactionData;
+use App\Jobs\RecalculateAccountBalanceJob;
+use App\Jobs\RefreshPropDrawdownsJob;
 use App\Models\Account;
 use App\Models\AccountTransaction;
 use Illuminate\Support\Facades\DB;
 
 final readonly class SaveAccountTransactionAction
 {
-    public function __construct(private RecalculateAccountBalanceAction $recalculateBalance) {}
-
     public function execute(Account $account, AccountTransactionData $data, AccountTransaction|null $transaction = null): AccountTransaction
     {
         return DB::transaction(function () use ($account, $data, $transaction): AccountTransaction {
@@ -28,7 +28,8 @@ final readonly class SaveAccountTransactionAction
                 $transaction->update($attributes);
             }
 
-            $this->recalculateBalance->execute($account);
+            RecalculateAccountBalanceJob::dispatch($account->id)->delay(delay: 1);
+            RefreshPropDrawdownsJob::dispatch($account->id)->delay(delay: 2);
 
             return $transaction->refresh();
         });

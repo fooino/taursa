@@ -14,85 +14,66 @@ use Livewire\Component;
 #[Title('Tags')]
 final class Index extends Component
 {
-    public string|null $newTagName = null;
+    public bool $showForm = false;
 
     public int|null $editingId = null;
 
-    public string|null $editingName = null;
+    public string|null $name = null;
 
     public int|null $deletingId = null;
 
     public string $deletingName = '';
 
     /**
-     * Create a tag from the quick-add field.
+     * Open a blank tag form.
      */
-    public function createTag(): void
+    public function create(): void
     {
-        $validated = $this->doValidation([
-            'newTagName' => [
-                'required',
-                'string',
-                'max:255',
-                Rule::unique(table: 'tags', column: 'name'),
-            ],
-        ]);
-
-        app(SaveTagAction::class)->execute(data: new TagData(name: $validated['newTagName']));
-
-        $this->newTagName = null;
-
-        $this->dispatch('notify', message: 'Tag created.', variant: 'success');
+        $this->resetForm();
+        $this->showForm = true;
     }
 
     /**
-     * Begin renaming a tag.
+     * Load a tag into the form.
      */
-    public function startEditing(int $tagId): void
+    public function edit(int $tagId): void
     {
         $tag = Tag::query()->findOrFail($tagId);
 
         $this->editingId = $tag->id;
-        $this->editingName = $tag->name;
-
+        $this->name = $tag->name;
+        $this->showForm = true;
         $this->resetValidation();
     }
 
     /**
-     * Persist a tag rename.
+     * Persist the tag currently being created or edited.
      */
-    public function saveEdit(): void
+    public function save(): void
     {
-        if ($this->editingId === null) {
-            return;
-        }
+        $validated = $this->doValidation();
+        $wasCreating = $this->editingId === null;
 
-        $validated = $this->doValidation([
-            'editingName' => [
-                'required',
-                'string',
-                'max:255',
-                Rule::unique(table: 'tags', column: 'name')->ignore($this->editingId),
-            ],
-        ]);
+        $tag = $this->editingId === null ? null : Tag::query()->findOrFail($this->editingId);
 
-        $tag = Tag::query()->findOrFail($this->editingId);
+        app(SaveTagAction::class)->execute(
+            data: new TagData(name: $validated['name']),
+            tag: $tag,
+        );
 
-        app(SaveTagAction::class)->execute(data: new TagData(name: $validated['editingName']), tag: $tag);
+        $this->showForm = false;
+        $this->resetForm();
 
-        $this->cancelEdit();
-
-        $this->dispatch('notify', message: 'Tag renamed.', variant: 'success');
+        $this->dispatch('notify', message: $wasCreating ? 'Tag added.' : 'Tag updated.', variant: 'success');
     }
 
     /**
-     * Stop renaming without changing the tag.
+     * Close the form without saving.
      */
-    public function cancelEdit(): void
+    public function cancel(): void
     {
-        $this->editingId = null;
-        $this->editingName = null;
-
+        $this->showForm = false;
+        $this->resetForm();
         $this->resetValidation();
     }
 
@@ -127,22 +108,26 @@ final class Index extends Component
 
         app(DeleteTagAction::class)->execute(tag: $this->deletingId);
 
-        $this->deletingId = null;
-        $this->deletingName = '';
+        $this->cancelDelete();
+
         $this->dispatch('notify', message: 'Tag deleted.', variant: 'success');
     }
 
     /**
-     * @param  array<string, mixed>  $rules
      * @return array<string, mixed>
      */
-    private function doValidation(array $rules): array
+    private function doValidation(): array
     {
-        $this->newTagName = prepareInput(value: $this->newTagName);
+        $this->name = prepareInput(value: $this->name);
 
-        $this->editingName = prepareInput(value: $this->editingName);
-
-        return $this->validate($rules);
+        return $this->validate(rules: [
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique(table: 'tags', column: 'name')->ignore(id: $this->editingId),
+            ],
+        ]);
     }
 
     /**
@@ -159,5 +144,14 @@ final class Index extends Component
                     ->get(),
             ]
         );
+    }
+
+    /**
+     * Reset the form to its initial state.
+     */
+    private function resetForm(): void
+    {
+        $this->editingId = null;
+        $this->name = null;
     }
 }

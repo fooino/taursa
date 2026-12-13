@@ -10,6 +10,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Closure;
 
 #[Title('Account balance')]
 final class Balance extends Component
@@ -88,6 +89,8 @@ final class Balance extends Component
 
         $saveAction->execute(account: $account, data: $data, transaction: $transaction);
 
+        $this->dispatch('balance-updating');
+
         $this->showForm = false;
         $this->resetForm();
 
@@ -117,6 +120,9 @@ final class Balance extends Component
                     'numeric',
                     'decimal:0,10',
                     'gt:0',
+                    function (string $attribute, mixed $value, Closure $fail): void {
+                        $this->ensureWithdrawalCoversBalance(amount: $value, fail: $fail);
+                    },
                 ],
                 'occurredAt' => [
                     'required',
@@ -133,6 +139,31 @@ final class Balance extends Component
                 'occurredAt.date_format' => 'Enter a valid date and time.',
             ]
         );
+    }
+
+    /**
+     * Reject a withdrawal that would push the computed balance below zero.
+     */
+    private function ensureWithdrawalCoversBalance(mixed $amount, Closure $fail): void
+    {
+        if ($this->type !== AccountTransactionType::Withdrawal->value || !is_numeric($amount)) {
+            return;
+        }
+
+        $account = Account::query()->findOrFail($this->accountId);
+
+        $balance = $account->current_balance;
+
+        if ($this->editingId !== null) {
+
+            $transaction = $account->transactions()->findOrFail($this->editingId);
+
+            $balance = $transaction->type === AccountTransactionType::Withdrawal ? sum($balance, $transaction->amount) : subtract($balance, $transaction->amount);
+        }
+
+        if (lessThan(subtract($balance, (string) $amount), 0)) {
+            $fail('This withdrawal exceeds the available balance.');
+        }
     }
 
     /**

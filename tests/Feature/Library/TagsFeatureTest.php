@@ -14,21 +14,22 @@ describe('Tag CRUD', function (): void {
             ->get('/tags')
             ->assertOk()
             ->assertSee('Tags')
-            ->assertSee('Grow your vocabulary');
+            ->assertSee('Add tag');
     });
 
     it('a tag can be created, renamed and deleted', function (): void {
         Livewire::test(TagsIndex::class)
-            ->set('newTagName', 'early entry')
-            ->call('createTag')
+            ->call('create')
+            ->set('name', 'early entry')
+            ->call('save')
             ->assertHasNoErrors();
 
         $tag = Tag::query()->firstOrFail();
 
         Livewire::test(TagsIndex::class)
-            ->call('startEditing', $tag->id)
-            ->set('editingName', 'Early entry')
-            ->call('saveEdit')
+            ->call('edit', $tag->id)
+            ->set('name', 'Early entry')
+            ->call('save')
             ->assertHasNoErrors();
 
         expect($tag->fresh()->name)->toBe('Early entry');

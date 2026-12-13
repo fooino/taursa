@@ -54,20 +54,20 @@ final class AccountTransaction extends Model
     #[Scope]
     public function deposits(Builder $query): void
     {
-        $query->where(column: $query->qualifyColumn(column: 'type'), value: AccountTransactionType::Deposit->value);
+        $query->where(column: $this->qualifyColumn(column: 'type'), value: AccountTransactionType::Deposit->value);
     }
 
     #[Scope]
     public function withdrawals(Builder $query): void
     {
-        $query->where(column: $query->qualifyColumn(column: 'type'), value: AccountTransactionType::Withdrawal->value);
+        $query->where(column: $this->qualifyColumn(column: 'type'), value: AccountTransactionType::Withdrawal->value);
     }
 
     #[Scope]
     public function occurredAtOrBefore(Builder $query, string|null $at = null): void
     {
         if ($at !== null) {
-            $query->where(column: $query->qualifyColumn(column: 'occurred_at'), operator: '<=', value: $at);
+            $query->where(column: $this->qualifyColumn(column: 'occurred_at'), operator: '<=', value: $at);
         }
     }
 

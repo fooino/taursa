@@ -12,7 +12,18 @@
     <div class="grid gap-3 sm:grid-cols-3">
         <x-ui.stat label="Initial balance" :value="$account->currency . ' ' . $account->balance_prettified" hint="Reference balance for risk rules" icon="wallet" />
 
-        <x-ui.stat label="Current balance" :value="$account->currency . ' ' . $account->current_balance_prettified" hint="Includes deposits, withdrawals and realized trades" tone="brand" icon="chart" />
+        <x-ui.stat label="Current balance" :value="$account->currency . ' ' . $account->current_balance_prettified" hint="Includes deposits, withdrawals and realized trades" tone="brand" icon="chart" wire:poll.5s>
+            <x-slot:badge>
+                <span
+                    x-data="{ updating: false, timer: null }"
+                    x-on:balance-updating.window="updating = true; clearTimeout(timer); timer = setTimeout(() => updating = false, 5000)"
+                    x-show="updating"
+                    x-transition
+                >
+                    <x-ui.badge variant="brand" class="animate-pulse">Updating</x-ui.badge>
+                </span>
+            </x-slot:badge>
+        </x-ui.stat>
 
         <x-ui.stat label="Client ID" :value="$account->client_id" :hint="$account->company->label() ?? 'No company'" icon="database" />
     </div>
