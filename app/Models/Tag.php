@@ -18,6 +18,18 @@ final class Tag extends Model
         HasFactory,
         SoftDeletes;
 
+    public const string DEFAULT_COLOR = '#ff6b00';
+
+    public const array COLORS = [
+        '#ff6b00' => 'Orange',
+        '#ffd60a' => 'Yellow',
+        '#30d158' => 'Green',
+        '#64d2ff' => 'Cyan',
+        '#0a84ff' => 'Blue',
+        '#bf5af2' => 'Purple',
+        '#ff453a' => 'Red',
+    ];
+
     /*
     |--------------------------------------------------------------------------
     | Relationships
@@ -33,6 +45,10 @@ final class Tag extends Model
     | Accessors, Mutators & Casts
     |--------------------------------------------------------------------------
     */
+    protected function getColorAttribute(string|null $value): string
+    {
+        return $value ?? self::DEFAULT_COLOR;
+    }
 
     /*
     |--------------------------------------------------------------------------

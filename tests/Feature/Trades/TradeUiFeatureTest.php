@@ -117,6 +117,7 @@ describe('Trade UI', function (): void {
             ->assertHasNoErrors();
 
         expect(Tag::query()->where('name', 'Early entry')->exists())->toBeTrue()
+            ->and(Tag::query()->where('name', 'Early entry')->firstOrFail()->color)->toBe(Tag::DEFAULT_COLOR)
             ->and(Trade::query()->firstOrFail()->tags)->toHaveCount(1);
     });
 

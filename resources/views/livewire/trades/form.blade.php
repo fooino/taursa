@@ -206,9 +206,9 @@
             <x-ui.card title="Tags" description="Search or create — Enter saves a new tag.">
                 <div class="flex flex-wrap gap-1.5">
                     @foreach ($this->selectedTags as $selectedTag)
-                        <button type="button" wire:click="removeTag({{ $selectedTag->id }})" class="group inline-flex items-center gap-1.5 border border-brand/30 bg-brand/10 px-2 py-1 text-[12px] text-brand">
+                        <button type="button" wire:click="removeTag({{ $selectedTag->id }})" class="group inline-flex items-center gap-1.5 border px-2 py-1 text-[12px]" style="color: {{ $selectedTag->color }}; border-color: color-mix(in srgb, {{ $selectedTag->color }} 40%, transparent); background-color: color-mix(in srgb, {{ $selectedTag->color }} 10%, transparent);">
                             {{ $selectedTag->name }}
-                            <x-ui.icon name="x" class="size-3 text-brand/60 group-hover:text-brand" />
+                            <x-ui.icon name="x" class="size-3 opacity-60 group-hover:opacity-100" />
                         </button>
                     @endforeach
                 </div>
@@ -230,7 +230,10 @@
                     <div class="mt-2 border border-line bg-canvas">
                         @forelse ($this->tagSuggestions as $suggestion)
                             <button type="button" wire:click="toggleTag({{ $suggestion->id }})" class="flex w-full items-center justify-between border-b border-line px-3 py-2 text-left text-[12px] text-muted last:border-0 hover:bg-raised hover:text-ink">
-                                <span>{{ $suggestion->name }}</span>
+                                <span class="flex items-center gap-2">
+                                    <span class="inline-block size-2" style="background-color: {{ $suggestion->color }}"></span>
+                                    <span>{{ $suggestion->name }}</span>
+                                </span>
                                 <span class="text-muted">{{ in_array($suggestion->id, $tag_ids, true) ? 'Selected' : 'Add' }}</span>
                             </button>
                         @empty

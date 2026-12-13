@@ -22,6 +22,13 @@ describe('Tag model', function (): void {
             ->and($tag->label())->toBe('Breakout');
     });
 
+    it('falls back to the default color when the stored color is missing', function (): void {
+
+        $tag = Tag::factory()->create(['color' => null]);
+
+        expect($tag->color)->toBe(Tag::DEFAULT_COLOR);
+    });
+
     it('belongs to many trades', function (): void {
 
         $tag = Tag::factory()->create();

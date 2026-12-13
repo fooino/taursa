@@ -21,7 +21,7 @@ final class TagFactory extends Factory
     {
         return [
             'name'  => fake()->unique()->words(nb: 2, asText: true),
-            'color' => null,
+            'color' => Tag::DEFAULT_COLOR,
         ];
     }
 }

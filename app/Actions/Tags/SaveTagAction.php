@@ -12,11 +12,16 @@ final readonly class SaveTagAction
     {
         return DB::transaction(function () use ($data, $tag): Tag {
 
+            $attributes = [
+                'name'  => $data->name,
+                'color' => $data->color ?? Tag::DEFAULT_COLOR,
+            ];
+
             if ($tag === null) {
-                return Tag::query()->create(['name' => $data->name]);
+                return Tag::query()->create($attributes);
             }
 
-            $tag->update(['name' => $data->name]);
+            $tag->update($attributes);
 
             return $tag->refresh();
         });

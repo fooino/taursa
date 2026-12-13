@@ -26,13 +26,18 @@ describe('Tag CRUD', function (): void {
 
         $tag = Tag::query()->firstOrFail();
 
+        expect($tag->name)->toBe('early entry')
+            ->and($tag->color)->toBe(Tag::DEFAULT_COLOR);
+
         Livewire::test(TagsIndex::class)
             ->call('edit', $tag->id)
             ->set('name', 'Early entry')
+            ->set('color', '#30d158')
             ->call('save')
             ->assertHasNoErrors();
 
-        expect($tag->fresh()->name)->toBe('Early entry');
+        expect($tag->fresh()->name)->toBe('Early entry')
+            ->and($tag->fresh()->color)->toBe('#30d158');
 
         Livewire::test(TagsIndex::class)
             ->call('requestDelete', $tag->id)

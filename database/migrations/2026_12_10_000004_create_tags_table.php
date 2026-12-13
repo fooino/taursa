@@ -12,7 +12,7 @@ return new class extends Migration
             $table->id();
 
             $table->string(column: 'name', length: 225)->unique();
-            $table->string(column: 'color', length: 7)->nullable();
+            $table->string(column: 'color', length: 16)->nullable();
 
             $table->timestamps();
             $table->softDeletes();

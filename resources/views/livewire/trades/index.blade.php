@@ -132,7 +132,7 @@
                                 <td class="px-3 py-3">
                                     <div class="flex flex-wrap gap-1">
                                         @foreach ($trade->tags->take(2) as $tag)
-                                            <span class="border border-line px-1.5 py-0.5 text-[12px] text-muted">{{ $tag->name }}</span>
+                                            <span class="border px-1.5 py-0.5 text-[12px]" style="color: {{ $tag->color }}; border-color: color-mix(in srgb, {{ $tag->color }} 40%, transparent); background-color: color-mix(in srgb, {{ $tag->color }} 8%, transparent);">{{ $tag->name }}</span>
                                         @endforeach
                                         @if ($trade->tags->count() > 2)
                                             <span class="text-[12px] text-muted">+{{ $trade->tags->count() - 2 }}</span>

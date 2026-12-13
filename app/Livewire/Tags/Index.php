@@ -20,6 +20,8 @@ final class Index extends Component
 
     public string|null $name = null;
 
+    public string|null $color = null;
+
     public int|null $deletingId = null;
 
     public string $deletingName = '';
@@ -42,6 +44,7 @@ final class Index extends Component
 
         $this->editingId = $tag->id;
         $this->name = $tag->name;
+        $this->color = array_key_exists($tag->color, Tag::COLORS) ? $tag->color : Tag::DEFAULT_COLOR;
         $this->showForm = true;
         $this->resetValidation();
     }
@@ -57,7 +60,7 @@ final class Index extends Component
         $tag = $this->editingId === null ? null : Tag::query()->findOrFail($this->editingId);
 
         app(SaveTagAction::class)->execute(
-            data: new TagData(name: $validated['name']),
+            data: new TagData(name: $validated['name'], color: $validated['color']),
             tag: $tag,
         );
 
@@ -119,6 +122,7 @@ final class Index extends Component
     private function doValidation(): array
     {
         $this->name = prepareInput(value: $this->name);
+        $this->color = prepareInput(value: $this->color);
 
         return $this->validate(rules: [
             'name' => [
@@ -126,6 +130,11 @@ final class Index extends Component
                 'string',
                 'max:255',
                 Rule::unique(table: 'tags', column: 'name')->ignore(id: $this->editingId),
+            ],
+            'color' => [
+                'required',
+                'string',
+                Rule::in(values: array_keys(Tag::COLORS)),
             ],
         ]);
     }
@@ -138,7 +147,8 @@ final class Index extends Component
         return view(
             view: 'livewire.tags.index',
             data: [
-                'tags' => Tag::query()
+                'colors' => Tag::COLORS,
+                'tags'   => Tag::query()
                     ->withCount('trades')
                     ->orderBy(column: 'name')
                     ->get(),
@@ -153,5 +163,6 @@ final class Index extends Component
     {
         $this->editingId = null;
         $this->name = null;
+        $this->color = Tag::DEFAULT_COLOR;
     }
 }

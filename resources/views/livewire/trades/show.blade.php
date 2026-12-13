@@ -310,7 +310,7 @@
             <x-ui.card title="Tags" description="The qualitative labels attached to this decision.">
                 <div class="flex flex-wrap gap-1.5">
                     @forelse ($trade->tags as $tag)
-                        <a href="{{ route('tags.index') }}" wire:navigate class="border border-brand/25 bg-brand/5 px-2 py-1 text-[12px] text-brand hover:border-brand/50">{{ $tag->name }}</a>
+                        <a href="{{ route('tags.index') }}" wire:navigate class="border px-2 py-1 text-[12px]" style="color: {{ $tag->color }}; border-color: color-mix(in srgb, {{ $tag->color }} 40%, transparent); background-color: color-mix(in srgb, {{ $tag->color }} 8%, transparent);">{{ $tag->name }}</a>
                     @empty
                         <p class="text-[12px] text-muted">No tags yet.</p>
                     @endforelse
