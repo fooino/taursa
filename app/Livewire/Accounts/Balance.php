@@ -2,7 +2,7 @@
 
 namespace App\Livewire\Accounts;
 
-use App\Actions\Accounts\RecordAccountTransactionAction;
+use App\Actions\Accounts\SaveAccountTransactionAction;
 use App\Domain\Data\AccountTransactionData;
 use App\Enums\AccountTransactionType;
 use App\Models\Account;
@@ -26,34 +26,75 @@ final class Balance extends Component
 
     public string|null $note = null;
 
+    public bool $showForm = false;
+
+    public int|null $editingId = null;
+
     public function mount(Account $account): void
     {
         $this->accountId = $account->id;
         $this->occurredAtLocal = nowLocal();
     }
 
-    public function save(RecordAccountTransactionAction $action): void
+    /**
+     * Open a blank transaction form.
+     */
+    public function create(): void
+    {
+        $this->resetForm();
+        $this->showForm = true;
+    }
+
+    /**
+     * Load an existing transaction into the modal.
+     */
+    public function edit(int $transactionId): void
+    {
+        $account = Account::query()->findOrFail($this->accountId);
+        $transaction = $account->transactions()->findOrFail($transactionId);
+
+        $this->editingId = $transaction->id;
+        $this->type = $transaction->type->value;
+        $this->amount = $transaction->amount;
+        $this->occurredAtLocal = utcToLocal(value: $transaction->occurred_at) ?? nowLocal();
+        $this->note = $transaction->note;
+        $this->showForm = true;
+        $this->resetValidation();
+    }
+
+    /**
+     * Close the transaction modal.
+     */
+    public function cancel(): void
+    {
+        $this->showForm = false;
+        $this->resetForm();
+        $this->resetValidation();
+    }
+
+    public function save(SaveAccountTransactionAction $saveAction): void
     {
         $validated = $this->doValidation();
 
         $account = Account::query()->findOrFail($this->accountId);
 
-        $action->execute(
-            account: $account,
-            data: new AccountTransactionData(
-                type: AccountTransactionType::from($validated['type']),
-                amount: $validated['amount'],
-                occurredAt: $validated['occurredAt'],
-                note: $validated['note'],
-            ),
+        $wasEditing = $this->editingId !== null;
+
+        $data = new AccountTransactionData(
+            type: AccountTransactionType::from(value: $validated['type']),
+            amount: $validated['amount'],
+            occurredAt: $validated['occurredAt'],
+            note: $validated['note'],
         );
 
-        $this->amount = null;
-        $this->note = null;
-        $this->occurredAt = null;
-        $this->occurredAtLocal = nowLocal();
+        $transaction = $this->editingId === null ? null : $account->transactions()->findOrFail($this->editingId);
 
-        $this->dispatch('notify', message: 'Balance transaction recorded.', variant: 'success');
+        $saveAction->execute(account: $account, data: $data, transaction: $transaction);
+
+        $this->showForm = false;
+        $this->resetForm();
+
+        $this->dispatch('notify', message: $wasEditing ? 'Transaction updated.' : 'Transaction recorded.', variant: 'success');
     }
 
     /**
@@ -68,32 +109,48 @@ final class Balance extends Component
         $this->occurredAtLocal = prepareInput(value: $this->occurredAtLocal);
         $this->note = prepareInput(value: $this->note);
 
-        $this->occurredAt = localToUtc($this->occurredAtLocal);
+        $this->occurredAt = localToUtc(value: $this->occurredAtLocal);
 
-        return $this->validate([
-            'type' => [
-                'required',
-                Rule::enum(type: AccountTransactionType::class),
+        return $this->validate(
+            rules: [
+                'type' => [
+                    'required',
+                    Rule::enum(type: AccountTransactionType::class),
+                ],
+                'amount' => [
+                    'required',
+                    'numeric',
+                    'decimal:0,10',
+                    'gt:0',
+                ],
+                'occurredAt' => [
+                    'required',
+                    'date_format:Y-m-d H:i:s',
+                ],
+                'note' => [
+                    'nullable',
+                    'string',
+                    'max:1000',
+                ],
             ],
-            'amount' => [
-                'required',
-                'numeric',
-                'decimal:0,10',
-                'gt:0',
-            ],
-            'occurredAt' => [
-                'required',
-                'date_format:Y-m-d H:i:s',
-            ],
-            'note' => [
-                'nullable',
-                'string',
-                'max:1000',
-            ],
-        ], messages: [
-            'occurredAt.required'    => 'Enter a valid date and time.',
-            'occurredAt.date_format' => 'Enter a valid date and time.',
-        ]);
+            messages: [
+                'occurredAt.required'    => 'Enter a valid date and time.',
+                'occurredAt.date_format' => 'Enter a valid date and time.',
+            ]
+        );
+    }
+
+    /**
+     * Reset the modal form to its initial state.
+     */
+    private function resetForm(): void
+    {
+        $this->editingId = null;
+        $this->type = 'deposit';
+        $this->amount = null;
+        $this->occurredAt = null;
+        $this->occurredAtLocal = nowLocal();
+        $this->note = null;
     }
 
     public function render(): View
