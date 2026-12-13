@@ -26,18 +26,10 @@
                 @foreach ($items as $item)
                     <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                         <div class="min-w-0">
-                            @if ($type === 'trades')
-                                <p class="text-sm font-medium text-ink">{{ $item->symbol?->name ?? 'Trade' }} <span class="text-muted">#{{ $item->id }}</span></p>
-                                <p class="mt-1 text-[12px] text-muted">{{ $item->account?->name ?? 'Deleted account' }} · {{ $item->deleted_at?->format('M j, Y H:i') }}</p>
-                            @elseif ($type === 'accounts')
-                                <p class="text-sm font-medium text-ink">{{ $item->name }}</p>
-                                <p class="mt-1 text-[12px] text-muted">Client ID {{ $item->client_id }} · {{ $item->deleted_at?->format('M j, Y H:i') }}</p>
-                            @else
-                                <p class="text-sm font-medium text-ink">{{ $item->name }}</p>
-                                <p class="mt-1 text-[12px] text-muted">{{ $item->deleted_at?->format('M j, Y H:i') }}</p>
-                            @endif
+                            <p class="text-sm font-medium text-ink">{{ class_basename($item) }}: {{ $item->label() }}</p>
+                            <p class="mt-1 text-[12px] text-muted">Deleted <x-ui.time :value="$item->deleted_at" /></p>
                         </div>
-                        <button type="button" wire:click="restore({{ $item->id }})" class="inline-flex h-9 items-center gap-2 border border-positive/40 bg-positive/10 px-3 text-[12px] font-semibold text-positive hover:bg-positive/15">
+                        <button type="button" wire:click="restore({{ $item->id }})" class="cursor-pointer inline-flex h-9 items-center gap-2 border border-positive/40 bg-positive/10 px-3 text-[12px] font-semibold text-positive hover:bg-positive/15">
                             <x-ui.icon name="rotate-ccw" class="size-4" />
                             Restore
                         </button>
