@@ -8,21 +8,27 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('activity_log', function (Blueprint $table) {
+        Schema::create(table: 'activity_log', callback: function (Blueprint $table) {
+
             $table->id();
-            $table->string('log_name')->nullable()->index();
-            $table->text('description');
-            $table->nullableMorphs('subject', 'subject');
-            $table->string('event')->nullable();
-            $table->nullableMorphs('causer', 'causer');
-            $table->json('attribute_changes')->nullable();
-            $table->json('properties')->nullable();
+
+            $table->string(column: 'log_name')->nullable()->index();
+            $table->text(column: 'description');
+
+            $table->string(column: 'event')->nullable();
+
+            $table->nullableMorphs(name: 'subject', indexName: 'subject');
+            $table->nullableMorphs(name: 'causer', indexName: 'causer');
+
+            $table->json(column: 'attribute_changes')->nullable();
+            $table->json(column: 'properties')->nullable();
+
             $table->timestamps();
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('activity_log');
+        Schema::dropIfExists(table: 'activity_log');
     }
 };

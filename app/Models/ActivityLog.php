@@ -7,7 +7,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Support\Str;
 use Spatie\Activitylog\Models\Activity as SpatieActivity;
-use Throwable;
 
 final class ActivityLog extends SpatieActivity
 {
@@ -26,29 +25,22 @@ final class ActivityLog extends SpatieActivity
     */
     public function getSubjectTypeLabelAttribute(): string
     {
-        return $this->subject_type === null
-            ? 'Record'
-            : Str::headline(class_basename($this->subject_type));
+        return $this->subject_type === null ? 'Record' : Str::headline(value: class_basename(class: $this->subject_type));
     }
 
     public function getSubjectLabelAttribute(): string|null
     {
-        $subject = $this->subject;
-
-        return $subject?->name
-            ?? $subject?->display_name
-            ?? ($this->subject_id !== null ? '#' . $this->subject_id : null);
+        return $this->subject?->label() ?? ($this->subject_id !== null ? '#' . $this->subject_id : null);
     }
 
     public function getSubjectTitleAttribute(): string
     {
-        return $this->subject_type_label
-            . ($this->subject_label !== null ? ' · ' . $this->subject_label : '');
+        return trim($this->subject_type_label . ' ' . nullIfBlank(value: $this->subject_label, fallback: ''));
     }
 
     public function getEventLabelAttribute(): string
     {
-        return Str::headline($this->event ?? 'updated');
+        return Str::headline(value: $this->event ?? 'updated');
     }
 
     public function getEventVariantAttribute(): string
@@ -74,7 +66,7 @@ final class ActivityLog extends SpatieActivity
 
     public function getCauserLabelAttribute(): string
     {
-        return $this->causer?->name ?? 'System';
+        return $this->causer?->label() ?? 'System';
     }
 
     /**
@@ -111,12 +103,13 @@ final class ActivityLog extends SpatieActivity
         $changes = [];
 
         foreach (array_slice($new, 0, 8, true) as $field => $value) {
+
             $changes[] = [
                 'field'   => $field,
-                'label'   => Str::headline($field),
-                'old'     => $this->formatValue($old[$field] ?? null),
-                'new'     => $this->formatValue($value),
-                'has_old' => array_key_exists($field, $old),
+                'label'   => Str::headline(value: $field),
+                'old'     => $this->formatValue(value: $old[$field] ?? null),
+                'new'     => $this->formatValue(value: $value),
+                'has_old' => array_key_exists(key: $field, array: $old),
             ];
         }
 
@@ -134,50 +127,38 @@ final class ActivityLog extends SpatieActivity
     |--------------------------------------------------------------------------
     */
     #[Scope]
-    public function forSubjectType(Builder $query, string|null $subjectType): void
+    public function forSubjectType(Builder $query, string|null $subjectType = null): void
     {
-        if ($subjectType !== null && $subjectType !== '') {
-            $query->where(column: $query->qualifyColumn('subject_type'), value: $subjectType);
+        if (filled($subjectType)) {
+
+            $query->where(column: $this->qualifyColumn(column: 'subject_type'), value: $subjectType);
         }
     }
 
     #[Scope]
-    public function forEvent(Builder $query, string|null $event): void
+    public function forEvent(Builder $query, string|null $event = null): void
     {
-        if ($event !== null && $event !== '') {
-            $query->where(column: $query->qualifyColumn('event'), value: $event);
+        if (filled($event)) {
+
+            $query->where(column: $this->qualifyColumn(column: 'event'), value: $event);
         }
     }
 
     #[Scope]
-    public function fromDate(Builder $query, string|null $date): void
+    public function fromDate(Builder $query, string|null $date = null): void
     {
-        if ($date === null || $date === '') {
-            return;
-        }
+        if (filled($date)) {
 
-        try {
-            $from = $date . ' 00:00:00';
-
-            $query->where(column: $query->qualifyColumn('created_at'), operator: '>=', value: $from);
-        } catch (Throwable) {
-            //
+            $query->where(column: $this->qualifyColumn(column: 'created_at'), operator: '>=', value: $date . ' 00:00:00');
         }
     }
 
     #[Scope]
-    public function toDate(Builder $query, string|null $date): void
+    public function toDate(Builder $query, string|null $date = null): void
     {
-        if ($date === null || $date === '') {
-            return;
-        }
+        if (filled($date)) {
 
-        try {
-            $to = $date . ' 23:59:59';
-
-            $query->where(column: $query->qualifyColumn('created_at'), operator: '<=', value: $to);
-        } catch (Throwable) {
-            //
+            $query->where(column: $this->qualifyColumn(column: 'created_at'), operator: '<=', value: $date . ' 23:59:59');
         }
     }
 

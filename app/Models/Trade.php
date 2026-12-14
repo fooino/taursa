@@ -430,6 +430,8 @@ final class Trade extends Model
 
     public function label(): string
     {
-        return sprintf('%s · %s', $this->symbol?->name ?? ('#' . $this->id), $this->direction->label());
+        $symbol = $this->relationLoaded(key: 'symbol') ? $this->symbol?->name : null;
+
+        return sprintf('%s · %s', $symbol ?? ('#' . $this->id), $this->direction->label());
     }
 }

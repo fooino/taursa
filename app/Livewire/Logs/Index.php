@@ -55,12 +55,14 @@ final class Index extends Component
             view: 'livewire.logs.index',
             data: [
                 'activities'   => $activities,
-                'eventOptions' => [
-                    'created'  => 'Created',
-                    'updated'  => 'Updated',
-                    'deleted'  => 'Deleted',
-                    'restored' => 'Restored',
-                ],
+                'eventOptions' => ActivityLog::query()
+                    ->whereNotNull(columns: 'event')
+                    ->select('event')
+                    ->distinct()
+                    ->orderBy(column: 'event')
+                    ->pluck('event')
+                    ->mapWithKeys(static fn(string $event): array => [$event => Str::headline(value: $event)])
+                    ->all(),
                 'subjectOptions' => ActivityLog::query()
                     ->whereNotNull(columns: 'subject_type')
                     ->select('subject_type')

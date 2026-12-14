@@ -82,9 +82,9 @@ describe('Activity log model', function (): void {
             ->and($activity->causer->is($user))->toBeTrue()
             ->and($activity->subject_type_label)->toBe('Company')
             ->and($activity->subject_label)->toBe('Combat Capital Markets Ltd')
-            ->and($activity->subject_title)->toBe('Company · Combat Capital Markets Ltd')
+            ->and($activity->subject_title)->toBe('Company Combat Capital Markets Ltd')
             ->and($activity->causer_label)->toBe('Jane Trader')
-            ->and($activity->label())->toBe('Company · Combat Capital Markets Ltd');
+            ->and($activity->label())->toBe('Company Combat Capital Markets Ltd');
     });
 
     it('filters by event and subject type with scopes', function (): void {

@@ -7,14 +7,14 @@
 
     <section class="border border-line bg-surface">
         <div class="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-12">
-            <select wire:model.live="event" class="h-10 rounded-[4px] border border-line bg-canvas px-3 text-[12px] text-ink focus:border-brand/60 focus:outline-none xl:col-span-3">
+            <select wire:model.live="event" class="h-10 rounded-[4px] border border-line bg-canvas px-3 text-sm text-ink focus:border-brand/60 focus:outline-none xl:col-span-3">
                 <option value="">All events</option>
                 @foreach ($eventOptions as $value => $label)
                     <option value="{{ $value }}">{{ $label }}</option>
                 @endforeach
             </select>
 
-            <select wire:model.live="subjectType" class="h-10 rounded-[4px] border border-line bg-canvas px-3 text-[12px] text-ink focus:border-brand/60 focus:outline-none xl:col-span-3">
+            <select wire:model.live="subjectType" class="h-10 rounded-[4px] border border-line bg-canvas px-3 text-sm text-ink focus:border-brand/60 focus:outline-none xl:col-span-3">
                 <option value="">All models</option>
                 @foreach ($subjectOptions as $value => $label)
                     <option value="{{ $value }}">{{ $label }}</option>
@@ -29,7 +29,7 @@
 
             <div class="flex items-center justify-end xl:col-span-1">
                 @if ($hasFilters)
-                    <button type="button" wire:click="clearFilters" class="text-[12px] font-semibold uppercase tracking-[0.12em] text-brand hover:text-brand-bright">Clear</button>
+                    <button type="button" wire:click="clearFilters" class="text-sm font-semibold uppercase tracking-[0.12em] text-brand hover:text-brand-bright">Clear</button>
                 @endif
             </div>
         </div>
@@ -55,16 +55,16 @@
                         <div class="min-w-0 flex-1">
                             <div class="flex flex-wrap items-center gap-2">
                                 <x-ui.badge :variant="$activity->event_variant">{{ $activity->event_label }}</x-ui.badge>
-                                <span class="text-[12px] text-muted">{{ $activity->subject_title }}</span>
-                                <span class="ml-auto whitespace-nowrap text-[12px] text-muted">
+                                <span class="text-sm text-muted">{{ $activity->subject_title }}</span>
+                                <span class="ml-auto whitespace-nowrap text-sm text-muted">
                                     <x-ui.time :value="$activity->created_at" />
                                 </span>
                             </div>
 
-                            <p class="mt-1 text-[12px] text-muted">{{ $activity->causer_label }}</p>
+                            <p class="mt-1 text-sm text-muted">{{ $activity->causer_label }}</p>
 
                             @if ($activity->display_changes !== [])
-                                <dl class="mt-2 grid gap-x-6 gap-y-1 text-[12px] sm:grid-cols-2">
+                                <dl class="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
                                     @foreach ($activity->display_changes as $change)
                                         <div class="flex min-w-0 items-baseline gap-1.5">
                                             <dt class="shrink-0 text-muted">{{ $change['label'] }}</dt>
@@ -82,8 +82,8 @@
 
                             @if ($activity->change_set !== [])
                                 <details class="mt-2">
-                                    <summary class="cursor-pointer text-[12px] text-muted hover:text-ink">Raw changes</summary>
-                                    <pre class="mt-2 overflow-x-auto border border-line bg-canvas p-3 text-[12px] leading-5 text-muted">{!! $activity->change_set_pretty !!}</pre>
+                                    <summary class="cursor-pointer text-sm text-muted hover:text-ink">Raw changes</summary>
+                                    <pre class="mt-2 overflow-x-auto border border-line bg-canvas p-3 text-sm leading-6 text-muted">{!! $activity->change_set_pretty !!}</pre>
                                 </details>
                             @endif
                         </div>
@@ -93,7 +93,7 @@
         </section>
 
         <div class="flex items-center justify-between gap-3">
-            <p class="text-[12px] uppercase tracking-[0.12em] text-muted">
+            <p class="text-sm uppercase tracking-[0.12em] text-muted">
                 Page {{ $activities->currentPage() }} of {{ $activities->lastPage() }}
             </p>
             <div class="flex gap-2">
