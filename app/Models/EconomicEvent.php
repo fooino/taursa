@@ -32,8 +32,8 @@ final class EconomicEvent extends Model
     protected function casts(): array
     {
         return [
-            'impact' => EconomicEventImpact::class,
             'source' => EconomicEventSource::class,
+            'impact' => EconomicEventImpact::class,
         ];
     }
 
@@ -50,7 +50,9 @@ final class EconomicEvent extends Model
     #[Scope]
     public function betweenUtc(Builder $query, string $from, string $to): void
     {
-        $query->where(column: $query->qualifyColumn(column: 'scheduled_at'), operator: '>=', value: $from)->where(column: $query->qualifyColumn(column: 'scheduled_at'), operator: '<=', value: $to);
+        $query
+            ->where(column: $this->qualifyColumn(column: 'scheduled_at'), operator: '>=', value: $from)
+            ->where(column: $this->qualifyColumn(column: 'scheduled_at'), operator: '<=', value: $to);
     }
 
     /*

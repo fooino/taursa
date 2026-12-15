@@ -19,7 +19,7 @@ function forexFactoryPayload(): array
         [
             'title'    => 'US CPI',
             'country'  => 'USD',
-            'date'     => date('Y-m-d', strtotime('-1 day')) . 'T12:30:00-05:00',
+            'date'     => date('Y-m-d', strtotime('monday this week')) . 'T12:30:00-05:00',
             'impact'   => 'High',
             'actual'   => '3.1%',
             'forecast' => '3.0%',
@@ -28,7 +28,7 @@ function forexFactoryPayload(): array
         [
             'title'    => 'UK GDP',
             'country'  => 'GBP',
-            'date'     => date('Y-m-d', strtotime('-1 day')) . 'T07:00:00-05:00',
+            'date'     => date('Y-m-d', strtotime('tuesday this week')) . 'T07:00:00-05:00',
             'impact'   => 'Medium',
             'actual'   => '0.2%',
             'forecast' => '0.1%',
@@ -37,7 +37,7 @@ function forexFactoryPayload(): array
         [
             'title'   => 'Low impact event',
             'country' => 'EUR',
-            'date'    => date('Y-m-d', strtotime('-1 day')) . 'T09:00:00-05:00',
+            'date'    => date('Y-m-d', strtotime('wednesday this week')) . 'T09:00:00-05:00',
             'impact'  => 'Low',
         ],
     ];

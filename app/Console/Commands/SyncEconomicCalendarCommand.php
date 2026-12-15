@@ -18,8 +18,12 @@ final class SyncEconomicCalendarCommand extends Command
     public function handle(SyncEconomicEventsAction $syncEconomicEvents): int
     {
         try {
+
             $count = $syncEconomicEvents->execute(force: (bool) $this->option('force'));
+
+            //
         } catch (Throwable $exception) {
+
             $this->error($exception->getMessage());
 
             return self::FAILURE;

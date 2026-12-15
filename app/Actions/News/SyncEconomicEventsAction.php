@@ -6,10 +6,11 @@ use App\Models\EconomicEvent;
 use App\Services\News\EconomicCalendarManager;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Throwable;
 
 final readonly class SyncEconomicEventsAction
 {
+    private const string LAST_SYNC_CACHE_KEY = 'economic-calendar:last-sync';
+
     public function __construct(private EconomicCalendarManager $calendarManager) {}
 
     /**
@@ -18,16 +19,15 @@ final readonly class SyncEconomicEventsAction
     public function execute(bool $force = false): int
     {
         $ttlMinutes = max(1, (int) config('news.sync_ttl_minutes', 30));
-        $lastSync = Cache::get('economic-calendar:last-sync');
 
-        if (!$force && is_string($lastSync)) {
-            try {
-                if (strtotime($lastSync . ' UTC') > strtotime(nowUtc() . ' UTC') - ($ttlMinutes * 60)) {
-                    return 0;
-                }
-            } catch (Throwable) {
-                Cache::forget(key: 'economic-calendar:last-sync');
-            }
+        $lastSync = Cache::get(key: self::LAST_SYNC_CACHE_KEY, default: null);
+
+        if (
+            $force === false &&
+            is_string($lastSync) &&
+            strtotime($lastSync . ' UTC') > strtotime(nowUtc() . ' UTC') - ($ttlMinutes * 60)
+        ) {
+            return 0;
         }
 
         $lock = Cache::lock(name: 'economic-calendar:sync', seconds: 60);
@@ -37,8 +37,10 @@ final readonly class SyncEconomicEventsAction
         }
 
         try {
-            $from = substr(utcAddDays(nowUtc(), -7), 0, 10) . ' 00:00:00';
-            $to = substr(utcAddDays(nowUtc(), 7), 0, 10) . ' 23:59:59';
+
+            $from = date(STANDARD_DATE_TIME_FORMAT, strtotime('monday this week'));
+            $to = date(STANDARD_DATE_TIME_FORMAT, strtotime('sunday this week 23:59:59'));
+
             $events = $this->calendarManager->fetch(from: $from, to: $to);
 
             DB::transaction(function () use ($events): void {
@@ -65,7 +67,7 @@ final readonly class SyncEconomicEventsAction
             });
 
             Cache::put(
-                key: 'economic-calendar:last-sync',
+                key: self::LAST_SYNC_CACHE_KEY,
                 value: nowUtc(),
                 ttl: 172800,
             );
@@ -81,7 +83,7 @@ final readonly class SyncEconomicEventsAction
      */
     public function lastSyncedAt(): string|null
     {
-        $value = Cache::get('economic-calendar:last-sync');
+        $value = Cache::get(self::LAST_SYNC_CACHE_KEY);
 
         if (!is_string($value)) {
             return null;

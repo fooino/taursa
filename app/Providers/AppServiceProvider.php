@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use RuntimeException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -40,6 +41,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if (date_default_timezone_get() !== 'UTC') {
+            throw new RuntimeException(message: sprintf('The PHP default timezone must be UTC, [%s] given.', date_default_timezone_get()));
+        }
+
         Blueprint::macro(name: 'amount', macro: fn(string $column) => $this->decimal(column: $column, total: 40, places: Numbers::AMOUNT_DECIMALS));
         Blueprint::macro(name: 'percent', macro: fn(string $column) => $this->decimal(column: $column, total: 10, places: Numbers::PERCENT_DECIMALS));
 
