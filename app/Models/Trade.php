@@ -9,6 +9,7 @@ use App\Enums\OrderType;
 use App\Enums\TradeOutcome;
 use App\Enums\TradeSource;
 use App\Enums\TradeStatus;
+use App\Support\Numbers;
 use App\Events\TradeClosed;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -131,27 +132,27 @@ final class Trade extends Model
             'direction'           => Direction::class,
             'order_type'          => OrderType::class,
             'status'              => TradeStatus::class,
-            'entry_price'         => 'decimal:10',
-            'initial_stop_loss'   => 'decimal:10',
-            'initial_take_profit' => 'decimal:10',
-            'current_stop_loss'   => 'decimal:10',
-            'current_take_profit' => 'decimal:10',
-            'lot_size'            => 'decimal:10',
-            'risk_amount'         => 'decimal:10',
-            'risk_percent'        => 'decimal:5',
-            'balance_at_entry'    => 'decimal:10',
-            'gross_pnl'           => 'decimal:10',
-            'net_pnl'             => 'decimal:10',
-            'pnl_percent'         => 'decimal:5',
-            'planned_rr'          => 'decimal:10',
-            'conversion_rate'     => 'decimal:10',
-            'commission'          => 'decimal:10',
-            'swap'                => 'decimal:10',
-            'r_multiple'          => 'decimal:10',
-            'average_exit_price'  => 'decimal:10',
-            'exited_lots'         => 'decimal:10',
-            'mae_price'           => 'decimal:10',
-            'mfe_price'           => 'decimal:10',
+            'entry_price'         => Numbers::amountCast(),
+            'initial_stop_loss'   => Numbers::amountCast(),
+            'initial_take_profit' => Numbers::amountCast(),
+            'current_stop_loss'   => Numbers::amountCast(),
+            'current_take_profit' => Numbers::amountCast(),
+            'lot_size'            => Numbers::amountCast(),
+            'risk_amount'         => Numbers::amountCast(),
+            'risk_percent'        => Numbers::percentCast(),
+            'balance_at_entry'    => Numbers::amountCast(),
+            'gross_pnl'           => Numbers::amountCast(),
+            'net_pnl'             => Numbers::amountCast(),
+            'pnl_percent'         => Numbers::percentCast(),
+            'planned_rr'          => Numbers::amountCast(),
+            'conversion_rate'     => Numbers::amountCast(),
+            'commission'          => Numbers::amountCast(),
+            'swap'                => Numbers::amountCast(),
+            'r_multiple'          => Numbers::amountCast(),
+            'average_exit_price'  => Numbers::amountCast(),
+            'exited_lots'         => Numbers::amountCast(),
+            'mae_price'           => Numbers::amountCast(),
+            'mfe_price'           => Numbers::amountCast(),
             'source'              => TradeSource::class,
         ];
     }

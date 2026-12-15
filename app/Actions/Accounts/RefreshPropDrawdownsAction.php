@@ -4,6 +4,7 @@ namespace App\Actions\Accounts;
 
 use App\Models\Account;
 use App\Services\Accounts\AccountBalanceService;
+use App\Support\Numbers;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -26,11 +27,11 @@ final readonly class RefreshPropDrawdownsAction
 
                 $startBalance = $this->balanceService->balanceAt(account: $account, at: $today . ' 00:00:00');
 
-                $dailyAmount = $account->daily_max_drawdown_percent === null ? null : math(precision: 10)->divide(multiply($startBalance, $account->daily_max_drawdown_percent), 100);
+                $dailyAmount = $account->daily_max_drawdown_percent === null ? null : math(precision: Numbers::AMOUNT_DECIMALS)->divide(multiply($startBalance, $account->daily_max_drawdown_percent), 100);
 
-                $maxAmount = $account->max_drawdown_percent === null ? null : math(precision: 10)->divide(multiply($account->balance, $account->max_drawdown_percent), 100);
+                $maxAmount = $account->max_drawdown_percent === null ? null : math(precision: Numbers::AMOUNT_DECIMALS)->divide(multiply($account->balance, $account->max_drawdown_percent), 100);
 
-                $targetAmount = $account->target_percent === null ? null : math(precision: 10)->divide(multiply($account->balance, $account->target_percent), 100);
+                $targetAmount = $account->target_percent === null ? null : math(precision: Numbers::AMOUNT_DECIMALS)->divide(multiply($account->balance, $account->target_percent), 100);
 
                 $account->update([
                     'daily_start_balance'       => $startBalance,

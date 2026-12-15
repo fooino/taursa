@@ -6,6 +6,7 @@ use App\Domain\Data\AdvancedMetrics;
 use App\Domain\Data\ClosedTradeRow;
 use App\Domain\Data\RrrBucket;
 use App\Enums\Direction;
+use App\Support\Numbers;
 use Fooino\Core\Facades\Math;
 
 final readonly class AdvancedMetricsCalculator
@@ -75,9 +76,9 @@ final readonly class AdvancedMetricsCalculator
         $downsideDeviation = is_string($downsideDeviationResult) ? $downsideDeviationResult : '0';
 
         return [
-            $standardDeviation,
-            greaterThan($downsideDeviation, 0) ? divide($mean, $downsideDeviation) : null,
-            greaterThan($standardDeviation, 0) ? divide($mean, $standardDeviation) : null,
+            Numbers::calculated($standardDeviation),
+            greaterThan($downsideDeviation, 0) ? Numbers::calculated(divide($mean, $downsideDeviation)) : null,
+            greaterThan($standardDeviation, 0) ? Numbers::calculated(divide($mean, $standardDeviation)) : null,
         ];
     }
 
@@ -129,8 +130,8 @@ final readonly class AdvancedMetricsCalculator
         }
 
         return [
-            $updrawCount > 0 ? divide($updrawSum, (string) $updrawCount) : null,
-            $drawdownCount > 0 ? divide($drawdownSum, (string) $drawdownCount) : null,
+            $updrawCount > 0 ? Numbers::calculated(divide($updrawSum, (string) $updrawCount)) : null,
+            $drawdownCount > 0 ? Numbers::calculated(divide($drawdownSum, (string) $drawdownCount)) : null,
         ];
     }
 
@@ -183,9 +184,9 @@ final readonly class AdvancedMetricsCalculator
                 }
             }
 
-            $averageRr = divide($rrSum, (string) $count);
-            $requiredWinRate = divide(100, sum('1', $averageRr));
-            $actualWinRate = divide(multiply((string) $wins, 100), (string) $count);
+            $averageRr = Numbers::calculated(divide($rrSum, (string) $count));
+            $requiredWinRate = Numbers::calculated(divide(100, sum('1', $averageRr)));
+            $actualWinRate = Numbers::calculated(divide(multiply((string) $wins, 100), (string) $count));
 
             $status = match (true) {
                 greaterThanOrEqual($actualWinRate, sum($requiredWinRate, 5))      => 'green',

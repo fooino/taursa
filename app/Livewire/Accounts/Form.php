@@ -8,6 +8,7 @@ use App\Enums\AccountType;
 use App\Models\Account;
 use App\Models\Company;
 use App\Support\Accounts\SelectedAccount;
+use App\Support\Numbers;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
@@ -132,14 +133,14 @@ final class Form extends Component
             'balance' => [
                 'required',
                 'numeric',
-                'decimal:0,10',
+                Numbers::amountRule(),
                 'gt:0',
             ],
             'dailyMaxDrawdownPercent' => [
                 Rule::requiredIf($accountType->isProp()),
                 'nullable',
                 'numeric',
-                'decimal:0,5',
+                Numbers::percentRule(),
                 'gt:0',
                 'lte:100',
             ],
@@ -147,7 +148,7 @@ final class Form extends Component
                 Rule::requiredIf($accountType->isProp()),
                 'nullable',
                 'numeric',
-                'decimal:0,5',
+                Numbers::percentRule(),
                 'gt:0',
                 'lte:100',
             ],
@@ -155,7 +156,7 @@ final class Form extends Component
                 Rule::requiredIf($accountType->requiresTarget()),
                 'nullable',
                 'numeric',
-                'decimal:0,5',
+                Numbers::percentRule(),
                 'gt:0',
                 'lte:100',
             ],

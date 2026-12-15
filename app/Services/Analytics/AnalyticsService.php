@@ -19,6 +19,7 @@ use App\Domain\Data\ReportDataset;
 use App\Domain\Data\ReportFilter;
 use App\Domain\Services\ExcursionCalculator;
 use App\Queries\Analytics\ClosedTradeReportQuery;
+use App\Support\Numbers;
 use Throwable;
 
 final readonly class AnalyticsService
@@ -87,7 +88,7 @@ final readonly class AnalyticsService
 
             $drawdown = subtract($peak, $equity);
             $drawdownPercent = greaterThan($peak, 0)
-                ? divide(multiply($drawdown, 100), $peak)
+                ? Numbers::calculated(divide(multiply($drawdown, 100), $peak))
                 : '0';
 
             $points[] = new EquityPoint(
@@ -226,12 +227,12 @@ final readonly class AnalyticsService
             }
         }
 
-        $winRate = $total > 0 ? divide(multiply((string) $wins, 100), (string) $total) : '0';
+        $winRate = $total > 0 ? Numbers::calculated(divide(multiply((string) $wins, 100), (string) $total)) : '0';
         $avgWin = $wins > 0 ? divide($grossProfit, (string) $wins) : null;
         $avgLoss = $losses > 0 ? divide($grossLoss, (string) $losses) : null;
-        $profitFactor = greaterThan($grossLoss, 0) ? divide($grossProfit, $grossLoss) : null;
+        $profitFactor = greaterThan($grossLoss, 0) ? Numbers::calculated(divide($grossProfit, $grossLoss)) : null;
         $payoffRatio = $avgWin !== null && $avgLoss !== null && greaterThan($avgLoss, 0)
-            ? divide($avgWin, $avgLoss)
+            ? Numbers::calculated(divide($avgWin, $avgLoss))
             : null;
 
         return new PerformanceSummary(
@@ -244,7 +245,7 @@ final readonly class AnalyticsService
             grossLoss: $grossLoss,
             profitFactor: $profitFactor,
             winRate: $winRate,
-            avgR: $rCount > 0 ? divide($rSum, (string) $rCount) : null,
+            avgR: $rCount > 0 ? Numbers::calculated(divide($rSum, (string) $rCount)) : null,
             expectancy: $total > 0 ? divide($net, (string) $total) : '0',
             avgWin: $avgWin,
             avgLoss: $avgLoss,
@@ -256,9 +257,9 @@ final readonly class AnalyticsService
             maxWinStreak: $maxWinStreak,
             maxLossStreak: $maxLossStreak,
             currentStreak: $currentStreak,
-            avgMaeR: $maeCount > 0 ? divide($maeSum, (string) $maeCount) : null,
-            avgMfeR: $mfeCount > 0 ? divide($mfeSum, (string) $mfeCount) : null,
-            avgPlannedRr: $plannedCount > 0 ? divide($plannedSum, (string) $plannedCount) : null,
+            avgMaeR: $maeCount > 0 ? Numbers::calculated(divide($maeSum, (string) $maeCount)) : null,
+            avgMfeR: $mfeCount > 0 ? Numbers::calculated(divide($mfeSum, (string) $mfeCount)) : null,
+            avgPlannedRr: $plannedCount > 0 ? Numbers::calculated(divide($plannedSum, (string) $plannedCount)) : null,
             avgHoldSeconds: $holdCount > 0 ? intdiv($holdSum, $holdCount) : null,
             movedStopCount: $movedStopCount,
             riskFreeCount: $riskFreeCount,
@@ -367,7 +368,7 @@ final readonly class AnalyticsService
             }
 
             $realizedR = $row->rMultiple;
-            $capture = divide(multiply($realizedR, 100), $mfeR);
+            $capture = Numbers::calculated(divide(multiply($realizedR, 100), $mfeR));
 
             if (greaterThanOrEqual($mfeR, 1) && lessThan($realizedR, 1)) {
                 $earlyExits++;
@@ -391,8 +392,8 @@ final readonly class AnalyticsService
             points: $points,
             total: $count,
             earlyExits: $earlyExits,
-            averageCapturePercent: $count > 0 ? divide($captureSum, (string) $count) : null,
-            totalLeftR: $count > 0 ? $leftSum : null,
+            averageCapturePercent: $count > 0 ? Numbers::calculated(divide($captureSum, (string) $count)) : null,
+            totalLeftR: $count > 0 ? Numbers::calculated($leftSum) : null,
         );
     }
 
@@ -441,8 +442,8 @@ final readonly class AnalyticsService
             netWithoutTop3: subtract($net, $top3),
             netWithoutTop5: subtract($net, $top5),
             largestWinner: $largestWinner,
-            largestWinnerShare: greaterThan($grossProfit, 0) ? divide(multiply($largestWinner, 100), $grossProfit) : null,
-            topFivePercentShare: greaterThan($grossProfit, 0) ? divide(multiply($topFivePercent, 100), $grossProfit) : null,
+            largestWinnerShare: greaterThan($grossProfit, 0) ? Numbers::calculated(divide(multiply($largestWinner, 100), $grossProfit)) : null,
+            topFivePercentShare: greaterThan($grossProfit, 0) ? Numbers::calculated(divide(multiply($topFivePercent, 100), $grossProfit)) : null,
             tradesFor50Percent: $this->tradesToReach(rows: $sorted, targetShare: 50),
             tradesFor80Percent: $this->tradesToReach(rows: $sorted, targetShare: 80),
         );
@@ -509,10 +510,10 @@ final readonly class AnalyticsService
         $delta = null;
 
         if ($currentValue !== null && $baselineValue !== null && !isZero($baselineValue)) {
-            $delta = divide(
+            $delta = Numbers::calculated(divide(
                 multiply(subtract($currentValue, $baselineValue), 100),
                 $this->absolute($baselineValue),
-            );
+            ));
         }
 
         return new MetricDelta(
@@ -743,9 +744,9 @@ final readonly class AnalyticsService
             count: $count,
             wins: $wins,
             netPnl: $net,
-            avgR: $rCount > 0 ? divide($rSum, (string) $rCount) : null,
-            winRate: $count > 0 ? divide(multiply((string) $wins, 100), (string) $count) : null,
-            profitFactor: greaterThan($grossLoss, 0) ? divide($grossProfit, $grossLoss) : null,
+            avgR: $rCount > 0 ? Numbers::calculated(divide($rSum, (string) $rCount)) : null,
+            winRate: $count > 0 ? Numbers::calculated(divide(multiply((string) $wins, 100), (string) $count)) : null,
+            profitFactor: greaterThan($grossLoss, 0) ? Numbers::calculated(divide($grossProfit, $grossLoss)) : null,
         );
     }
 
@@ -822,8 +823,8 @@ final readonly class AnalyticsService
             label: $label,
             count: $count,
             netPnl: $net,
-            avgR: $rCount > 0 ? divide($rSum, (string) $rCount) : null,
-            winRate: $count > 0 ? divide(multiply((string) $wins, 100), (string) $count) : '0',
+            avgR: $rCount > 0 ? Numbers::calculated(divide($rSum, (string) $rCount)) : null,
+            winRate: $count > 0 ? Numbers::calculated(divide(multiply((string) $wins, 100), (string) $count)) : '0',
         );
     }
 

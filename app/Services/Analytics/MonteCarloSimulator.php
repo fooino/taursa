@@ -6,6 +6,7 @@ use App\Domain\Data\ClosedTradeRow;
 use App\Domain\Data\DistributionBucket;
 use App\Domain\Data\MonteCarloBand;
 use App\Domain\Data\MonteCarloReport;
+use App\Support\Numbers;
 
 final readonly class MonteCarloSimulator
 {
@@ -147,6 +148,6 @@ final readonly class MonteCarloSimulator
 
     private function fromMicro(int $value): string
     {
-        return divide((string) $value, (string) self::SCALE);
+        return Numbers::calculated(divide((string) $value, (string) self::SCALE));
     }
 }

@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Events\TradeClosed;
 use App\Listeners\RecalculateAccountBalanceListener;
 use App\Support\Accounts\SelectedAccount;
+use App\Support\Numbers;
 use App\Support\Timezone\TimezoneContext;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -39,8 +40,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Blueprint::macro(name: 'amount', macro: fn(string $column) => $this->decimal(column: $column, total: 40, places: 10));
-        Blueprint::macro(name: 'percent', macro: fn(string $column) => $this->decimal(column: $column, total: 10, places: 5));
+        Blueprint::macro(name: 'amount', macro: fn(string $column) => $this->decimal(column: $column, total: 40, places: Numbers::AMOUNT_DECIMALS));
+        Blueprint::macro(name: 'percent', macro: fn(string $column) => $this->decimal(column: $column, total: 10, places: Numbers::PERCENT_DECIMALS));
 
         $this->configureDefaults();
         $this->configureRateLimiting();

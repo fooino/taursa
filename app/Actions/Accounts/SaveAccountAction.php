@@ -5,6 +5,7 @@ namespace App\Actions\Accounts;
 use App\Domain\Data\AccountData;
 use App\Jobs\RefreshPropDrawdownsJob;
 use App\Models\Account;
+use App\Support\Numbers;
 use Illuminate\Support\Facades\DB;
 
 final readonly class SaveAccountAction
@@ -24,8 +25,8 @@ final readonly class SaveAccountAction
                 'daily_max_drawdown_percent' => $data->dailyMaxDrawdownPercent,
                 'max_drawdown_percent'       => $data->maxDrawdownPercent,
                 'target_percent'             => $data->targetPercent,
-                'max_drawdown_amount'        => $data->maxDrawdownPercent === null ? null : math(precision: 10)->divide(multiply($balance, $data->maxDrawdownPercent), 100),
-                'target_amount'              => $data->targetPercent === null ? null : math(precision: 10)->divide(multiply($balance, $data->targetPercent), 100),
+                'max_drawdown_amount'        => $data->maxDrawdownPercent === null ? null : math(precision: Numbers::AMOUNT_DECIMALS)->divide(multiply($balance, $data->maxDrawdownPercent), 100),
+                'target_amount'              => $data->targetPercent === null ? null : math(precision: Numbers::AMOUNT_DECIMALS)->divide(multiply($balance, $data->targetPercent), 100),
                 'daily_max_drawdown_amount'  => null,
                 'daily_start_balance'        => null,
                 'drawdowns_calculated_on'    => null,

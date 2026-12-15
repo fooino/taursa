@@ -8,6 +8,7 @@ use App\Enums\SymbolType;
 use App\Livewire\Concerns\ReordersByPriority;
 use App\Models\Company;
 use App\Models\Symbol;
+use App\Support\Numbers;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -225,13 +226,13 @@ final class Index extends Component
                 'contractSize' => [
                     'required',
                     'numeric',
-                    'decimal:0,10',
+                    Numbers::amountRule(),
                     'gt:0',
                 ],
                 'pointSize' => [
                     'required',
                     'numeric',
-                    'decimal:0,10',
+                    Numbers::amountRule(),
                     'gt:0',
                 ],
                 'logo' => [

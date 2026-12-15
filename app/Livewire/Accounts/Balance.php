@@ -6,6 +6,7 @@ use App\Actions\Accounts\SaveAccountTransactionAction;
 use App\Domain\Data\AccountTransactionData;
 use App\Enums\AccountTransactionType;
 use App\Models\Account;
+use App\Support\Numbers;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
@@ -118,7 +119,7 @@ final class Balance extends Component
                 'amount' => [
                     'required',
                     'numeric',
-                    'decimal:0,10',
+                    Numbers::amountRule(),
                     'gt:0',
                     function (string $attribute, mixed $value, Closure $fail): void {
                         $this->ensureWithdrawalCoversBalance(amount: $value, fail: $fail);

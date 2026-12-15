@@ -12,6 +12,7 @@ use App\Domain\Services\PlannedRewardRiskCalculator;
 use App\Domain\Services\TradeResultCalculator;
 use App\Enums\TradeStatus;
 use App\Models\Trade;
+use App\Support\Numbers;
 use Illuminate\Support\Facades\DB;
 
 final readonly class RecalculateTradeResultAction
@@ -115,10 +116,10 @@ final readonly class RecalculateTradeResultAction
                 $attributes['r_multiple'] = $result->rMultiple;
 
                 if ($trade->balance_at_entry !== null && greaterThan($trade->balance_at_entry, 0)) {
-                    $attributes['pnl_percent'] = divide(
+                    $attributes['pnl_percent'] = Numbers::calculated(divide(
                         multiply($result->pnl->netPnl, 100),
                         $trade->balance_at_entry,
-                    );
+                    ));
                 }
                 $attributes['average_exit_price'] = $result->pnl->averageExitPrice;
 

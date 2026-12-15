@@ -22,6 +22,7 @@ use App\Models\Symbol;
 use App\Models\Tag;
 use App\Models\Trade;
 use App\Support\Accounts\SelectedAccount;
+use App\Support\Numbers;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -435,55 +436,55 @@ final class Form extends Component
             'entry_price' => [
                 'required',
                 'numeric',
-                'decimal:0,10',
+                Numbers::amountRule(),
                 'gt:0',
             ],
             'initial_stop_loss' => [
                 Rule::requiredIf($requiresStop),
                 'nullable',
                 'numeric',
-                'decimal:0,10',
+                Numbers::amountRule(),
                 'gt:0',
             ],
             'initial_take_profit' => [
                 'nullable',
                 'numeric',
-                'decimal:0,10',
+                Numbers::amountRule(),
                 'gt:0',
             ],
             'lot_size' => [
                 'required',
                 'numeric',
-                'decimal:0,10',
+                Numbers::amountRule(),
                 'gt:0',
             ],
             'conversion_rate' => [
                 'required',
                 'numeric',
-                'decimal:0,10',
+                Numbers::amountRule(),
                 'gt:0',
             ],
             'commission' => [
                 'required',
                 'numeric',
-                'decimal:0,10',
+                Numbers::amountRule(),
                 'min:0',
             ],
             'swap' => [
                 'required',
                 'numeric',
-                'decimal:0,10',
+                Numbers::amountRule(),
             ],
             'mae_price' => [
                 'nullable',
                 'numeric',
-                'decimal:0,10',
+                Numbers::amountRule(),
                 'gt:0',
             ],
             'mfe_price' => [
                 'nullable',
                 'numeric',
-                'decimal:0,10',
+                Numbers::amountRule(),
                 'gt:0',
             ],
             'notes' => [
@@ -530,13 +531,13 @@ final class Form extends Component
                 Rule::requiredIf($requiresExit),
                 'nullable',
                 'numeric',
-                'decimal:0,10',
+                Numbers::amountRule(),
                 'gt:0',
             ],
             'exit_lots' => [
                 'nullable',
                 'numeric',
-                'decimal:0,10',
+                Numbers::amountRule(),
                 'gt:0',
             ],
             'exit_note' => [

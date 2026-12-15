@@ -31,7 +31,7 @@ describe('Trade model', function (): void {
         $trade = Trade::factory()->create([
             'symbol_id'        => $symbol->id,
             'opened_at'        => '2026-11-29 10:37:00',
-            'balance_at_entry' => '10000.0000000000',
+            'balance_at_entry' => '10000.000000000000',
         ])->fresh();
 
         expect($trade->account)->toBeInstanceOf(Account::class)
@@ -43,25 +43,25 @@ describe('Trade model', function (): void {
             ->and($trade->source)->toBe(TradeSource::Manual)
             ->and($trade->opened_at)->toBe('2026-11-29 10:37:00')
             ->and($trade->closed_at)->toBeNull()
-            ->and($trade->entry_price)->toBe('4020.0000000000')
-            ->and($trade->initial_stop_loss)->toBe('4010.0000000000')
-            ->and($trade->initial_take_profit)->toBe('4040.0000000000')
-            ->and($trade->current_stop_loss)->toBe('4010.0000000000')
-            ->and($trade->current_take_profit)->toBe('4040.0000000000')
-            ->and($trade->lot_size)->toBe('0.0500000000')
-            ->and($trade->risk_amount)->toBe('50.0000000000')
+            ->and($trade->entry_price)->toBe('4020.000000000000')
+            ->and($trade->initial_stop_loss)->toBe('4010.000000000000')
+            ->and($trade->initial_take_profit)->toBe('4040.000000000000')
+            ->and($trade->current_stop_loss)->toBe('4010.000000000000')
+            ->and($trade->current_take_profit)->toBe('4040.000000000000')
+            ->and($trade->lot_size)->toBe('0.050000000000')
+            ->and($trade->risk_amount)->toBe('50.000000000000')
             ->and($trade->risk_percent)->toBe('0.50000')
-            ->and($trade->balance_at_entry)->toBe('10000.0000000000')
+            ->and($trade->balance_at_entry)->toBe('10000.000000000000')
             ->and($trade->gross_pnl)->toBeNull()
             ->and($trade->net_pnl)->toBeNull()
             ->and($trade->pnl_percent)->toBeNull()
-            ->and($trade->planned_rr)->toBe('2.0000000000')
-            ->and($trade->conversion_rate)->toBe('1.0000000000')
-            ->and($trade->commission)->toBe('0.0000000000')
-            ->and($trade->swap)->toBe('0.0000000000')
+            ->and($trade->planned_rr)->toBe('2.000000000000')
+            ->and($trade->conversion_rate)->toBe('1.000000000000')
+            ->and($trade->commission)->toBe('0.000000000000')
+            ->and($trade->swap)->toBe('0.000000000000')
             ->and($trade->r_multiple)->toBeNull()
             ->and($trade->average_exit_price)->toBeNull()
-            ->and($trade->exited_lots)->toBe('0.0000000000')
+            ->and($trade->exited_lots)->toBe('0.000000000000')
             ->and($trade->mae_price)->toBeNull()
             ->and($trade->mfe_price)->toBeNull()
             ->and($trade->became_risk_free_at)->toBeNull()
@@ -74,11 +74,11 @@ describe('Trade model', function (): void {
             'entry_price'         => '4020.5000000000',
             'initial_stop_loss'   => '4010.2500000000',
             'initial_take_profit' => '4040.7500000000',
-            'current_stop_loss'   => '4012.0000000000',
-            'current_take_profit' => '4045.0000000000',
+            'current_stop_loss'   => '4012.000000000000',
+            'current_take_profit' => '4045.000000000000',
             'risk_amount'         => '50.5000000000',
             'risk_percent'        => '0.50000',
-            'balance_at_entry'    => '10000.0000000000',
+            'balance_at_entry'    => '10000.000000000000',
             'gross_pnl'           => '100.5000000000',
             'net_pnl'             => '98.2500000000',
             'pnl_percent'         => '1.25000',
@@ -87,9 +87,9 @@ describe('Trade model', function (): void {
             'swap'                => '-1.2500000000',
             'r_multiple'          => '1.9800000000',
             'average_exit_price'  => '4040.1000000000',
-            'exited_lots'         => '0.0500000000',
-            'mae_price'           => '4015.0000000000',
-            'mfe_price'           => '4035.0000000000',
+            'exited_lots'         => '0.050000000000',
+            'mae_price'           => '4015.000000000000',
+            'mfe_price'           => '4035.000000000000',
         ]);
 
         expect($trade->entry_price_prettified)->toBe('4,020.5')
@@ -380,7 +380,7 @@ describe('Trade model', function (): void {
     it('computes remaining lots, open and closed flags and the outcome', function (): void {
 
         $partial = Trade::factory()->create([
-            'lot_size'    => '1.0000000000',
+            'lot_size'    => '1.000000000000',
             'exited_lots' => '0.4000000000',
         ]);
 
@@ -398,7 +398,7 @@ describe('Trade model', function (): void {
 
         $win = Trade::factory()->closedWin()->create();
         $loss = Trade::factory()->closedLoss()->create();
-        $breakeven = Trade::factory()->closedWin()->create(['net_pnl' => '0.0000000000']);
+        $breakeven = Trade::factory()->closedWin()->create(['net_pnl' => '0.000000000000']);
 
         expect($win->isClosed())->toBeTrue()
             ->and($win->isOpen())->toBeFalse()

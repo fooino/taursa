@@ -11,6 +11,7 @@ use App\Domain\Exceptions\InvalidTradeException;
 use App\Domain\Services\ExcursionCalculator;
 use App\Models\Trade;
 use App\Services\Trades\TradeTimeline;
+use App\Support\Numbers;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
@@ -107,14 +108,14 @@ final class Show extends Component
             'exit_price' => [
                 'required',
                 'numeric',
-                'decimal:0,10',
+                Numbers::amountRule(),
                 'gt:0',
             ],
             'exit_lots' => [
                 Rule::requiredIf($this->activeAction !== 'close'),
                 'nullable',
                 'numeric',
-                'decimal:0,10',
+                Numbers::amountRule(),
                 'gt:0',
             ],
             'exit_at' => [
@@ -161,7 +162,7 @@ final class Show extends Component
             'level_price' => [
                 'required',
                 'numeric',
-                'decimal:0,10',
+                Numbers::amountRule(),
                 'gt:0',
             ],
             'level_at' => [
@@ -201,7 +202,7 @@ final class Show extends Component
             'level_price' => [
                 'required',
                 'numeric',
-                'decimal:0,10',
+                Numbers::amountRule(),
                 'gt:0',
             ],
             'level_at' => [

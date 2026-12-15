@@ -6,6 +6,7 @@ use App\Domain\Contracts\RiskCalculator;
 use App\Domain\Data\RiskInput;
 use App\Domain\Data\RiskResult;
 use App\Domain\Exceptions\InvalidRiskException;
+use App\Support\Numbers;
 
 final readonly class DefaultRiskCalculator implements RiskCalculator
 {
@@ -27,7 +28,7 @@ final readonly class DefaultRiskCalculator implements RiskCalculator
         }
 
         $riskAmount = multiply($riskPerUnit, $input->contractSize, $input->lotSize, $input->conversionRate);
-        $riskPercent = divide(multiply($riskAmount, 100), $input->accountBalance);
+        $riskPercent = Numbers::calculated(divide(multiply($riskAmount, 100), $input->accountBalance));
 
         return new RiskResult(
             riskPerUnit: $riskPerUnit,
