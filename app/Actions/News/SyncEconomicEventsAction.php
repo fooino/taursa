@@ -25,7 +25,7 @@ final readonly class SyncEconomicEventsAction
         if (
             $force === false &&
             is_string($lastSync) &&
-            strtotime($lastSync . ' UTC') > strtotime(nowUtc() . ' UTC') - ($ttlMinutes * 60)
+            strtotime($lastSync) > strtotime(nowUtc()) - ($ttlMinutes * 60)
         ) {
             return 0;
         }
@@ -46,6 +46,7 @@ final readonly class SyncEconomicEventsAction
             DB::transaction(function () use ($events): void {
 
                 foreach ($events as $event) {
+
                     EconomicEvent::query()->updateOrCreate(
                         attributes: [
                             'source'      => $event->source->value,
@@ -73,6 +74,8 @@ final readonly class SyncEconomicEventsAction
             );
 
             return count($events);
+
+            // 
         } finally {
             $lock->release();
         }

@@ -17,12 +17,30 @@ final readonly class ForexFactoryEconomicCalendarProvider implements EconomicCal
      */
     public function fetch(string $from, string $to): array
     {
+        return $this->eventsFromPayload(
+            payload: $this->requestPayload(),
+            from: $from,
+            to: $to,
+        );
+    }
+
+    /**
+     * Download and decode the weekly feed.
+     *
+     * @return array<int, mixed>
+     */
+    private function requestPayload(): array
+    {
         try {
-            $response = Http::timeout(15)
+
+            $response = Http::timeout(seconds: 15)
                 ->acceptJson()
                 ->get((string) config('news.drivers.forexfactory.url'))
                 ->throw();
+
+            //
         } catch (Throwable $exception) {
+
             throw new EconomicCalendarUnavailableException(
                 message: 'The free Forex Factory calendar feed is unavailable right now.',
                 previous: $exception,
@@ -32,41 +50,57 @@ final readonly class ForexFactoryEconomicCalendarProvider implements EconomicCal
         $payload = $response->json();
 
         if (!is_array($payload)) {
+
             throw new EconomicCalendarUnavailableException(message: 'The economic calendar feed returned an unexpected payload.');
         }
 
+        return $payload;
+    }
+
+    /**
+     * Map feed rows to normalized events inside the requested range.
+     *
+     * @param  array<int, mixed>  $payload
+     * @return list<EconomicEventData>
+     */
+    private function eventsFromPayload(array $payload, string $from, string $to): array
+    {
         $events = [];
 
         foreach ($payload as $row) {
+
             if (!is_array($row)) {
                 continue;
             }
 
-            $impact = EconomicEventImpact::tryFrom(strtolower(trim((string) ($row['impact'] ?? ''))));
+            $row = prepareInput(value: $row);
 
-            if (!in_array($impact, [EconomicEventImpact::High, EconomicEventImpact::Medium], true)) {
+            if (!is_array($row)) {
                 continue;
             }
 
-            try {
-                $rawDate = trim((string) ($row['date'] ?? ''));
-                $timestamp = strtotime($rawDate);
+            $impact = EconomicEventImpact::tryFrom(value: strtolower((string) ($row['impact'] ?? '')));
 
-                if ($timestamp === false) {
-                    continue;
-                }
+            if (!in_array(needle: $impact, haystack: [EconomicEventImpact::High, EconomicEventImpact::Medium], strict: true)) {
 
-                $scheduledAt = gmdate(STANDARD_DATE_TIME_FORMAT, $timestamp);
-            } catch (Throwable) {
                 continue;
             }
+
+            $rawDate = (string) ($row['date'] ?? '');
+            $timestamp = strtotime($rawDate);
+
+            if ($timestamp === false) {
+                continue;
+            }
+
+            $scheduledAt = date(STANDARD_DATE_TIME_FORMAT, $timestamp);
 
             if ($scheduledAt < $from || $scheduledAt > $to) {
                 continue;
             }
 
-            $title = trim((string) ($row['title'] ?? ''));
-            $currency = strtoupper(trim((string) ($row['country'] ?? '')));
+            $title = (string) ($row['title'] ?? '');
+            $currency = strtoupper((string) ($row['country'] ?? ''));
 
             if ($title === '' || $currency === '') {
                 continue;

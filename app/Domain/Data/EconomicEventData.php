@@ -19,7 +19,7 @@ final readonly class EconomicEventData
         public string $title,
         public string $currency,
         public string $scheduledAt,
-        public EconomicEventImpact $impact = EconomicEventImpact::High,
+        public EconomicEventImpact $impact,
         public string|null $actual = null,
         public string|null $forecast = null,
         public string|null $previous = null,
