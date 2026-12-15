@@ -272,7 +272,7 @@ final class Trade extends Model
     public function forAccount(Builder $query, int|float|null $accountId = null): void
     {
         if ($accountId !== null) {
-            $query->where(column: $query->qualifyColumn(column: 'account_id'), value: $accountId);
+            $query->where(column: $this->qualifyColumn(column: 'account_id'), value: $accountId);
         }
     }
 
@@ -280,7 +280,7 @@ final class Trade extends Model
     public function forSymbol(Builder $query, int|float|null $symbolId = null): void
     {
         if ($symbolId !== null) {
-            $query->where(column: $query->qualifyColumn(column: 'symbol_id'), value: $symbolId);
+            $query->where(column: $this->qualifyColumn(column: 'symbol_id'), value: $symbolId);
         }
     }
 
@@ -288,7 +288,7 @@ final class Trade extends Model
     public function withDirection(Builder $query, Direction|string|null $direction = null): void
     {
         if ($direction !== null) {
-            $query->where(column: $query->qualifyColumn(column: 'direction'), value: $direction instanceof Direction ? $direction->value : $direction);
+            $query->where(column: $this->qualifyColumn(column: 'direction'), value: $direction instanceof Direction ? $direction->value : $direction);
         }
     }
 
@@ -296,7 +296,7 @@ final class Trade extends Model
     public function withOrderType(Builder $query, OrderType|string|null $orderType = null): void
     {
         if ($orderType !== null) {
-            $query->where(column: $query->qualifyColumn(column: 'order_type'), value: $orderType instanceof OrderType ? $orderType->value : $orderType);
+            $query->where(column: $this->qualifyColumn(column: 'order_type'), value: $orderType instanceof OrderType ? $orderType->value : $orderType);
         }
     }
 
@@ -304,20 +304,20 @@ final class Trade extends Model
     public function withStatus(Builder $query, TradeStatus|string|null $status = null): void
     {
         if ($status !== null) {
-            $query->where(column: $query->qualifyColumn(column: 'status'), value: $status instanceof TradeStatus ? $status->value : $status);
+            $query->where(column: $this->qualifyColumn(column: 'status'), value: $status instanceof TradeStatus ? $status->value : $status);
         }
     }
 
     #[Scope]
     public function open(Builder $query): void
     {
-        $query->where(column: $this->qualifyColumn(column: 'status'), value: TradeStatus::Open->value);
+        $this->withStatus(query: $query, status: TradeStatus::Open);
     }
 
     #[Scope]
     public function closed(Builder $query): void
     {
-        $query->where(column: $this->qualifyColumn(column: 'status'), value: TradeStatus::Closed->value);
+        $this->withStatus(query: $query, status: TradeStatus::Closed);
     }
 
     #[Scope]

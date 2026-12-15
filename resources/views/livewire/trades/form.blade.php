@@ -1,22 +1,4 @@
 <div class="space-y-6">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        <a href="{{ $tradeId ? route('trades.show', $tradeId) : route('trades.index') }}" wire:navigate class="inline-flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted transition-colors hover:text-ink">
-            <x-ui.icon name="chevron-left" class="size-3.5" />
-            {{ $tradeId ? 'Back to trade' : 'All trades' }}
-        </a>
-
-        <div class="flex items-center gap-2">
-            <x-ui.button href="{{ $tradeId ? route('trades.show', $tradeId) : route('trades.index') }}" variant="ghost" size="sm">Cancel</x-ui.button>
-            <x-ui.button type="submit" form="trade-form" size="sm" icon="check">{{ $tradeId ? 'Save changes' : 'Log trade' }}</x-ui.button>
-        </div>
-    </div>
-
-    <x-ui.page-header
-        :title="$tradeId ? 'Edit trade' : 'New trade'"
-        eyebrow="Taursa"
-        :description="$tradeId ? 'Correct the plan, notes or review. Management events live on the trade page.' : 'Record the plan first. The management timeline and result are what make the data useful later.'"
-    />
-
     @if ($errors->has('form'))
         <x-ui.alert variant="danger">{{ $errors->first('form') }}</x-ui.alert>
     @endif
@@ -46,7 +28,7 @@
                     </x-ui.select>
 
                     <div class="space-y-1.5">
-                        <span class="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Direction</span>
+                        <span class="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Direction<span class="ml-1 text-negative">*</span></span>
                         <div class="grid grid-cols-2 gap-1 border border-line bg-canvas p-1">
                             <button
                                 type="button"
@@ -66,20 +48,20 @@
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">
-                        <x-ui.select name="order_type" label="Order type" wire:model="order_type">
+                        <x-ui.select name="order_type" label="Order type" wire:model="order_type" required>
                             @foreach ($orderTypes as $type)
                                 <option value="{{ $type->value }}">{{ $type->label() }}</option>
                             @endforeach
                         </x-ui.select>
 
-                        <x-ui.select name="status" label="State" wire:model.live="status">
+                        <x-ui.select name="status" label="State" wire:model.live="status" required>
                             @foreach ($tradeStatuses as $tradeStatus)
                                 <option value="{{ $tradeStatus->value }}">{{ $tradeStatus->label() }}</option>
                             @endforeach
                         </x-ui.select>
                     </div>
 
-                    <x-ui.datetime name="opened_at" label="Entry time" model="opened_at" :value="$opened_at" hint="Shown in your browser timezone; stored in UTC." />
+                    <x-ui.datetime name="opened_at" label="Entry time" model="opened_at" :value="$opened_at" hint="Shown in your browser timezone; stored in UTC." required />
                     <div class="flex items-end">
                         @if ($account && $symbol)
                             <div class="w-full border border-line bg-canvas px-3 py-2.5">
@@ -94,6 +76,14 @@
             <x-ui.card title="Initial plan" description="The numbers you had before the market started moving.">
                 <div class="grid gap-4 sm:grid-cols-2">
                     <x-ui.input
+                        name="lot_size"
+                        label="Lot size"
+                        wire:model.live.debounce.400ms="lot_size"
+                        inputmode="decimal"
+                        placeholder="0.01"
+                        required
+                    />
+                    <x-ui.input
                         name="entry_price"
                         label="Entry price"
                         wire:model.live.debounce.400ms="entry_price"
@@ -107,8 +97,7 @@
                         wire:model.live.debounce.400ms="initial_stop_loss"
                         inputmode="decimal"
                         placeholder="0.00"
-                        :optional="! in_array($status, ['open', 'closed'], true)"
-                        :required="in_array($status, ['open', 'closed'], true)"
+                        required
                     />
                     <x-ui.input
                         name="initial_take_profit"
@@ -118,15 +107,10 @@
                         placeholder="Optional"
                         optional
                     />
-                    <x-ui.input
-                        name="lot_size"
-                        label="Lot size"
-                        wire:model.live.debounce.400ms="lot_size"
-                        inputmode="decimal"
-                        placeholder="0.01"
-                        required
-                    />
 
+                    <x-ui.input name="commission" label="Commission cost" wire:model="commission" inputmode="decimal" hint="Positive cost, e.g. 2.50." required />
+                    <x-ui.input name="swap" label="Swap" wire:model="swap" inputmode="decimal" hint="Signed: positive credit, negative charge." required />
+                    
                     @if ($conversionRequired)
                         <x-ui.input
                             name="conversion_rate"
@@ -137,9 +121,13 @@
                             required
                         />
                     @endif
+                </div>
 
-                    <x-ui.input name="commission" label="Commission cost" wire:model="commission" inputmode="decimal" hint="Positive cost, e.g. 2.50." required />
-                    <x-ui.input name="swap" label="Swap" wire:model="swap" inputmode="decimal" hint="Signed: positive credit, negative charge." required />
+                <div class="mt-5 border-t border-line pt-5">
+                    @include('livewire.trades.partials.emotions', [
+                        'phase' => $emotionPhases['before']['phase'],
+                        'ids'   => $emotionPhases['before']['ids'],
+                    ])
                 </div>
 
                 @if ($status === 'closed' && $tradeId === null)
@@ -162,12 +150,24 @@
                         <a href="{{ route('trades.show', $tradeId) }}" class="text-brand underline decoration-brand/40 underline-offset-2">trade timeline</a>.
                     </div>
                 @endif
+
+                @if ($status === 'closed')
+                    <div class="mt-5 border-t border-line pt-5">
+                        @include('livewire.trades.partials.emotions', [
+                            'phase' => $emotionPhases['after']['phase'],
+                            'ids'   => $emotionPhases['after']['ids'],
+                        ])
+                    </div>
+                @endif
             </x-ui.card>
 
             <x-ui.card title="Excursion and review" description="Optional chart extremes and the qualitative story.">
                 <div class="grid gap-4 sm:grid-cols-2">
+                    
                     <x-ui.input name="mae_price" label="MAE price" wire:model="mae_price" inputmode="decimal" hint="Worst adverse price reached." optional />
+                    
                     <x-ui.input name="mfe_price" label="MFE price" wire:model="mfe_price" inputmode="decimal" hint="Best favorable price reached." optional />
+                
                 </div>
 
                 <div class="mt-4">
@@ -206,7 +206,7 @@
             <x-ui.card title="Tags" description="Search or create — Enter saves a new tag.">
                 <div class="flex flex-wrap gap-1.5">
                     @foreach ($this->selectedTags as $selectedTag)
-                        <button type="button" wire:click="removeTag({{ $selectedTag->id }})" class="group inline-flex items-center gap-1.5 border px-2 py-1 text-[12px]" style="color: {{ $selectedTag->color }}; border-color: color-mix(in srgb, {{ $selectedTag->color }} 40%, transparent); background-color: color-mix(in srgb, {{ $selectedTag->color }} 10%, transparent);">
+                        <button type="button" wire:click="removeTag({{ $selectedTag->id }})" class="group inline-flex cursor-pointer items-center gap-1.5 border px-2 py-1 text-[12px]" style="color: {{ $selectedTag->color }}; border-color: color-mix(in srgb, {{ $selectedTag->color }} 40%, transparent); background-color: color-mix(in srgb, {{ $selectedTag->color }} 10%, transparent);">
                             {{ $selectedTag->name }}
                             <x-ui.icon name="x" class="size-3 opacity-60 group-hover:opacity-100" />
                         </button>
@@ -221,7 +221,7 @@
                         placeholder="Find or create tag…"
                         class="h-9 min-w-0 flex-1 rounded-[4px] border border-line bg-canvas px-3 text-[12px] text-ink placeholder:text-muted focus:border-brand/60 focus:outline-none focus:ring-1 focus:ring-brand/20"
                     />
-                    <button type="button" wire:click="addTagFromSearch" class="flex size-9 items-center justify-center border border-line text-muted hover:border-brand/50 hover:text-brand" aria-label="Add tag" title="Add tag">
+                    <button type="button" wire:click="addTagFromSearch" class="flex size-9 cursor-pointer items-center justify-center border border-line text-muted hover:border-brand/50 hover:text-brand" aria-label="Add tag" title="Add tag">
                         <x-ui.icon name="plus" class="size-4" />
                     </button>
                 </div>
@@ -229,7 +229,7 @@
                 @if (trim($tag_search) !== '')
                     <div class="mt-2 border border-line bg-canvas">
                         @forelse ($this->tagSuggestions as $suggestion)
-                            <button type="button" wire:click="toggleTag({{ $suggestion->id }})" class="flex w-full items-center justify-between border-b border-line px-3 py-2 text-left text-[12px] text-muted last:border-0 hover:bg-raised hover:text-ink">
+                            <button type="button" wire:click="toggleTag({{ $suggestion->id }})" class="flex w-full cursor-pointer items-center justify-between border-b border-line px-3 py-2 text-left text-[12px] text-muted last:border-0 hover:bg-raised hover:text-ink">
                                 <span class="flex items-center gap-2">
                                     <span class="inline-block size-2" style="background-color: {{ $suggestion->color }}"></span>
                                     <span>{{ $suggestion->name }}</span>
@@ -241,55 +241,6 @@
                         @endforelse
                     </div>
                 @endif
-            </x-ui.card>
-
-            <x-ui.card title="Emotional state" description="Select all that apply, before the entry and after the close.">
-                <div class="space-y-5">
-                    @foreach ($emotionPhases as ['phase' => $phase, 'ids' => $ids])
-                        <div x-data="{ emojiPicker: false }">
-                            <div class="mb-2 flex items-center justify-between gap-2">
-                                <p class="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{{ $phase->label() }}</p>
-                                <div class="flex items-center gap-2">
-                                    <span class="text-[12px] text-muted">{{ count($ids) }} selected</span>
-                                    <button
-                                        type="button"
-                                        @click="emojiPicker = !emojiPicker"
-                                        class="cursor-pointer border border-line bg-canvas px-2 py-1 text-[12px] text-muted transition-colors hover:border-brand/50 hover:text-brand"
-                                        aria-label="Open emoji picker for {{ $phase->label() }}"
-                                        title="Open emoji picker"
-                                    >
-                                        😀
-                                    </button>
-                                </div>
-                            </div>
-                            <div class="flex flex-wrap gap-1.5">
-                                @foreach ($emotions as $emotion)
-                                    @php($selected = in_array($emotion['id'], $ids, true))
-                                    <button
-                                        type="button"
-                                        wire:click="toggleEmotion('{{ $phase->value }}', {{ $emotion['id'] }})"
-                                        class="inline-flex items-center gap-1.5 border px-2 py-1 text-[12px] transition-colors {{ $selected ? 'bg-raised text-ink' : 'border-line bg-canvas text-muted hover:border-line-strong hover:text-ink' }}"
-                                        style="{{ $selected && $emotion['color'] ? 'border-color:'.$emotion['color'] : '' }}"
-                                    >
-                                        @if ($emotion['emoji'])
-                                            <span class="text-[14px] leading-none">{{ $emotion['emoji'] }}</span>
-                                        @else
-                                            <span class="size-1.5" style="background: {{ $emotion['color'] ?? '#8c8c96' }}"></span>
-                                        @endif
-                                        {{ ucfirst($emotion['name']) }}
-                                    </button>
-                                @endforeach
-                            </div>
-                            <div x-show="emojiPicker" x-cloak class="mt-2 border border-line bg-canvas p-2">
-                                <emoji-picker
-                                    class="dark"
-                                    wire:ignore
-                                    x-on:emoji-click="emojiPicker = false; $wire.toggleEmotionByEmoji($event.detail.unicode, '{{ $phase->value }}')"
-                                ></emoji-picker>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
             </x-ui.card>
 
             <x-ui.card title="Screenshots" description="Multiple chart images per position.">

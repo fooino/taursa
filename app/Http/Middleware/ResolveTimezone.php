@@ -3,11 +3,11 @@
 namespace App\Http\Middleware;
 
 use App\Support\Timezone\TimezoneContext;
-use Closure;
 use Fooino\Core\Facades\Date;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Response;
+use Closure;
 
 /**
  * Resolve the browser timezone from the X-Timezone header with a cookie fallback.

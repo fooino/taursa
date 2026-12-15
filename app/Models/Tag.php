@@ -56,9 +56,31 @@ final class Tag extends Model
     |--------------------------------------------------------------------------
     */
     #[Scope]
-    public function search(Builder $query, string $search): void
+    public function forName(Builder $query, string|null $name = null): void
     {
-        $search = trim($search);
+        if (filled($name)) {
+            $query->where(column: $this->qualifyColumn(column: 'name'), value: $name);
+        }
+    }
+
+    /**
+     * @param  int|float|array<int, int>|null  $ids
+     */
+    #[Scope]
+    public function forIds(Builder $query, int|float|array|null $ids = null): void
+    {
+        if (filled($ids)) {
+            $query->whereIn(
+                column: $this->qualifyColumn(column: 'id'),
+                values: is_array($ids) ? $ids : [$ids],
+            );
+        }
+    }
+
+    #[Scope]
+    public function search(Builder $query, string|null $search = null): void
+    {
+        $search = trim((string) $search);
 
         if ($search !== '') {
             $query->where(column: $this->qualifyColumn(column: 'name'), operator: 'like', value: '%' . $search . '%');

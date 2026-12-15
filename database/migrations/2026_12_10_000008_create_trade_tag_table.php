@@ -11,6 +11,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create(table: 'trade_tag', callback: function (Blueprint $table): void {
+
             $table->foreignIdFor(model: Trade::class)->constrained()->cascadeOnDelete()->restrictOnUpdate();
             $table->foreignIdFor(model: Tag::class)->constrained()->cascadeOnDelete()->restrictOnUpdate();
 

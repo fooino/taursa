@@ -34,6 +34,14 @@ describe('Emotion model', function (): void {
         expect($emotion->is_active)->toBeFalse();
     });
 
+    it('filters active emotions with the active scope', function (): void {
+
+        $active = Emotion::factory()->create(['is_active' => true]);
+        Emotion::factory()->create(['is_active' => false]);
+
+        expect(Emotion::query()->active()->pluck('id')->all())->toBe([$active->id]);
+    });
+
     it('belongs to many trades with a phase pivot', function (): void {
 
         $trade = Trade::factory()->create();

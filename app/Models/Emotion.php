@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enums\TradeEmotionPhase;
 use App\Models\Concerns\HasActivityLog;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -45,6 +47,11 @@ final class Emotion extends Model
     | Scopes
     |--------------------------------------------------------------------------
     */
+    #[Scope]
+    public function active(Builder $query): void
+    {
+        $query->where(column: $this->qualifyColumn(column: 'is_active'), value: true);
+    }
 
     /*
     |--------------------------------------------------------------------------
