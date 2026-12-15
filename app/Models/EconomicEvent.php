@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Enums\EconomicEventImpact;
+use App\Enums\EconomicEventSource;
 use App\Models\Concerns\HasActivityLog;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -29,8 +32,14 @@ final class EconomicEvent extends Model
     protected function casts(): array
     {
         return [
-            'raw' => 'array',
+            'impact' => EconomicEventImpact::class,
+            'source' => EconomicEventSource::class,
         ];
+    }
+
+    public function raw(): Attribute
+    {
+        return jsonAttribute();
     }
 
     /*

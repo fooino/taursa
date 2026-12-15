@@ -2,8 +2,11 @@
 
 namespace App\Domain\Data;
 
+use App\Enums\EconomicEventImpact;
+use App\Enums\EconomicEventSource;
+
 /**
- * Provider-neutral high-impact economic event.
+ * Provider-neutral economic event.
  */
 final readonly class EconomicEventData
 {
@@ -11,11 +14,12 @@ final readonly class EconomicEventData
      * @param  array<string, mixed>  $raw
      */
     public function __construct(
-        public string $source,
+        public EconomicEventSource $source,
         public string $externalId,
         public string $title,
         public string $currency,
         public string $scheduledAt,
+        public EconomicEventImpact $impact = EconomicEventImpact::High,
         public string|null $actual = null,
         public string|null $forecast = null,
         public string|null $previous = null,

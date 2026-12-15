@@ -12,8 +12,8 @@
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
             <p class="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand">Market timeline</p>
-            <h2 class="mt-1 text-base font-semibold tracking-[-0.02em] text-ink">See positions against sessions and high-impact events</h2>
-            <p class="mt-1 max-w-2xl text-[12px] leading-5 text-muted">The timeline is a separate view so this report stays fast and focused. It shows entry/exit bars, session bands and scheduled high-impact economic events.</p>
+            <h2 class="mt-1 text-base font-semibold tracking-[-0.02em] text-ink">See positions against sessions and economic events</h2>
+            <p class="mt-1 max-w-2xl text-[12px] leading-5 text-muted">The timeline is a separate view so this report stays fast and focused. It shows entry/exit bars, session bands and scheduled high and medium-impact economic events.</p>
         </div>
         @if (Route::has('analytics.timeline'))
             <x-ui.button :href="route('analytics.timeline')" icon="clock">Open timeline</x-ui.button>

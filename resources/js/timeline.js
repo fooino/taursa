@@ -92,7 +92,7 @@ function render(data) {
 
     const positions = data.positions || []
     const events = data.events || []
-    const labels = [...positions.map((position) => position.label), 'High-impact events']
+    const labels = [...positions.map((position) => position.label), 'Economic events']
 
     if (timelineChart) {
         timelineChart.destroy()
@@ -114,8 +114,8 @@ function render(data) {
                 },
                 {
                     type: 'scatter',
-                    label: 'High-impact event',
-                    data: events.map((event) => ({ x: event.time, y: 'High-impact events' })),
+                    label: 'Economic event',
+                    data: events.map((event) => ({ x: event.time, y: 'Economic events' })),
                     backgroundColor: '#ffd60a',
                     borderColor: '#08080a',
                     borderWidth: 1,
@@ -185,7 +185,7 @@ function render(data) {
                             const item = items[0]
 
                             if (item.datasetIndex === 1) {
-                                return events[item.dataIndex]?.title ?? 'High-impact event'
+                                return events[item.dataIndex]?.title ?? 'Economic event'
                             }
 
                             const position = positions[item.dataIndex]
@@ -201,7 +201,7 @@ function render(data) {
                                 if (!event) return ''
 
                                 return [
-                                    `${event.currency} · ${event.timeLabel}`,
+                                    `${event.currency} · ${event.timeLabel} · ${event.impactLabel ?? 'High'} impact`,
                                     `Actual ${event.actual ?? '—'} / Forecast ${event.forecast ?? '—'}`,
                                     `Previous ${event.previous ?? '—'}`,
                                 ]

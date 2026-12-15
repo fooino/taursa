@@ -2,6 +2,8 @@
 
 namespace Tests\Unit\Models;
 
+use App\Enums\EconomicEventImpact;
+use App\Enums\EconomicEventSource;
 use App\Models\EconomicEvent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -25,11 +27,11 @@ describe('Economic event model', function (): void {
             'raw'          => ['url' => 'https://example.test/event-1'],
         ]);
 
-        expect($event->source)->toBe('forexfactory')
+        expect($event->source)->toBe(EconomicEventSource::ForexFactory)
             ->and($event->external_id)->toBe('event-1')
             ->and($event->title)->toBe('Non-Farm Payrolls')
             ->and($event->currency)->toBe('USD')
-            ->and($event->impact)->toBe('high')
+            ->and($event->impact)->toBe(EconomicEventImpact::High)
             ->and($event->scheduled_at)->toBeString()
             ->and($event->scheduled_at)->toBe('2026-12-12 13:30:00')
             ->and($event->actual)->toBe('250K')

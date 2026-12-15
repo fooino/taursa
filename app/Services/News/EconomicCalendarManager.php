@@ -22,7 +22,7 @@ final readonly class EconomicCalendarManager
     }
 
     /**
-     * Fetch high-impact events from the active driver.
+     * Fetch high and medium-impact events from the active driver.
      *
      * @return list<EconomicEventData>
      */

@@ -2,6 +2,8 @@
 
 namespace Database\Factories;
 
+use App\Enums\EconomicEventImpact;
+use App\Enums\EconomicEventSource;
 use App\Models\EconomicEvent;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -20,11 +22,11 @@ final class EconomicEventFactory extends Factory
     public function definition(): array
     {
         return [
-            'source'       => 'forexfactory',
+            'source'       => EconomicEventSource::ForexFactory->value,
             'external_id'  => (string) fake()->unique()->numerify('event-####'),
             'title'        => fake()->sentence(nbWords: 4),
             'currency'     => 'USD',
-            'impact'       => 'high',
+            'impact'       => EconomicEventImpact::High->value,
             'scheduled_at' => now()->addHour(),
             'actual'       => null,
             'forecast'     => null,

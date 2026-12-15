@@ -13,7 +13,7 @@ final readonly class SyncEconomicEventsAction
     public function __construct(private EconomicCalendarManager $calendarManager) {}
 
     /**
-     * Fetch and upsert high-impact events, at most once per configured TTL.
+     * Fetch and upsert high and medium-impact events, at most once per configured TTL.
      */
     public function execute(bool $force = false): int
     {
@@ -46,13 +46,13 @@ final readonly class SyncEconomicEventsAction
                 foreach ($events as $event) {
                     EconomicEvent::query()->updateOrCreate(
                         attributes: [
-                            'source'      => $event->source,
+                            'source'      => $event->source->value,
                             'external_id' => $event->externalId,
                         ],
                         values: [
                             'title'        => $event->title,
                             'currency'     => $event->currency,
-                            'impact'       => 'high',
+                            'impact'       => $event->impact->value,
                             'scheduled_at' => $event->scheduledAt,
                             'actual'       => $event->actual,
                             'forecast'     => $event->forecast,

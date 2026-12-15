@@ -10,7 +10,7 @@ final class SyncEconomicCalendarCommand extends Command
 {
     protected $signature = 'news:sync {--force : Ignore the 30-minute cache window}';
 
-    protected $description = 'Fetch high-impact economic events from the configured calendar driver';
+    protected $description = 'Fetch high and medium-impact economic events from the configured calendar driver';
 
     /**
      * Execute the console command.
@@ -25,7 +25,7 @@ final class SyncEconomicCalendarCommand extends Command
             return self::FAILURE;
         }
 
-        $this->info($count === 0 ? 'Economic calendar is already fresh.' : sprintf('%d high-impact events synced.', $count));
+        $this->info($count === 0 ? 'Economic calendar is already fresh.' : sprintf('%d economic events synced.', $count));
 
         return self::SUCCESS;
     }

@@ -7,7 +7,7 @@ use App\Domain\Data\EconomicEventData;
 interface EconomicCalendarProvider
 {
     /**
-     * Fetch high-impact events inside a UTC date range.
+     * Fetch high and medium-impact events inside a UTC date range.
      *
      * @return list<EconomicEventData>
      */

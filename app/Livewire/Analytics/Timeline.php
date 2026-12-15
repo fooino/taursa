@@ -3,6 +3,7 @@
 namespace App\Livewire\Analytics;
 
 use App\Actions\News\SyncEconomicEventsAction;
+use App\Enums\EconomicEventImpact;
 use App\Enums\TradeStatus;
 use App\Models\EconomicEvent;
 use App\Models\Symbol;
@@ -31,7 +32,7 @@ final class Timeline extends Component
     public string|null $lastSyncedAt = null;
 
     /**
-     * Default to today and refresh the high-impact calendar.
+     * Default to today and refresh the economic calendar.
      */
     public function mount(): void
     {
@@ -161,15 +162,16 @@ final class Timeline extends Component
 
         foreach ($eventRows as $event) {
             $events[] = [
-                'title'     => $event->title,
-                'currency'  => $event->currency,
-                'time'      => strtotime($event->scheduled_at . ' UTC') * 1000,
-                'timeLabel' => utcToLocal($event->scheduled_at, 'M j, H:i'),
-                'actual'    => $event->actual,
-                'forecast'  => $event->forecast,
-                'previous'  => $event->previous,
-                'unit'      => $event->unit,
-                'impact'    => 'high',
+                'title'       => $event->title,
+                'currency'    => $event->currency,
+                'time'        => strtotime($event->scheduled_at . ' UTC') * 1000,
+                'timeLabel'   => utcToLocal($event->scheduled_at, 'M j, H:i'),
+                'actual'      => $event->actual,
+                'forecast'    => $event->forecast,
+                'previous'    => $event->previous,
+                'unit'        => $event->unit,
+                'impact'      => $event->impact->value,
+                'impactLabel' => $event->impact->label(),
             ];
         }
 
@@ -190,7 +192,7 @@ final class Timeline extends Component
     private function events(string $from, string $to): Collection
     {
         return EconomicEvent::query()
-            ->where(column: (new EconomicEvent)->qualifyColumn(column: 'impact'), value: 'high')
+            ->whereIn(column: (new EconomicEvent)->qualifyColumn(column: 'impact'), values: [EconomicEventImpact::High->value, EconomicEventImpact::Medium->value])
             ->betweenUtc(from: $from, to: $to)
             ->orderBy(column: (new EconomicEvent)->qualifyColumn(column: 'scheduled_at'))
             ->get();

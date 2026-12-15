@@ -3,6 +3,7 @@
 namespace Tests\Feature\News;
 
 use App\Actions\News\SyncEconomicEventsAction;
+use App\Enums\EconomicEventImpact;
 use App\Models\Account;
 use App\Models\EconomicEvent;
 use App\Models\Symbol;
@@ -25,6 +26,15 @@ function forexFactoryPayload(): array
             'previous' => '2.9%',
         ],
         [
+            'title'    => 'UK GDP',
+            'country'  => 'GBP',
+            'date'     => date('Y-m-d', strtotime('-1 day')) . 'T07:00:00-05:00',
+            'impact'   => 'Medium',
+            'actual'   => '0.2%',
+            'forecast' => '0.1%',
+            'previous' => '0.0%',
+        ],
+        [
             'title'   => 'Low impact event',
             'country' => 'EUR',
             'date'    => date('Y-m-d', strtotime('-1 day')) . 'T09:00:00-05:00',
@@ -35,7 +45,7 @@ function forexFactoryPayload(): array
 
 describe('News providers', function (): void {
 
-    it('the free forex factory driver keeps only high impact events and normalizes utc', function (): void {
+    it('the free forex factory driver keeps high and medium impact events and normalizes utc', function (): void {
         config(['news.driver' => 'forexfactory']);
         Http::fake([
             'nfs.faireconomy.media/*' => Http::response(forexFactoryPayload()),
@@ -46,13 +56,16 @@ describe('News providers', function (): void {
             to: utcAddDays(nowUtc(), 7),
         );
 
-        expect($events)->toHaveCount(1)
+        expect($events)->toHaveCount(2)
             ->and($events[0]->title)->toBe('US CPI')
             ->and($events[0]->currency)->toBe('USD')
-            ->and($events[0]->scheduledAt)->toBeString();
+            ->and($events[0]->impact)->toBe(EconomicEventImpact::High)
+            ->and($events[0]->scheduledAt)->toBeString()
+            ->and($events[1]->title)->toBe('UK GDP')
+            ->and($events[1]->impact)->toBe(EconomicEventImpact::Medium);
     });
 
-    it('the sync action upserts high impact events idempotently', function (): void {
+    it('the sync action upserts high and medium impact events idempotently', function (): void {
         config(['news.driver' => 'forexfactory']);
         Cache::flush();
         Http::fake([
@@ -62,14 +75,14 @@ describe('News providers', function (): void {
         $sync = app(SyncEconomicEventsAction::class);
         $count = $sync->execute(force: true);
 
-        expect($count)->toBe(1)
-            ->and(EconomicEvent::query()->count())->toBe(1)
+        expect($count)->toBe(2)
+            ->and(EconomicEvent::query()->count())->toBe(2)
             ->and($sync->lastSyncedAt())->not->toBeNull();
 
         $second = $sync->execute(force: true);
 
-        expect($second)->toBe(1)
-            ->and(EconomicEvent::query()->count())->toBe(1);
+        expect($second)->toBe(2)
+            ->and(EconomicEvent::query()->count())->toBe(2);
     });
 
     it('the timeline page renders saved high impact events', function (): void {
@@ -95,11 +108,21 @@ describe('News providers', function (): void {
             'forecast'     => '180K',
         ]);
 
+        EconomicEvent::query()->create([
+            'source'       => 'forexfactory',
+            'external_id'  => 'test-event-medium',
+            'title'        => 'UK GDP',
+            'currency'     => 'GBP',
+            'impact'       => 'medium',
+            'scheduled_at' => '2026-12-07 07:00:00',
+        ]);
+
         $this->actingAs($user)
             ->get('/analytics/timeline?date=2026-12-07')
             ->assertOk()
             ->assertSee('Market timeline')
             ->assertSee('US Non-Farm Payrolls')
+            ->assertSee('UK GDP')
             ->assertSee('XAUUSD');
     });
 });

@@ -5,6 +5,8 @@ namespace App\Services\News;
 use App\Domain\Contracts\EconomicCalendarProvider;
 use App\Domain\Data\EconomicEventData;
 use App\Domain\Exceptions\EconomicCalendarUnavailableException;
+use App\Enums\EconomicEventImpact;
+use App\Enums\EconomicEventSource;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -36,7 +38,13 @@ final readonly class ForexFactoryEconomicCalendarProvider implements EconomicCal
         $events = [];
 
         foreach ($payload as $row) {
-            if (!is_array($row) || strtolower((string) ($row['impact'] ?? '')) !== 'high') {
+            if (!is_array($row)) {
+                continue;
+            }
+
+            $impact = EconomicEventImpact::tryFrom(strtolower(trim((string) ($row['impact'] ?? ''))));
+
+            if (!in_array($impact, [EconomicEventImpact::High, EconomicEventImpact::Medium], true)) {
                 continue;
             }
 
@@ -65,11 +73,12 @@ final readonly class ForexFactoryEconomicCalendarProvider implements EconomicCal
             }
 
             $events[] = new EconomicEventData(
-                source: 'forexfactory',
+                source: EconomicEventSource::ForexFactory,
                 externalId: sha1($scheduledAt . '|' . $currency . '|' . $title),
                 title: $title,
                 currency: $currency,
                 scheduledAt: $scheduledAt,
+                impact: $impact,
                 actual: $this->stringValue($row['actual'] ?? null),
                 forecast: $this->stringValue($row['forecast'] ?? null),
                 previous: $this->stringValue($row['previous'] ?? null),

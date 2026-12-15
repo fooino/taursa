@@ -16,7 +16,7 @@
     <x-ui.page-header
         title="Market timeline"
         eyebrow="Timing & news"
-        description="Positions in time, session bands and scheduled high-impact events. The chart shows the relationship; it does not claim the news caused the result."
+        description="Positions in time, session bands and scheduled economic events. The chart shows the relationship; it does not claim the news caused the result."
     />
 
     @if ($newsError)
@@ -46,7 +46,7 @@
             <span class="flex items-center gap-1.5"><span class="size-2.5" style="background: rgba(100,210,255,.35)"></span>Tokyo</span>
             <span class="flex items-center gap-1.5"><span class="size-2.5" style="background: rgba(255,107,0,.35)"></span>London</span>
             <span class="flex items-center gap-1.5"><span class="size-2.5" style="background: rgba(48,209,88,.35)"></span>New York</span>
-            <span class="ml-auto flex items-center gap-1.5"><span class="text-positive">■</span>Winner <span class="text-negative">■</span>Loser <span class="text-warning">▲</span>High-impact event</span>
+            <span class="ml-auto flex items-center gap-1.5"><span class="text-positive">■</span>Winner <span class="text-negative">■</span>Loser <span class="text-warning">▲</span>Economic event</span>
         </div>
 
         @if ($timelineData['positions'] === [] && $events->isEmpty())
@@ -54,7 +54,7 @@
                 <x-ui.empty-state
                     icon="clock"
                     title="Nothing on this day"
-                    description="There are no positions or high-impact events on this day. Pick another day or import a statement."
+                    description="There are no positions or economic events on this day. Pick another day or import a statement."
                 />
             </div>
         @else
@@ -65,12 +65,15 @@
     </section>
 
     <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <x-ui.card title="High-impact events" description="Scheduled economic events on this day, newest first.">
+        <x-ui.card title="Scheduled events" description="High and medium-impact economic events on this day, newest first.">
             @forelse ($events as $event)
                 <div class="flex items-start gap-3 border-b border-line py-3 first:pt-0 last:border-0 last:pb-0">
                     <span class="mt-1 flex size-6 shrink-0 items-center justify-center border border-warning/30 bg-warning/5 text-[12px] font-bold text-warning">{{ $event->currency }}</span>
                     <div class="min-w-0 flex-1">
-                        <p class="text-[12px] font-medium text-ink">{{ $event->title }}</p>
+                        <p class="flex items-center gap-2 text-[12px] font-medium text-ink">
+                            <span>{{ $event->title }}</span>
+                            <x-ui.badge :variant="$event->impact->badge()">{{ $event->impact->label() }}</x-ui.badge>
+                        </p>
                         <p class="mt-0.5 text-[12px] text-muted">
                             <x-ui.time :value="$event->scheduled_at" />
                         </p>
@@ -82,7 +85,7 @@
                 </div>
             @empty
                 <p class="py-6 text-center text-[12px] leading-5 text-muted">
-                    No high-impact events are stored for this day.<br>
+                    No economic events are stored for this day.<br>
                     The free Forex Factory feed covers the current week only; historical weeks are not backfilled.
                 </p>
             @endforelse
@@ -92,7 +95,7 @@
             <ul class="space-y-3 text-[12px] leading-5 text-muted">
                 <li><span class="text-brand">01</span> Each row is one position. The bar starts at entry and ends at exit; a live position ends now.</li>
                 <li><span class="text-brand">02</span> Session bands are drawn from each city's local session hours, converted to your timezone.</li>
-                <li><span class="text-brand">03</span> Yellow triangles are scheduled high-impact events. Hover for actual and forecast values.</li>
+                <li><span class="text-brand">03</span> Yellow triangles are scheduled high and medium-impact events. Hover for impact, actual and forecast values.</li>
                 <li><span class="text-brand">04</span> A position open across an event is visible. Whether you knew about the event belongs in your notes/tags, not in the chart.</li>
             </ul>
             <p class="mt-4 border-t border-line pt-3 text-[12px] leading-4 text-muted">
