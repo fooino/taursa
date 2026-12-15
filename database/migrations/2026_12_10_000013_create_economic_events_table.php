@@ -8,14 +8,14 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('economic_events', function (Blueprint $table): void {
+        Schema::create(table: 'economic_events', callback: function (Blueprint $table): void {
             $table->id();
 
             $table->string(column: 'source', length: 30);
             $table->string(column: 'external_id', length: 64);
             $table->string(column: 'title', length: 255);
             $table->string(column: 'currency', length: 10);
-            $table->string(column: 'impact', length: 10)->default('high');
+            $table->string(column: 'impact', length: 10)->default(value: 'high');
             $table->dateTime(column: 'scheduled_at');
 
             $table->string(column: 'actual', length: 64)->nullable();
@@ -33,6 +33,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('economic_events');
+        Schema::dropIfExists(table: 'economic_events');
     }
 };

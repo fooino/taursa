@@ -11,16 +11,14 @@ Route::middleware(['guest'])->group(function (): void {
 
     Route::get(uri: 'login', action: [AuthenticatedSessionController::class, 'create'])->name(name: 'login');
 
-    Route::post(uri: 'login', action: [AuthenticatedSessionController::class, 'store'])
+    Route::post(uri: 'login', action: [AuthenticatedSessionController::class, 'login'])
         ->middleware('throttle:login')
         ->name(name: 'login.store');
 });
 
-Route::post(uri: 'logout', action: [AuthenticatedSessionController::class, 'destroy'])
-    ->middleware(['auth'])
-    ->name(name: 'logout');
-
 Route::middleware(['auth'])->group(function (): void {
+
+    Route::post(uri: 'logout', action: [AuthenticatedSessionController::class, 'destroy'])->name(name: 'logout');
 
     Route::get(uri: 'dashboard', action: App\Livewire\Dashboard::class)->name(name: 'dashboard');
 

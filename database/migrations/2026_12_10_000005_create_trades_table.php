@@ -26,7 +26,7 @@ return new class extends Migration
 
             $table->enum(column: 'direction', allowed: Direction::cases());
             $table->enum(column: 'order_type', allowed: OrderType::cases());
-            $table->enum(column: 'status', allowed: TradeStatus::cases())->default(TradeStatus::Open->value);
+            $table->enum(column: 'status', allowed: TradeStatus::cases())->default(value: TradeStatus::Open->value);
 
             $table->dateTime(column: 'opened_at')->nullable();
             $table->dateTime(column: 'closed_at')->nullable();
@@ -50,7 +50,7 @@ return new class extends Migration
             $table->percent(column: 'pnl_percent')->nullable(); // Net P&L as a percentage of the account balance at entry: net_pnl × 100 / balance_at_entry. Set only when the trade has at least one exit and a positive balance at entry.
 
             $table->amount(column: 'planned_rr')->nullable(); // Planned reward-to-risk ratio: |take profit − entry| / |entry − stop loss|, stored when the trade is logged. Null when no initial take profit is planned.
-            $table->amount(column: 'conversion_rate')->default(1); // Multiplier that converts price moves from the symbol quote currency into the account currency. Use 1 when both currencies match; applied to both P&L and risk sizing.
+            $table->amount(column: 'conversion_rate')->default(value: 1); // Multiplier that converts price moves from the symbol quote currency into the account currency. Use 1 when both currencies match; applied to both P&L and risk sizing.
 
             $table->amount(column: 'commission')->default(value: 0)->unsigned();
             $table->amount(column: 'swap')->default(value: 0);
@@ -59,7 +59,7 @@ return new class extends Migration
             $table->amount(column: 'r_multiple')->nullable(); // Net P&L expressed in initial risk units: net_pnl / risk_amount. +1R means the profit equals the amount risked; null when the initial risk is zero or unavailable.
             $table->amount(column: 'average_exit_price')->nullable(); // Volume-weighted average price across every exit: Σ(exit price × exit lots) / exited_lots. Null until at least one exit has been recorded.
 
-            $table->amount(column: 'exited_lots')->default(0)->unsigned(); // Sum of lot sizes across all exits. Reaching lot_size closes the trade; a lower value means the position is still partially open.
+            $table->amount(column: 'exited_lots')->default(value: 0)->unsigned(); // Sum of lot sizes across all exits. Reaching lot_size closes the trade; a lower value means the position is still partially open.
 
             $table->amount(column: 'mae_price')->nullable(); // Maximum Adverse Excursion: the worst price reached against the position after entry. Stored as a raw price and displayed as an R multiple based on the initial stop distance.
             $table->amount(column: 'mfe_price')->nullable(); // Maximum Favorable Excursion: the best price reached in favor of the position after entry. Stored as a raw price and displayed as an R multiple based on the initial stop distance.
@@ -67,7 +67,7 @@ return new class extends Migration
             $table->dateTime(column: 'became_risk_free_at')->nullable();
 
             $table->text(column: 'notes')->nullable();
-            $table->enum(column: 'source', allowed: TradeSource::cases())->default(TradeSource::Manual->value);
+            $table->enum(column: 'source', allowed: TradeSource::cases())->default(value: TradeSource::Manual->value);
             $table->string(column: 'external_id', length: 64)->nullable();
 
             $table->timestamps();

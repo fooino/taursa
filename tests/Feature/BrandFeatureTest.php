@@ -9,7 +9,7 @@ describe('Brand', function (): void {
             ->assertOk()
             ->assertSee('Taursa')
             ->assertSee('If you fail to plan, you plan to fail')
-            ->assertSee('/logo/taursa-lockup.png')
+            ->assertSee('/logo/logo.png')
             ->assertSee('/favicon.ico')
             ->assertDontSee('Journal');
     });

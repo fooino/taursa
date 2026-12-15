@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,17 +16,10 @@ final readonly class AuthenticatedSessionController
         return view(view: 'pages::auth.login');
     }
 
-    public function store(Request $request): RedirectResponse
+    public function login(LoginRequest $request): RedirectResponse
     {
-        $request->merge(['email' => prepareInput(value: $request->input(key: 'email'))]);
-
-        $request->validate(rules: [
-            'email'    => ['required', 'string'],
-            'password' => ['required', 'string'],
-            'remember' => ['sometimes', 'boolean'],
-        ]);
-
         if (!Auth::attempt(credentials: $request->only('email', 'password'), remember: $request->boolean(key: 'remember'))) {
+
             throw ValidationException::withMessages(messages: [
                 'email' => __('auth.failed'),
             ]);

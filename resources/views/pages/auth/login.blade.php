@@ -2,7 +2,7 @@
     <div class="mb-8">
         <p class="mb-3 text-[12px] font-semibold uppercase tracking-[0.22em] text-brand">Sign in</p>
         <h2 class="text-[30px] font-semibold leading-none tracking-[-0.045em] text-ink">Welcome back.</h2>
-        <p class="mt-3 text-sm leading-6 text-muted">Your plan is waiting on this machine. If you fail to plan, you plan to fail.</p>
+        <p class="mt-3 text-sm leading-6 text-muted">Your plan is waiting on this machine.</p>
     </div>
 
     @if (session('status'))

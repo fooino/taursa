@@ -9,17 +9,17 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('trade_attachments', function (Blueprint $table): void {
+        Schema::create(table: 'trade_attachments', callback: function (Blueprint $table): void {
             $table->id();
 
             $table->foreignIdFor(model: Trade::class)->constrained()->cascadeOnDelete()->restrictOnUpdate();
-            $table->string(column: 'disk', length: 20)->default('public');
+            $table->string(column: 'disk', length: 20)->default(value: 'public');
             $table->string(column: 'path', length: 255);
             $table->string(column: 'original_name', length: 255);
             $table->string(column: 'mime_type', length: 100);
             $table->unsignedBigInteger(column: 'size');
             $table->string(column: 'caption', length: 255)->nullable();
-            $table->unsignedSmallInteger(column: 'sort_order')->default(0);
+            $table->unsignedSmallInteger(column: 'sort_order')->default(value: 0);
 
             $table->timestamps();
 
@@ -29,6 +29,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('trade_attachments');
+        Schema::dropIfExists(table: 'trade_attachments');
     }
 };

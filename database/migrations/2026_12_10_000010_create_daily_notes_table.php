@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('daily_notes', function (Blueprint $table): void {
+        Schema::create(table: 'daily_notes', callback: function (Blueprint $table): void {
             $table->id();
 
             $table->date(column: 'note_date')->unique();
@@ -22,6 +22,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('daily_notes');
+        Schema::dropIfExists(table: 'daily_notes');
     }
 };

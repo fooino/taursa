@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('trade_tag', function (Blueprint $table): void {
+        Schema::create(table: 'trade_tag', callback: function (Blueprint $table): void {
             $table->foreignIdFor(model: Trade::class)->constrained()->cascadeOnDelete()->restrictOnUpdate();
             $table->foreignIdFor(model: Tag::class)->constrained()->cascadeOnDelete()->restrictOnUpdate();
 
@@ -22,6 +22,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('trade_tag');
+        Schema::dropIfExists(table: 'trade_tag');
     }
 };

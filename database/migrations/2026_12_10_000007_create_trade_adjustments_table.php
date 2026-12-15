@@ -10,11 +10,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('trade_adjustments', function (Blueprint $table): void {
+        Schema::create(table: 'trade_adjustments', callback: function (Blueprint $table): void {
             $table->id();
 
             $table->foreignIdFor(model: Trade::class)->constrained()->cascadeOnDelete()->restrictOnUpdate();
-            $table->enum(column: 'type', allowed: AdjustmentType::cases())->default(AdjustmentType::StopLossMoved->value);
+            $table->enum(column: 'type', allowed: AdjustmentType::cases())->default(value: AdjustmentType::StopLossMoved->value);
             $table->dateTime(column: 'occurred_at');
             $table->amount(column: 'from_price')->nullable();
             $table->amount(column: 'to_price');
@@ -28,6 +28,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('trade_adjustments');
+        Schema::dropIfExists(table: 'trade_adjustments');
     }
 };

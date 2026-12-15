@@ -19,40 +19,40 @@ return new class extends Migration
      */
     public function up(): void
     {
-        $schema = Schema::connection($this->getConnection());
+        $schema = Schema::connection(name: $this->getConnection());
 
-        $schema->create('telescope_entries', function (Blueprint $table) {
-            $table->bigIncrements('sequence');
-            $table->uuid('uuid');
-            $table->uuid('batch_id');
-            $table->string('family_hash')->nullable();
-            $table->boolean('should_display_on_index')->default(true);
-            $table->string('type', 20);
-            $table->longText('content');
-            $table->dateTime('created_at')->nullable();
+        $schema->create(table: 'telescope_entries', callback: function (Blueprint $table): void {
+            $table->bigIncrements(column: 'sequence');
+            $table->uuid(column: 'uuid');
+            $table->uuid(column: 'batch_id');
+            $table->string(column: 'family_hash')->nullable();
+            $table->boolean(column: 'should_display_on_index')->default(value: true);
+            $table->string(column: 'type', length: 20);
+            $table->longText(column: 'content');
+            $table->dateTime(column: 'created_at')->nullable();
 
-            $table->unique('uuid');
-            $table->index('batch_id');
-            $table->index('family_hash');
-            $table->index('created_at');
-            $table->index(['type', 'should_display_on_index']);
+            $table->unique(columns: 'uuid');
+            $table->index(columns: 'batch_id');
+            $table->index(columns: 'family_hash');
+            $table->index(columns: 'created_at');
+            $table->index(columns: ['type', 'should_display_on_index']);
         });
 
-        $schema->create('telescope_entries_tags', function (Blueprint $table) {
-            $table->uuid('entry_uuid');
-            $table->string('tag');
+        $schema->create(table: 'telescope_entries_tags', callback: function (Blueprint $table): void {
+            $table->uuid(column: 'entry_uuid');
+            $table->string(column: 'tag');
 
-            $table->primary(['entry_uuid', 'tag']);
-            $table->index('tag');
+            $table->primary(columns: ['entry_uuid', 'tag']);
+            $table->index(columns: 'tag');
 
-            $table->foreign('entry_uuid')
-                ->references('uuid')
-                ->on('telescope_entries')
+            $table->foreign(columns: 'entry_uuid')
+                ->references(columns: 'uuid')
+                ->on(table: 'telescope_entries')
                 ->cascadeOnDelete();
         });
 
-        $schema->create('telescope_monitoring', function (Blueprint $table) {
-            $table->string('tag')->primary();
+        $schema->create(table: 'telescope_monitoring', callback: function (Blueprint $table): void {
+            $table->string(column: 'tag')->primary();
         });
     }
 
@@ -61,10 +61,10 @@ return new class extends Migration
      */
     public function down(): void
     {
-        $schema = Schema::connection($this->getConnection());
+        $schema = Schema::connection(name: $this->getConnection());
 
-        $schema->dropIfExists('telescope_entries_tags');
-        $schema->dropIfExists('telescope_entries');
-        $schema->dropIfExists('telescope_monitoring');
+        $schema->dropIfExists(table: 'telescope_entries_tags');
+        $schema->dropIfExists(table: 'telescope_entries');
+        $schema->dropIfExists(table: 'telescope_monitoring');
     }
 };
