@@ -18,6 +18,7 @@ use App\Domain\Data\PerformanceSummary;
 use App\Domain\Data\ReportDataset;
 use App\Domain\Data\ReportFilter;
 use App\Domain\Services\ExcursionCalculator;
+use App\Enums\TradeEmotionPhase;
 use App\Queries\Analytics\ClosedTradeReportQuery;
 use App\Support\Numbers;
 use Throwable;
@@ -46,8 +47,8 @@ final readonly class AnalyticsService
             breakdowns: [
                 'symbol'         => $this->breakdown(rows: $dataset->rows, key: static fn(ClosedTradeRow $row): string => $row->symbol, label: static fn(ClosedTradeRow $row): string => $row->symbol),
                 'tag'            => $this->tagBreakdown(rows: $dataset->rows),
-                'emotion_before' => $this->emotionBreakdown(rows: $dataset->rows, phase: 'before'),
-                'emotion_after'  => $this->emotionBreakdown(rows: $dataset->rows, phase: 'after'),
+                'emotion_before' => $this->emotionBreakdown(rows: $dataset->rows, phase: TradeEmotionPhase::Before),
+                'emotion_after'  => $this->emotionBreakdown(rows: $dataset->rows, phase: TradeEmotionPhase::After),
                 'risk'           => $this->riskBreakdown(rows: $dataset->rows),
                 'direction'      => $this->breakdown(rows: $dataset->rows, key: static fn(ClosedTradeRow $row): string => $row->direction->value, label: static fn(ClosedTradeRow $row): string => $row->direction->label()),
                 'order_type'     => $this->breakdown(rows: $dataset->rows, key: static fn(ClosedTradeRow $row): string => $row->orderType->value, label: static fn(ClosedTradeRow $row): string => $row->orderType->label()),
@@ -529,12 +530,12 @@ final readonly class AnalyticsService
      * @param  list<ClosedTradeRow>  $rows
      * @return list<BreakdownRow>
      */
-    private function emotionBreakdown(array $rows, string $phase): array
+    private function emotionBreakdown(array $rows, TradeEmotionPhase $phase): array
     {
         $groups = [];
 
         foreach ($rows as $row) {
-            $emotions = $phase === 'after' ? $row->emotionsAfter : $row->emotionsBefore;
+            $emotions = $phase === TradeEmotionPhase::After ? $row->emotionsAfter : $row->emotionsBefore;
             $emotions = $emotions === [] ? ['Not recorded'] : $emotions;
 
             foreach ($emotions as $emotion) {

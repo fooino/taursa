@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\TradeEmotionPhase;
 use App\Models\Emotion;
 use App\Models\Trade;
 use App\Models\TradeEmotion;
@@ -24,7 +25,7 @@ final class TradeEmotionFactory extends Factory
         return [
             'trade_id'   => Trade::factory(),
             'emotion_id' => Emotion::factory(),
-            'phase'      => 'before',
+            'phase'      => TradeEmotionPhase::Before,
         ];
     }
 }

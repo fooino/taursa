@@ -14,6 +14,7 @@ use App\Domain\Exceptions\InvalidTradePlanException;
 use App\Domain\Services\TradePlanningService;
 use App\Enums\Direction;
 use App\Enums\OrderType;
+use App\Enums\TradeEmotionPhase;
 use App\Enums\TradeStatus;
 use App\Models\Account;
 use App\Models\Company;
@@ -141,13 +142,13 @@ final class Form extends Component
 
             $trade->load(relations: 'emotions');
             $this->emotion_ids_before = $trade->emotions
-                ->filter(static fn(Emotion $emotion): bool => $emotion->phase() === 'before')
+                ->filter(static fn(Emotion $emotion): bool => $emotion->phase() === TradeEmotionPhase::Before)
                 ->pluck('id')
                 ->map(static fn($id): int => (int) $id)
                 ->values()
                 ->all();
             $this->emotion_ids_after = $trade->emotions
-                ->filter(static fn(Emotion $emotion): bool => $emotion->phase() === 'after')
+                ->filter(static fn(Emotion $emotion): bool => $emotion->phase() === TradeEmotionPhase::After)
                 ->pluck('id')
                 ->map(static fn($id): int => (int) $id)
                 ->values()
@@ -309,7 +310,7 @@ final class Form extends Component
      */
     public function toggleEmotion(string $phase, int $emotionId): void
     {
-        $property = $phase === 'after' ? 'emotion_ids_after' : 'emotion_ids_before';
+        $property = TradeEmotionPhase::tryFrom($phase) === TradeEmotionPhase::After ? 'emotion_ids_after' : 'emotion_ids_before';
 
         if (in_array($emotionId, $this->{$property}, true)) {
             $this->{$property} = array_values(array_filter(
@@ -384,11 +385,15 @@ final class Form extends Component
             : ($symbol['contract_sizes'][$account['company_id']] ?? null);
 
         return view(view: 'livewire.trades.form', data: [
-            'account'            => $account,
-            'symbol'             => $symbol,
-            'contractSize'       => $contractSize === null ? null : numberFormat(number: $contractSize),
-            'orderTypes'         => OrderType::cases(),
-            'tradeStatuses'      => TradeStatus::cases(),
+            'account'       => $account,
+            'symbol'        => $symbol,
+            'contractSize'  => $contractSize === null ? null : numberFormat(number: $contractSize),
+            'orderTypes'    => OrderType::cases(),
+            'tradeStatuses' => TradeStatus::cases(),
+            'emotionPhases' => [
+                ['phase' => TradeEmotionPhase::Before, 'ids' => $this->emotion_ids_before],
+                ['phase' => TradeEmotionPhase::After, 'ids' => $this->emotion_ids_after],
+            ],
             'riskAmount'         => $preview['risk_amount'],
             'riskPercent'        => $preview['risk_percent'],
             'plannedRr'          => $preview['planned_rr'],

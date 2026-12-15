@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\TradeEmotionPhase;
 use App\Models\Concerns\HasActivityLog;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -55,7 +56,7 @@ final class Emotion extends Model
         return $this->name;
     }
 
-    public function phase(): string|null
+    public function phase(): TradeEmotionPhase|null
     {
         $pivot = $this->pivot;
 

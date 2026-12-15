@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Models;
 
+use App\Enums\TradeEmotionPhase;
 use App\Models\Emotion;
 use App\Models\Trade;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -43,11 +44,11 @@ describe('Emotion model', function (): void {
         $attached = $trade->emotions()->whereKey($emotion->id)->firstOrFail();
 
         expect($trade->emotions()->count())->toBe(1)
-            ->and($attached->pivot->phase)->toBe('before');
+            ->and($attached->pivot->phase)->toBe(TradeEmotionPhase::Before);
 
         $trade->load('emotions');
 
-        expect($trade->emotions->first()->phase())->toBe('before');
+        expect($trade->emotions->first()->phase())->toBe(TradeEmotionPhase::Before);
     });
 
     it('returns a null phase outside a pivot context', function (): void {

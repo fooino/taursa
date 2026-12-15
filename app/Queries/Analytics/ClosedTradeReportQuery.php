@@ -2,6 +2,7 @@
 
 namespace App\Queries\Analytics;
 
+use App\Enums\TradeEmotionPhase;
 use App\Domain\Data\ClosedTradeRow;
 use App\Domain\Data\ReportDataset;
 use App\Domain\Data\ReportFilter;
@@ -47,7 +48,7 @@ final readonly class ClosedTradeReportQuery
             $emotionsAfter = [];
 
             foreach ($trade->emotions as $emotion) {
-                if ($emotion->phase() === 'before') {
+                if ($emotion->phase() === TradeEmotionPhase::Before) {
                     $emotionsBefore[] = $emotion->name;
                 } else {
                     $emotionsAfter[] = $emotion->name;

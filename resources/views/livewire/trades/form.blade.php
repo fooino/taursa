@@ -244,25 +244,18 @@
             </x-ui.card>
 
             <x-ui.card title="Emotional state" description="Select all that apply, before the entry and after the close.">
-                @php
-                    $emotionGroups = [
-                        'before' => ['label' => 'Before entry', 'ids' => $emotion_ids_before],
-                        'after' => ['label' => 'After close', 'ids' => $emotion_ids_after],
-                    ];
-                @endphp
-
                 <div class="space-y-5">
-                    @foreach ($emotionGroups as $phase => $group)
+                    @foreach ($emotionPhases as ['phase' => $phase, 'ids' => $ids])
                         <div x-data="{ emojiPicker: false }">
                             <div class="mb-2 flex items-center justify-between gap-2">
-                                <p class="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{{ $group['label'] }}</p>
+                                <p class="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{{ $phase->label() }}</p>
                                 <div class="flex items-center gap-2">
-                                    <span class="text-[12px] text-muted">{{ count($group['ids']) }} selected</span>
+                                    <span class="text-[12px] text-muted">{{ count($ids) }} selected</span>
                                     <button
                                         type="button"
                                         @click="emojiPicker = !emojiPicker"
                                         class="cursor-pointer border border-line bg-canvas px-2 py-1 text-[12px] text-muted transition-colors hover:border-brand/50 hover:text-brand"
-                                        aria-label="Open emoji picker for {{ $group['label'] }}"
+                                        aria-label="Open emoji picker for {{ $phase->label() }}"
                                         title="Open emoji picker"
                                     >
                                         😀
@@ -271,10 +264,10 @@
                             </div>
                             <div class="flex flex-wrap gap-1.5">
                                 @foreach ($emotions as $emotion)
-                                    @php($selected = in_array($emotion['id'], $group['ids'], true))
+                                    @php($selected = in_array($emotion['id'], $ids, true))
                                     <button
                                         type="button"
-                                        wire:click="toggleEmotion('{{ $phase }}', {{ $emotion['id'] }})"
+                                        wire:click="toggleEmotion('{{ $phase->value }}', {{ $emotion['id'] }})"
                                         class="inline-flex items-center gap-1.5 border px-2 py-1 text-[12px] transition-colors {{ $selected ? 'bg-raised text-ink' : 'border-line bg-canvas text-muted hover:border-line-strong hover:text-ink' }}"
                                         style="{{ $selected && $emotion['color'] ? 'border-color:'.$emotion['color'] : '' }}"
                                     >
@@ -291,7 +284,7 @@
                                 <emoji-picker
                                     class="dark"
                                     wire:ignore
-                                    x-on:emoji-click="emojiPicker = false; $wire.toggleEmotionByEmoji($event.detail.unicode, '{{ $phase }}')"
+                                    x-on:emoji-click="emojiPicker = false; $wire.toggleEmotionByEmoji($event.detail.unicode, '{{ $phase->value }}')"
                                 ></emoji-picker>
                             </div>
                         </div>

@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\TradeEmotionPhase;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -11,9 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create(table: 'trade_emotions', callback: function (Blueprint $table): void {
+
             $table->foreignIdFor(model: Trade::class)->constrained()->cascadeOnDelete()->restrictOnUpdate();
             $table->foreignIdFor(model: Emotion::class)->constrained()->cascadeOnDelete()->restrictOnUpdate();
-            $table->string(column: 'phase', length: 10);
+
+            $table->enum(column: 'phase', allowed: TradeEmotionPhase::cases());
 
             $table->timestamps();
 

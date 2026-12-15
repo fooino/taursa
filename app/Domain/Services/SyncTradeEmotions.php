@@ -2,6 +2,7 @@
 
 namespace App\Domain\Services;
 
+use App\Enums\TradeEmotionPhase;
 use App\Models\Trade;
 use Illuminate\Support\Facades\DB;
 
@@ -20,7 +21,7 @@ final readonly class SyncTradeEmotions
         $now = nowUtc();
         $rows = [];
 
-        foreach (['before' => $beforeIds, 'after' => $afterIds] as $phase => $ids) {
+        foreach ([TradeEmotionPhase::Before->value => $beforeIds, TradeEmotionPhase::After->value => $afterIds] as $phase => $ids) {
             foreach (array_unique(array_map(static fn($id): int => (int) $id, $ids)) as $id) {
                 $rows[] = [
                     'trade_id'   => $trade->id,

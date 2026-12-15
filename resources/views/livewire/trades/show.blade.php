@@ -277,15 +277,14 @@
 
             <x-ui.card title="Emotions" description="Structured state before entry and after close.">
                 @php
-                    $beforeEmotions = $trade->emotions->filter(static fn ($emotion): bool => $emotion->phase() === 'before');
-                    $afterEmotions = $trade->emotions->filter(static fn ($emotion): bool => $emotion->phase() === 'after');
+                    $emotionGroups = [
+                        \App\Enums\TradeEmotionPhase::Before->label() => $trade->emotions->filter(static fn ($emotion): bool => $emotion->phase() === \App\Enums\TradeEmotionPhase::Before),
+                        \App\Enums\TradeEmotionPhase::After->label()  => $trade->emotions->filter(static fn ($emotion): bool => $emotion->phase() === \App\Enums\TradeEmotionPhase::After),
+                    ];
                 @endphp
 
                 <div class="space-y-4">
-                    @foreach ([
-                        ['Before entry', $beforeEmotions],
-                        ['After close', $afterEmotions],
-                    ] as [$label, $group])
+                    @foreach ($emotionGroups as $label => $group)
                         <div>
                             <p class="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{{ $label }}</p>
                             <div class="mt-2 flex flex-wrap gap-1.5">

@@ -7,6 +7,7 @@ use App\Models\Concerns\HasActivityLog;
 use App\Enums\Direction;
 use App\Enums\OrderType;
 use App\Enums\TradeOutcome;
+use App\Enums\TradeEmotionPhase;
 use App\Enums\TradeSource;
 use App\Enums\TradeStatus;
 use App\Support\Numbers;
@@ -113,12 +114,12 @@ final class Trade extends Model
 
     public function emotionsBefore(): BelongsToMany
     {
-        return $this->emotions()->wherePivot(column: 'phase', value: 'before');
+        return $this->emotions()->wherePivot(column: 'phase', value: TradeEmotionPhase::Before->value);
     }
 
     public function emotionsAfter(): BelongsToMany
     {
-        return $this->emotions()->wherePivot(column: 'phase', value: 'after');
+        return $this->emotions()->wherePivot(column: 'phase', value: TradeEmotionPhase::After->value);
     }
 
     /*

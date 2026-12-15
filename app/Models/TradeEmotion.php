@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\TradeEmotionPhase;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\Pivot;
@@ -36,6 +37,12 @@ final class TradeEmotion extends Pivot
     | Accessors, Mutators & Casts
     |--------------------------------------------------------------------------
     */
+    protected function casts(): array
+    {
+        return [
+            'phase' => TradeEmotionPhase::class,
+        ];
+    }
 
     /*
     |--------------------------------------------------------------------------

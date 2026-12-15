@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Models;
 
+use App\Enums\TradeEmotionPhase;
 use App\Models\Emotion;
 use App\Models\Trade;
 use App\Models\TradeEmotion;
@@ -24,7 +25,7 @@ describe('Trade emotion model', function (): void {
 
         expect($tradeEmotion->trade_id)->toBe($trade->id)
             ->and($tradeEmotion->emotion_id)->toBe($emotion->id)
-            ->and($tradeEmotion->phase)->toBe('after');
+            ->and($tradeEmotion->phase)->toBe(TradeEmotionPhase::After);
     });
 
     it('returns the emotion label', function (): void {
