@@ -50,6 +50,8 @@ final class ActivityLog extends SpatieActivity
             'updated'  => 'info',
             'deleted'  => 'negative',
             'restored' => 'warning',
+            'login'    => 'positive',
+            'logout'   => 'warning',
             default    => 'neutral',
         };
     }
@@ -60,6 +62,8 @@ final class ActivityLog extends SpatieActivity
             'created'  => 'plus',
             'deleted'  => 'trash',
             'restored' => 'rotate-ccw',
+            'login'    => 'shield',
+            'logout'   => 'log-out',
             default    => 'pencil',
         };
     }

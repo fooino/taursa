@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\ActivityLog;
 use App\Models\User;
 use Database\Seeders\UserSeeder;
 
@@ -38,6 +39,12 @@ describe('Authentication', function (): void {
         ])->assertRedirect('/dashboard');
 
         $this->assertAuthenticatedAs($user);
+
+        expect(ActivityLog::query()
+            ->where('event', 'login')
+            ->where('causer_id', $user->id)
+            ->where('description', 'Logged in')
+            ->count())->toBe(1);
     });
 
     it('invalid credentials do not authenticate', function (): void {
@@ -59,6 +66,12 @@ describe('Authentication', function (): void {
             ->assertRedirect('/');
 
         $this->assertGuest();
+
+        expect(ActivityLog::query()
+            ->where('event', 'logout')
+            ->where('causer_id', $user->id)
+            ->where('description', 'Logged out')
+            ->count())->toBe(1);
     });
 
     it('registration and password reset routes are disabled', function (): void {

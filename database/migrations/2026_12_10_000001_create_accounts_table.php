@@ -36,7 +36,7 @@ return new class extends Migration
             $table->amount(column: 'daily_start_balance')->nullable()->unsigned();
             $table->date(column: 'drawdowns_calculated_on')->nullable();
 
-            $table->unsignedBigInteger(column: 'priority')->default(value: 0);
+            $table->priority();
 
             $table->timestamps();
             $table->softDeletes();

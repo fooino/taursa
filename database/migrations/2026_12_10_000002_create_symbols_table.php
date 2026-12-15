@@ -24,7 +24,7 @@ return new class extends Migration
             $table->string(column: 'logo_path', length: 255)->nullable();
             $table->boolean(column: 'is_active')->default(value: true);
 
-            $table->unsignedBigInteger(column: 'priority')->default(value: 0);
+            $table->priority();
 
             $table->timestamps();
             $table->softDeletes();

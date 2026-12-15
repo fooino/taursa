@@ -13,10 +13,13 @@ use App\Domain\Exceptions\InvalidTradePlanException;
 use App\Enums\Direction;
 use App\Enums\OrderType;
 use App\Enums\TradeStatus;
+use App\Jobs\RecalculateAccountBalanceJob;
 use App\Models\Account;
 use App\Models\Emotion;
 use App\Models\Symbol;
 use App\Models\Tag;
+use App\Models\Trade;
+use Illuminate\Support\Facades\Queue;
 
 function tradeData(Account $account, Symbol $symbol, array $overrides = []): TradeData
 {
@@ -207,4 +210,27 @@ describe('Trade actions', function (): void {
             ),
         );
     })->throws(InvalidTradeException::class);
+
+    it('dispatches the balance recalculation job when a trade closes', function (): void {
+
+        Queue::fake();
+
+        $account = Account::factory()->create();
+        $symbol = Symbol::factory()->gold()->create();
+
+        $trade = Trade::factory()->create([
+            'account_id' => $account->id,
+            'symbol_id'  => $symbol->id,
+            'status'     => TradeStatus::Open,
+        ]);
+
+        $trade->update(['status' => TradeStatus::Closed]);
+
+        expect($trade->status)->toBe(TradeStatus::Closed);
+
+        Queue::assertPushed(
+            RecalculateAccountBalanceJob::class,
+            static fn(RecalculateAccountBalanceJob $job): bool => $job->accountId === $account->id && $job->delay === 5,
+        );
+    });
 });

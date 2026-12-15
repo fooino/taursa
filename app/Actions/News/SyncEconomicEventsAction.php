@@ -75,7 +75,7 @@ final readonly class SyncEconomicEventsAction
 
             return count($events);
 
-            // 
+            //
         } finally {
             $lock->release();
         }
