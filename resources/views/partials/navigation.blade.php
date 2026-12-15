@@ -61,7 +61,7 @@
 
     <form method="POST" action="{{ route('logout') }}">
         @csrf
-        <button type="submit" class="group flex h-9 w-full items-center gap-3 border-l-2 border-transparent px-3 text-[14px] font-medium text-muted transition-colors hover:bg-raised hover:text-negative">
+        <button type="submit" class="group flex h-9 w-full cursor-pointer items-center gap-3 border-l-2 border-transparent px-3 text-[14px] font-medium text-muted transition-colors hover:bg-raised hover:text-negative">
             <x-ui.icon name="log-out" class="size-4 shrink-0 text-muted group-hover:text-negative" />
             <span>Log out</span>
         </button>

@@ -5,7 +5,7 @@
     </head>
     <body class="min-h-screen bg-canvas text-ink antialiased">
         <div x-data="{ navOpen: false }" class="min-h-screen lg:grid lg:grid-cols-[244px_minmax(0,1fr)]">
-            <aside class="hidden min-h-screen flex-col border-r border-line bg-surface lg:flex">
+            <aside class="sticky top-0 hidden h-screen self-start flex-col border-r border-line bg-surface lg:flex">
                 <div class="border-b border-line px-5 py-5">
                     <x-ui.brand />
                 </div>
