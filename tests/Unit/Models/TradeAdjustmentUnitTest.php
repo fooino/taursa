@@ -34,6 +34,14 @@ describe('Trade adjustment model', function (): void {
         expect($adjustment->from_price_prettified)->toBeNull();
     });
 
+    it('orders adjustments chronologically with the ordered scope', function (): void {
+
+        $later = TradeAdjustment::factory()->create(['occurred_at' => '2026-11-29 12:00:00']);
+        $earlier = TradeAdjustment::factory()->create(['occurred_at' => '2026-11-29 10:00:00']);
+
+        expect(TradeAdjustment::query()->ordered()->pluck('id')->all())->toBe([$earlier->id, $later->id]);
+    });
+
     it('belongs to a trade', function (): void {
 
         $trade = Trade::factory()->create();

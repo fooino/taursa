@@ -4,11 +4,13 @@ namespace App\Models;
 
 use App\Models\Concerns\HasActivityLog;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
+use DateTimeImmutable;
 use Throwable;
 
 #[Guarded('id')]
@@ -45,6 +47,13 @@ final class TradeAttachment extends Model
     | Scopes
     |--------------------------------------------------------------------------
     */
+    #[Scope]
+    public function ordered(Builder $query): void
+    {
+        $query
+            ->orderBy(column: $this->qualifyColumn(column: 'sort_order'))
+            ->orderBy(column: $this->qualifyColumn(column: 'id'));
+    }
 
     /*
     |--------------------------------------------------------------------------

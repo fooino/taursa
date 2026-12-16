@@ -10,9 +10,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create(table: 'trade_attachments', callback: function (Blueprint $table): void {
+
             $table->id();
 
             $table->foreignIdFor(model: Trade::class)->constrained()->cascadeOnDelete()->restrictOnUpdate();
+            
             $table->string(column: 'disk', length: 20)->default(value: 'public');
             $table->string(column: 'path', length: 255);
             $table->string(column: 'original_name', length: 255);

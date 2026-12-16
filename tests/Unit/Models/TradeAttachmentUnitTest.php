@@ -32,6 +32,14 @@ describe('Trade attachment model', function (): void {
             ->and($attachment->label())->toBe('chart.png');
     });
 
+    it('orders attachments by sort order with the ordered scope', function (): void {
+
+        $second = TradeAttachment::factory()->create(['sort_order' => 2]);
+        $first = TradeAttachment::factory()->create(['sort_order' => 1]);
+
+        expect(TradeAttachment::query()->ordered()->pluck('id')->all())->toBe([$first->id, $second->id]);
+    });
+
     it('belongs to a trade', function (): void {
 
         $trade = Trade::factory()->create();

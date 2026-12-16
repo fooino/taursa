@@ -55,6 +55,12 @@ final class TradeAdjustment extends Model
     |--------------------------------------------------------------------------
     */
     #[Scope]
+    public function ordered(Builder $query): void
+    {
+        $query->orderBy(column: $this->qualifyColumn(column: 'occurred_at'));
+    }
+
+    #[Scope]
     public function stopLoss(Builder $query): void
     {
         $query->where(column: $query->qualifyColumn(column: 'type'), value: AdjustmentType::StopLossMoved->value);

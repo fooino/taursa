@@ -76,12 +76,12 @@ final class Trade extends Model
 
     public function exits(): HasMany
     {
-        return $this->hasMany(related: TradeExit::class)->orderBy(column: (new TradeExit)->qualifyColumn(column: 'exited_at'));
+        return $this->hasMany(related: TradeExit::class)->ordered();
     }
 
     public function adjustments(): HasMany
     {
-        return $this->hasMany(related: TradeAdjustment::class)->orderBy(column: (new TradeAdjustment)->qualifyColumn(column: 'occurred_at'));
+        return $this->hasMany(related: TradeAdjustment::class)->ordered();
     }
 
     public function stopLossAdjustments(): HasMany
@@ -101,7 +101,7 @@ final class Trade extends Model
 
     public function attachments(): HasMany
     {
-        return $this->hasMany(related: TradeAttachment::class)->orderBy(column: (new TradeAttachment)->qualifyColumn(column: 'sort_order'))->orderBy(column: (new TradeAttachment)->qualifyColumn(column: 'id'));
+        return $this->hasMany(related: TradeAttachment::class)->ordered();
     }
 
     public function emotions(): BelongsToMany

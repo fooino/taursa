@@ -24,6 +24,14 @@ describe('Trade exit model', function (): void {
             ->and($tradeExit->lot_size_prettified)->toBe('0.05');
     });
 
+    it('orders exits chronologically with the ordered scope', function (): void {
+
+        $later = TradeExit::factory()->create(['exited_at' => '2026-11-29 12:00:00']);
+        $earlier = TradeExit::factory()->create(['exited_at' => '2026-11-29 10:00:00']);
+
+        expect(TradeExit::query()->ordered()->pluck('id')->all())->toBe([$earlier->id, $later->id]);
+    });
+
     it('belongs to a trade', function (): void {
 
         $trade = Trade::factory()->create();
