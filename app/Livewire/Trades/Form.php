@@ -39,8 +39,15 @@ final class Form extends Component
 {
     use WithFileUploads;
 
+    private const array RISK_PERCENT_OPTIONS = ['0.25', '0.5', '0.75', '1'];
+
+    private const string LOT_STEP = '0.01';
+
     #[Locked]
     public int|null $tradeId = null;
+
+    #[Locked]
+    public bool $lotSizeManual = false;
 
     public int|null $account_id = null;
 
@@ -55,6 +62,8 @@ final class Form extends Component
     public string|null $opened_at = null;
 
     public string|null $lot_size = '0.01';
+
+    public string $risk_percent = '0.25';
 
     public string|null $entry_price = null;
 
@@ -95,6 +104,65 @@ final class Form extends Component
     public string|null $exit_lots = null;
 
     public string|null $exit_note = null;
+
+    /**
+     * Recalculate the suggested lot size when the risk percent changes.
+     */
+    public function updatedRiskPercent(): void
+    {
+        $this->lotSizeManual = false;
+        $this->calculateDefaultLotSize();
+    }
+
+    /**
+     * Recalculate the suggested lot size when the entry changes.
+     */
+    public function updatedEntryPrice(): void
+    {
+        $this->calculateDefaultLotSize();
+    }
+
+    /**
+     * Recalculate the suggested lot size when the stop changes.
+     */
+    public function updatedInitialStopLoss(): void
+    {
+        $this->calculateDefaultLotSize();
+    }
+
+    /**
+     * Recalculate the suggested lot size when the conversion rate changes.
+     */
+    public function updatedConversionRate(): void
+    {
+        $this->calculateDefaultLotSize();
+    }
+
+    /**
+     * Recalculate the suggested lot size when the account changes.
+     */
+    public function updatedAccountId(): void
+    {
+        $this->calculateDefaultLotSize();
+    }
+
+    /**
+     * Recalculate the suggested lot size when the symbol changes.
+     */
+    public function updatedSymbolId(): void
+    {
+        $this->calculateDefaultLotSize();
+    }
+
+    /**
+     * Stop Suggesting a lot size after the user edits it manually.
+     */
+    public function updatedLotSize(): void
+    {
+        if ($this->tradeId === null) {
+            $this->lotSizeManual = true;
+        }
+    }
 
     /**
      * Load the form, either blank or from an existing trade.
@@ -353,8 +421,6 @@ final class Form extends Component
 
     /**
      * Accounts available to the form.
-     *
-     * @return Collection<int, Account>
      */
     #[Computed]
     public function accounts(): Collection
@@ -367,8 +433,6 @@ final class Form extends Component
 
     /**
      * Active symbols available to the form.
-     *
-     * @return Collection<int, Symbol>
      */
     #[Computed]
     public function symbols(): Collection
@@ -382,8 +446,6 @@ final class Form extends Component
 
     /**
      * Active emotion vocabulary.
-     *
-     * @return Collection<int, Emotion>
      */
     #[Computed]
     public function emotions(): Collection
@@ -428,15 +490,16 @@ final class Form extends Component
         return view(
             view: 'livewire.trades.form',
             data: [
-                'accounts'      => $this->accounts,
-                'symbols'       => $this->symbols,
-                'account'       => $account,
-                'symbol'        => $symbol,
-                'contractSize'  => $contractSize === null ? null : numberFormat(number: $contractSize),
-                'orderTypes'    => OrderType::cases(),
-                'tradeStatuses' => TradeStatus::cases(),
-                'emotions'      => $this->emotions,
-                'emotionPhases' => [
+                'accounts'           => $this->accounts,
+                'symbols'            => $this->symbols,
+                'account'            => $account,
+                'symbol'             => $symbol,
+                'contractSize'       => $contractSize === null ? null : numberFormat(number: $contractSize),
+                'orderTypes'         => OrderType::cases(),
+                'tradeStatuses'      => TradeStatus::cases(),
+                'riskPercentOptions' => self::RISK_PERCENT_OPTIONS,
+                'emotions'           => $this->emotions,
+                'emotionPhases'      => [
                     TradeEmotionPhase::Before->value => ['phase' => TradeEmotionPhase::Before, 'ids' => $this->emotion_ids_before],
                     TradeEmotionPhase::After->value  => ['phase' => TradeEmotionPhase::After, 'ids' => $this->emotion_ids_after],
                 ],
@@ -605,6 +668,73 @@ final class Form extends Component
                 'exit_at.date_format'   => 'Enter a valid exit date and time.',
             ]
         );
+    }
+
+    /**
+     * Suggest a lot size that risks 0.25% of the account balance once the
+     * entry and stop levels are both known.
+     */
+    private function calculateDefaultLotSize(): void
+    {
+        if (
+            $this->tradeId !== null ||
+            $this->lotSizeManual
+        ) {
+            return;
+        }
+
+        $account = $this->accounts->firstWhere('id', $this->account_id);
+        $symbol = $this->symbols->firstWhere('id', $this->symbol_id);
+
+        if (
+            $account === null ||
+            $symbol === null
+        ) {
+            return;
+        }
+
+        $contractSize = $symbol->companies->firstWhere('id', $account->company_id)?->pivot->contract_size;
+
+        if (
+            $contractSize === null ||
+            $this->blank($this->entry_price) ||
+            $this->blank($this->initial_stop_loss) ||
+            $this->blank($this->conversion_rate)
+        ) {
+            return;
+        }
+
+        $entry = (string) sanitizeNumber(value: $this->entry_price);
+        $stop = (string) sanitizeNumber(value: $this->initial_stop_loss);
+        $conversion = (string) sanitizeNumber(value: $this->conversion_rate);
+
+        if (
+            !is_numeric($entry) ||
+            !is_numeric($stop) ||
+            !is_numeric($conversion) ||
+            lessThanOrEqual($conversion, 0)
+        ) {
+            return;
+        }
+
+        $distance = greaterThan($entry, $stop) ? subtract($entry, $stop) : subtract($stop, $entry);
+
+        if (lessThanOrEqual($distance, 0)) {
+            return;
+        }
+
+        $riskPercent = in_array($this->risk_percent, self::RISK_PERCENT_OPTIONS, true) ? $this->risk_percent : '0.25';
+
+        $riskAmount = divide(multiply((string) $account->balance, $riskPercent), 100);
+        $riskPerLot = multiply(multiply($distance, (string) $contractSize), $conversion);
+
+        if (lessThanOrEqual($riskPerLot, 0)) {
+            return;
+        }
+
+        $lots = divide(roundDown(multiply(divide($riskAmount, $riskPerLot), 100)), 100);
+
+        $this->lot_size = lessThan($lots, self::LOT_STEP) ? self::LOT_STEP : $lots;
     }
 
     /**

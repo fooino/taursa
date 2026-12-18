@@ -75,14 +75,21 @@
 
             <x-ui.card title="Initial plan" description="The numbers you had before the market started moving.">
                 <div class="grid gap-4 sm:grid-cols-2">
-                    <x-ui.input
-                        name="lot_size"
-                        label="Lot size"
-                        wire:model.live.debounce.400ms="lot_size"
-                        inputmode="decimal"
-                        placeholder="0.01"
-                        required
-                    />
+                    <div class="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-2">
+                        <x-ui.input
+                            name="lot_size"
+                            label="Lot size"
+                            wire:model.live.debounce.400ms="lot_size"
+                            inputmode="decimal"
+                            placeholder="0.01"
+                            required
+                        />
+                        <x-ui.select name="risk_percent" label="Risk %" wire:model.live="risk_percent">
+                            @foreach ($riskPercentOptions as $riskOption)
+                                <option value="{{ $riskOption }}">{{ $riskOption }}%</option>
+                            @endforeach
+                        </x-ui.select>
+                    </div>
                     <x-ui.input
                         name="entry_price"
                         label="Entry price"

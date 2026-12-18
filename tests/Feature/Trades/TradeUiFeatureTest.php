@@ -47,6 +47,27 @@ describe('Trade UI', function (): void {
         $this->actingAs($user)->get('/trades/' . $trade->id . '/edit')->assertOk()->assertSee('Edit trade');
     });
 
+    it('suggests a lot size from the risk percent once entry and stop are entered', function (): void {
+
+        $account = Account::factory()->create(['balance' => '10000']);
+        Symbol::factory()->gold()->create();
+
+        Livewire::test(Form::class)
+            ->set('account_id', $account->id)
+            ->set('entry_price', '4000')
+            ->set('initial_stop_loss', '3990')
+            ->assertSet('lot_size', '0.02')
+            ->set('risk_percent', '1')
+            ->assertSet('lot_size', '0.1');
+
+        Livewire::test(Form::class)
+            ->set('account_id', $account->id)
+            ->set('lot_size', '0.50')
+            ->set('entry_price', '4000')
+            ->set('initial_stop_loss', '3990')
+            ->assertSet('lot_size', '0.50');
+    });
+
     it('the form logs an open trade with a live risk calculation', function (): void {
         ['account' => $account, 'symbol' => $symbol] = tradeFormContext();
 
