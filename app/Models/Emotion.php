@@ -1,41 +1,27 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Attributes\Fillable;
+use App\Enums\TradeEmotionPhase;
+use App\Models\Concerns\HasActivityLog;
+use Illuminate\Database\Eloquent\Attributes\Guarded;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Relations\Pivot;
 
-/**
- * @property int $id
- * @property string $name
- * @property string|null $color
- * @property bool $is_active
- * @property-read Pivot $pivot
- */
-#[Fillable(['name', 'color', 'is_active'])]
+#[Guarded('id')]
 final class Emotion extends Model
 {
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
-    protected function casts(): array
-    {
-        return [
-            'is_active' => 'boolean',
-        ];
-    }
+    use HasActivityLog,
+        HasFactory;
 
-    /**
-     * Trades carrying this emotion.
-     *
-     * @return BelongsToMany<Trade, $this, TradeEmotion>
-     */
+    /*
+    |--------------------------------------------------------------------------
+    | Relationships
+    |--------------------------------------------------------------------------
+    */
     public function trades(): BelongsToMany
     {
         return $this->belongsToMany(related: Trade::class, table: 'trade_emotions')
@@ -44,10 +30,40 @@ final class Emotion extends Model
             ->withTimestamps();
     }
 
-    /**
-     * Return the phase of the pivot row when loaded through a trade.
-     */
-    public function phase(): ?string
+    /*
+    |--------------------------------------------------------------------------
+    | Accessors, Mutators & Casts
+    |--------------------------------------------------------------------------
+    */
+    protected function casts(): array
+    {
+        return [
+            'is_active' => 'boolean',
+        ];
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Scopes
+    |--------------------------------------------------------------------------
+    */
+    #[Scope]
+    public function active(Builder $query): void
+    {
+        $query->where(column: $this->qualifyColumn(column: 'is_active'), value: true);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Custom Functions
+    |--------------------------------------------------------------------------
+    */
+    public function label(): string
+    {
+        return $this->name;
+    }
+
+    public function phase(): TradeEmotionPhase|null
     {
         $pivot = $this->pivot;
 

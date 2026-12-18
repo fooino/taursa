@@ -1,11 +1,9 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Services\Analytics;
 
-use Carbon\CarbonImmutable;
-use Throwable;
+use DateTimeImmutable;
+use DateTimeZone;
 
 final readonly class ForexSessionResolver
 {
@@ -25,56 +23,42 @@ final readonly class ForexSessionResolver
      *
      * @return list<array{start: int, end: int, label: string, color: string}>
      */
-    public function between(CarbonImmutable $from, CarbonImmutable $to): array
+    public function between(string $from, string $to): array
     {
+        $fromTs = strtotime($from . ' UTC');
+        $toTs = strtotime($to . ' UTC');
+
+        if ($fromTs === false || $toTs === false) {
+            return [];
+        }
+
+        $utc = new DateTimeZone('UTC');
+        $cursor = (new DateTimeImmutable('@' . $fromTs))->setTimezone($utc)->modify('-1 day');
+        $endCursor = (new DateTimeImmutable('@' . $toTs))->setTimezone($utc)->modify('+1 day');
         $bands = [];
-        $cursor = $from->subDay()->startOfDay();
 
-        while ($cursor->lessThanOrEqualTo($to->addDay())) {
+        while ($cursor <= $endCursor) {
             foreach (self::SESSIONS as $session) {
-                try {
-                    $start = CarbonImmutable::create(
-                        year: $cursor->year,
-                        month: $cursor->month,
-                        day: $cursor->day,
-                        hour: $session['open'],
-                        minute: 0,
-                        second: 0,
-                        timezone: $session['timezone'],
-                    );
-                    $end = CarbonImmutable::create(
-                        year: $cursor->year,
-                        month: $cursor->month,
-                        day: $cursor->day,
-                        hour: $session['close'],
-                        minute: 0,
-                        second: 0,
-                        timezone: $session['timezone'],
-                    );
-                } catch (Throwable) {
-                    continue;
-                }
+                $timezone = new DateTimeZone($session['timezone']);
+                $localDate = $cursor->setTimezone($timezone)->format('Y-m-d');
+                $start = new DateTimeImmutable($localDate . ' ' . $session['open'] . ':00', $timezone);
+                $end = new DateTimeImmutable($localDate . ' ' . $session['close'] . ':00', $timezone);
+                $startTs = $start->getTimestamp();
+                $endTs = $end->getTimestamp();
 
-                if (! $start instanceof CarbonImmutable || ! $end instanceof CarbonImmutable) {
-                    continue;
-                }
-
-                $start = $start->utc();
-                $end = $end->utc();
-
-                if ($end->lessThanOrEqualTo($from) || $start->greaterThanOrEqualTo($to)) {
+                if ($endTs <= $fromTs || $startTs >= $toTs) {
                     continue;
                 }
 
                 $bands[] = [
-                    'start' => $start->getTimestampMs(),
-                    'end' => $end->getTimestampMs(),
+                    'start' => $startTs * 1000,
+                    'end'   => $endTs * 1000,
                     'label' => $session['label'],
                     'color' => $session['color'],
                 ];
             }
 
-            $cursor = $cursor->addDay();
+            $cursor = $cursor->modify('+1 day');
         }
 
         return $bands;

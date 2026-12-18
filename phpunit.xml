@@ -6,10 +6,10 @@
 >
     <testsuites>
         <testsuite name="Unit">
-            <directory>tests/Unit</directory>
+            <directory suffix="UnitTest.php">tests/Unit</directory>
         </testsuite>
         <testsuite name="Feature">
-            <directory>tests/Feature</directory>
+            <directory suffix="FeatureTest.php">tests/Feature</directory>
         </testsuite>
     </testsuites>
     <source>
@@ -18,18 +18,20 @@
         </include>
     </source>
     <php>
+        <server name="APP_ENV" value="testing"/>
+        <server name="DB_CONNECTION" value="sqlite"/>
+        <server name="DB_DATABASE" value=":memory:"/>
+        <server name="DB_URL" value=""/>
+        <server name="CACHE_STORE" value="array"/>
+        <server name="QUEUE_CONNECTION" value="sync"/>
+        <server name="SESSION_DRIVER" value="array"/>
         <env force="true" name="APP_ENV" value="testing"/>
         <env force="true" name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env force="true" name="BCRYPT_ROUNDS" value="4"/>
         <env force="true" name="BROADCAST_CONNECTION" value="null"/>
         <env force="true" name="CACHE_STORE" value="array"/>
-        <env force="true" name="DB_CONNECTION" value="mysql"/>
-        <env force="true" name="DB_HOST" value="127.0.0.1"/>
-        <env force="true" name="DB_PORT" value="3306"/>
-        <env force="true" name="DB_DATABASE" value="taursa_testing"/>
-        <env force="true" name="DB_USERNAME" value="root"/>
-        <env force="true" name="DB_PASSWORD" value="123"/>
-        <env force="true" name="DB_URL" value=""/>
+        <env force="true" name="DB_CONNECTION" value="sqlite"/>
+        <env force="true" name="DB_DATABASE" value=":memory:"/>
         <env force="true" name="MAIL_MAILER" value="array"/>
         <env force="true" name="QUEUE_CONNECTION" value="sync"/>
         <env force="true" name="SESSION_DRIVER" value="array"/>

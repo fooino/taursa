@@ -1,13 +1,9 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Domain\Data;
 
-use App\Domain\ValueObjects\Decimal;
 use App\Enums\Direction;
 use App\Enums\OrderType;
-use Carbon\CarbonImmutable;
 
 /**
  * Flat, analytics-ready snapshot of a closed trade.
@@ -26,20 +22,20 @@ final readonly class ClosedTradeRow
         public string $currency,
         public Direction $direction,
         public OrderType $orderType,
-        public CarbonImmutable $openedAt,
-        public CarbonImmutable $closedAt,
-        public Decimal $entryPrice,
-        public ?Decimal $initialStopLoss,
-        public ?Decimal $initialTakeProfit,
-        public Decimal $grossPnl,
-        public Decimal $netPnl,
-        public Decimal $commission,
-        public Decimal $swap,
-        public ?Decimal $riskPercent,
-        public ?Decimal $rMultiple,
-        public ?Decimal $plannedRr,
-        public ?Decimal $maePrice,
-        public ?Decimal $mfePrice,
+        public string $openedAt,
+        public string $closedAt,
+        public string $entryPrice,
+        public string|null $initialStopLoss,
+        public string|null $initialTakeProfit,
+        public string $grossPnl,
+        public string $netPnl,
+        public string $commission,
+        public string $swap,
+        public string|null $riskPercent,
+        public string|null $rMultiple,
+        public string|null $plannedRr,
+        public string|null $maePrice,
+        public string|null $mfePrice,
         public bool $riskFree,
         public int $stopAdjustmentCount,
         public int $exitCount,
@@ -53,7 +49,7 @@ final readonly class ClosedTradeRow
      */
     public function isWin(): bool
     {
-        return $this->netPnl->isPositive();
+        return greaterThan($this->netPnl, 0);
     }
 
     /**
@@ -61,6 +57,6 @@ final readonly class ClosedTradeRow
      */
     public function isLoss(): bool
     {
-        return $this->netPnl->isNegative();
+        return lessThan($this->netPnl, 0);
     }
 }

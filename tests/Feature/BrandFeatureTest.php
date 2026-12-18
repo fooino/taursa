@@ -1,0 +1,16 @@
+<?php
+
+namespace Tests\Feature;
+
+describe('Brand', function (): void {
+
+    it('the login page carries the Taursa brand and slogan', function (): void {
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('Taursa')
+            ->assertSee('If you fail to plan, you plan to fail')
+            ->assertSee('/logo/logo.png')
+            ->assertSee('/favicon.ico')
+            ->assertDontSee('Journal');
+    });
+});

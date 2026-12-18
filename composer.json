@@ -2,7 +2,7 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "fooino/taursa",
     "type": "project",
-    "description": "Taursa — a private, local-first trading workspace for planning, executing and reviewing decisions. If you fail to plan, you plan to fail.",
+    "description": "Taursa — a private, local-first trading workspace for planning, executing and reviewing decisions.",
     "keywords": [
         "laravel",
         "framework",
@@ -11,12 +11,13 @@
     "license": "MIT",
     "require": {
         "php": "^8.5",
-        "laravel/chisel": "^0.1.0",
-        "laravel/fortify": "^1.45.0",
+        "fooino/core": "^1.6",
         "laravel/framework": "^13.17",
+        "laravel/horizon": "^5.52",
+        "laravel/telescope": "^5.29",
         "laravel/tinker": "^3.0",
         "livewire/livewire": "^4.4.12",
-        "fooino/core": "^1.6"
+        "spatie/laravel-activitylog": "^5.1"
     },
     "require-dev": {
         "fakerphp/faker": "^1.24",
@@ -35,7 +36,10 @@
             "App\\": "app/",
             "Database\\Factories\\": "database/factories/",
             "Database\\Seeders\\": "database/seeders/"
-        }
+        },
+        "files": [
+            "app/helpers.php"
+        ]
     },
     "autoload-dev": {
         "psr-4": {
@@ -60,10 +64,6 @@
         ],
         "lint:check": [
             "pint --parallel --test"
-        ],
-        "ci:check": [
-            "Composer\\Config::disableProcessTimeout",
-            "@test"
         ],
         "types:check": [
             "phpstan analyse"
@@ -95,21 +95,14 @@
     },
     "extra": {
         "laravel": {
-            "dont-discover": [],
-            "installer": {
-                "post-create-project": []
-            }
+            "dont-discover": []
         }
     },
     "config": {
-        "optimize-autoloader": true,
         "preferred-install": "dist",
         "sort-packages": true,
         "allow-plugins": {
-            "pestphp/pest-plugin": true,
-            "php-http/discovery": true
+            "pestphp/pest-plugin": true
         }
-    },
-    "minimum-stability": "stable",
-    "prefer-stable": true
+    }
 }

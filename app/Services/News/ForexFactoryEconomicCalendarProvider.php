@@ -1,13 +1,12 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Services\News;
 
 use App\Domain\Contracts\EconomicCalendarProvider;
 use App\Domain\Data\EconomicEventData;
 use App\Domain\Exceptions\EconomicCalendarUnavailableException;
-use Carbon\CarbonImmutable;
+use App\Enums\EconomicEventImpact;
+use App\Enums\EconomicEventSource;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -16,14 +15,32 @@ final readonly class ForexFactoryEconomicCalendarProvider implements EconomicCal
     /**
      * Fetch the free Forex Factory weekly JSON feed.
      */
-    public function fetch(CarbonImmutable $from, CarbonImmutable $to): array
+    public function fetch(string $from, string $to): array
+    {
+        return $this->eventsFromPayload(
+            payload: $this->requestPayload(),
+            from: $from,
+            to: $to,
+        );
+    }
+
+    /**
+     * Download and decode the weekly feed.
+     *
+     * @return array<int, mixed>
+     */
+    private function requestPayload(): array
     {
         try {
-            $response = Http::timeout(15)
+
+            $response = Http::timeout(seconds: 15)
                 ->acceptJson()
                 ->get((string) config('news.drivers.forexfactory.url'))
                 ->throw();
+
+            //
         } catch (Throwable $exception) {
+
             throw new EconomicCalendarUnavailableException(
                 message: 'The free Forex Factory calendar feed is unavailable right now.',
                 previous: $exception,
@@ -32,40 +49,70 @@ final readonly class ForexFactoryEconomicCalendarProvider implements EconomicCal
 
         $payload = $response->json();
 
-        if (! is_array($payload)) {
+        if (!is_array($payload)) {
+
             throw new EconomicCalendarUnavailableException(message: 'The economic calendar feed returned an unexpected payload.');
         }
 
+        return $payload;
+    }
+
+    /**
+     * Map feed rows to normalized events inside the requested range.
+     *
+     * @param  array<int, mixed>  $payload
+     * @return list<EconomicEventData>
+     */
+    private function eventsFromPayload(array $payload, string $from, string $to): array
+    {
         $events = [];
 
         foreach ($payload as $row) {
-            if (! is_array($row) || strtolower((string) ($row['impact'] ?? '')) !== 'high') {
+
+            if (!is_array($row)) {
                 continue;
             }
 
-            try {
-                $scheduledAt = CarbonImmutable::parse((string) ($row['date'] ?? ''))->utc();
-            } catch (Throwable) {
+            $row = prepareInput(value: $row);
+
+            if (!is_array($row)) {
                 continue;
             }
 
-            if ($scheduledAt->lessThan($from) || $scheduledAt->greaterThan($to)) {
+            $impact = EconomicEventImpact::tryFrom(value: strtolower((string) ($row['impact'] ?? '')));
+
+            if (!in_array(needle: $impact, haystack: [EconomicEventImpact::High, EconomicEventImpact::Medium], strict: true)) {
+
                 continue;
             }
 
-            $title = trim((string) ($row['title'] ?? ''));
-            $currency = strtoupper(trim((string) ($row['country'] ?? '')));
+            $rawDate = (string) ($row['date'] ?? '');
+            $timestamp = strtotime($rawDate);
+
+            if ($timestamp === false) {
+                continue;
+            }
+
+            $scheduledAt = date(STANDARD_DATE_TIME_FORMAT, $timestamp);
+
+            if ($scheduledAt < $from || $scheduledAt > $to) {
+                continue;
+            }
+
+            $title = (string) ($row['title'] ?? '');
+            $currency = strtoupper((string) ($row['country'] ?? ''));
 
             if ($title === '' || $currency === '') {
                 continue;
             }
 
             $events[] = new EconomicEventData(
-                source: 'forexfactory',
-                externalId: sha1($scheduledAt->format('Y-m-d H:i:s').'|'.$currency.'|'.$title),
+                source: EconomicEventSource::ForexFactory,
+                externalId: sha1($scheduledAt . '|' . $currency . '|' . $title),
                 title: $title,
                 currency: $currency,
                 scheduledAt: $scheduledAt,
+                impact: $impact,
                 actual: $this->stringValue($row['actual'] ?? null),
                 forecast: $this->stringValue($row['forecast'] ?? null),
                 previous: $this->stringValue($row['previous'] ?? null),
@@ -77,7 +124,7 @@ final readonly class ForexFactoryEconomicCalendarProvider implements EconomicCal
         return $events;
     }
 
-    private function stringValue(mixed $value): ?string
+    private function stringValue(mixed $value): string|null
     {
         if ($value === null) {
             return null;
