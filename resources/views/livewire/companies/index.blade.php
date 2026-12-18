@@ -1,7 +1,6 @@
 <div class="space-y-8">
     <x-ui.page-header
         title="Companies"
-        eyebrow="Library"
         description="Brokers and prop firms. Accounts belong to a company, and each company defines its own contract and point sizes per symbol."
     >
         <x-slot:actions>

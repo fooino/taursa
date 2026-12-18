@@ -1,7 +1,6 @@
 <div class="space-y-8">
     <x-ui.page-header
         title="Symbols"
-        eyebrow="Library"
         description="Contract size is the bridge between price movement and money. Keep these specifications exact; every risk percentage and P&L depends on them."
     >
         <x-slot:actions>

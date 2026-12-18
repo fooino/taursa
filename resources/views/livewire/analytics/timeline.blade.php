@@ -15,7 +15,6 @@
 
     <x-ui.page-header
         title="Market timeline"
-        eyebrow="Timing & news"
         description="Positions in time, session bands and scheduled economic events. The chart shows the relationship; it does not claim the news caused the result."
     />
 

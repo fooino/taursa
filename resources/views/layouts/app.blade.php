@@ -46,42 +46,6 @@
             </aside>
 
             <div class="flex min-h-screen min-w-0 flex-col">
-                <header class="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-canvas/85 px-4 backdrop-blur-md lg:hidden">
-                    <button type="button" class="-ml-2 p-2 text-muted hover:text-ink" @click="navOpen = true" aria-label="Open navigation">
-                        <x-ui.icon name="menu" class="size-5" />
-                    </button>
-
-                    <x-ui.brand compact />
-
-                    <a
-                        href="{{ Route::has('trades.create') ? route('trades.create') : '#' }}"
-                        class="flex size-9 items-center justify-center border border-brand bg-brand text-white"
-                        aria-label="New trade"
-                    >
-                        <x-ui.icon name="plus" class="size-4" />
-                    </a>
-                </header>
-
-                <header class="hidden h-14 items-center justify-between border-b border-line px-8 lg:flex xl:px-10">
-                    <div class="flex items-center gap-3">
-                        <span class="size-1.5 bg-brand"></span>
-                        <p class="text-[12px] font-semibold uppercase tracking-[0.2em] text-muted">Private trading workspace</p>
-                        <span class="text-[12px] text-muted">/</span>
-                        <p class="text-[12px] uppercase tracking-[0.16em] text-muted">{{ $title ?? 'Overview' }}</p>
-                    </div>
-
-                    <div class="flex items-center gap-3">
-                        <span class="tabular text-[12px] uppercase tracking-[0.14em] text-muted">{{ now()->utc()->format('D, M j · H:i') }} UTC</span>
-                        <a
-                            href="{{ Route::has('trades.create') ? route('trades.create') : '#' }}"
-                            class="inline-flex h-8 items-center gap-2 border border-brand bg-brand px-3 text-[12px] font-bold uppercase tracking-[0.1em] text-white transition-colors hover:bg-brand-bright"
-                        >
-                            <x-ui.icon name="plus" class="size-3.5" />
-                            New trade
-                        </a>
-                    </div>
-                </header>
-
                 <main class="mx-auto w-full max-w-[1800px] flex-1 px-3 pb-24 pt-4 sm:px-4 lg:px-6 lg:pb-8 lg:pt-6 xl:px-8">
                     {{ $slot }}
                 </main>

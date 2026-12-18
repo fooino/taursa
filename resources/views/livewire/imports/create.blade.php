@@ -1,7 +1,6 @@
 <div class="space-y-7">
     <x-ui.page-header
         title="Import statement"
-        eyebrow="Data in"
         description="Upload the MT5 HTML trade history report. Taursa reconstructs closed positions from the Positions table and uses Orders for the original stop and target."
     >
         <x-slot:actions>

@@ -1,7 +1,6 @@
 <div class="space-y-6">
     <x-ui.page-header
         title="Activity log"
-        eyebrow="Data"
         description="Every create, update, delete and restore recorded by the app. Entries older than 30 days are pruned automatically."
     />
 

@@ -1,5 +1,5 @@
 <div class="space-y-6">
-    <x-ui.page-header title="Trash" eyebrow="Data" description="Deleted records stay here until you restore them. Nothing is permanently removed from this screen.">
+    <x-ui.page-header title="Trash" description="Deleted records stay here until you restore them. Nothing is permanently removed from this screen.">
         <x-slot:actions>
             <x-ui.button variant="secondary" :href="route('accounts.index')" icon="arrow-left">Back to accounts</x-ui.button>
         </x-slot:actions>

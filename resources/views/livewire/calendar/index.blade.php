@@ -11,7 +11,6 @@
 <div class="space-y-6">
     <x-ui.page-header
         title="Calendar"
-        eyebrow="Daily notes"
         description="The shape of your trading month. Each day carries its realized P&L, position count and private session notes."
     >
         <x-slot:actions>

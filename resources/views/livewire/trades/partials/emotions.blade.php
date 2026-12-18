@@ -17,19 +17,19 @@
 
     <div class="flex flex-wrap gap-1.5">
         @foreach ($emotions as $emotion)
-            @php($selected = in_array($emotion['id'], $ids, true))
+            @php($selected = in_array($emotion->id, $ids, true))
             <button
                 type="button"
-                wire:click="toggleEmotion('{{ $phase->value }}', {{ $emotion['id'] }})"
+                wire:click="toggleEmotion('{{ $phase->value }}', {{ $emotion->id }})"
                 class="inline-flex w-32 cursor-pointer items-center gap-1.5 border px-2 py-1 text-[12px] transition-colors {{ $selected ? 'bg-raised text-ink' : 'border-line bg-canvas text-muted hover:border-line-strong hover:text-ink' }}"
-                style="{{ $selected && $emotion['color'] ? 'border-color:'.$emotion['color'] : '' }}"
+                style="{{ $selected && $emotion->color ? 'border-color:'.$emotion->color : '' }}"
             >
-                @if ($emotion['emoji'])
-                    <span class="text-[14px] leading-none">{{ $emotion['emoji'] }}</span>
+                @if ($emotion->emoji)
+                    <span class="text-[14px] leading-none">{{ $emotion->emoji }}</span>
                 @else
-                    <span class="size-1.5 shrink-0" style="background: {{ $emotion['color'] ?? '#8c8c96' }}"></span>
+                    <span class="size-1.5 shrink-0" style="background: {{ $emotion->color ?? '#8c8c96' }}"></span>
                 @endif
-                <span class="truncate">{{ ucfirst($emotion['name']) }}</span>
+                <span class="truncate">{{ ucfirst($emotion->name) }}</span>
             </button>
         @endforeach
     </div>

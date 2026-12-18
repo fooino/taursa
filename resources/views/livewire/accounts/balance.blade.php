@@ -1,7 +1,6 @@
 <div class="space-y-6">
     <x-ui.page-header
         title="Balance"
-        eyebrow="Account"
         :description="'Deposits and withdrawals for '.$account->label().'. Trade percentages use the balance at each trade entry.'"
     >
         <x-slot:actions>

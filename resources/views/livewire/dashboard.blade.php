@@ -6,7 +6,6 @@
 <div class="space-y-8">
     <x-ui.page-header
         title="Dashboard"
-        eyebrow="Overview"
         description="A control room for {{ $selectedAccount?->label() ?? 'the working account' }}: the decisions behind your results, not just the results themselves."
     >
         <x-slot:actions>

@@ -3,7 +3,7 @@
         <x-ui.alert variant="danger">{{ $errors->first('form') }}</x-ui.alert>
     @endif
 
-    @if ($accounts === [] || $symbols === [])
+    @if ($accounts->isEmpty() || $symbols->isEmpty())
         <x-ui.alert variant="warning">
             Add an account and at least one symbol before logging a trade.
         </x-ui.alert>
@@ -16,14 +16,14 @@
                     <x-ui.select name="account_id" label="Account" wire:model.live="account_id" required>
                         <option value="">Choose account</option>
                         @foreach ($accounts as $accountOption)
-                            <option value="{{ $accountOption['id'] }}">{{ $accountOption['name'] }}</option>
+                            <option value="{{ $accountOption->id }}">{{ $accountOption->label() }}</option>
                         @endforeach
                     </x-ui.select>
 
                     <x-ui.select name="symbol_id" label="Symbol" wire:model.live="symbol_id" required>
                         <option value="">Choose symbol</option>
                         @foreach ($symbols as $symbolOption)
-                            <option value="{{ $symbolOption['id'] }}">{{ $symbolOption['name'] }} — {{ $symbolOption['display_name'] }}</option>
+                            <option value="{{ $symbolOption->id }}">{{ $symbolOption->name }} — {{ $symbolOption->label() }}</option>
                         @endforeach
                     </x-ui.select>
 
@@ -66,7 +66,7 @@
                         @if ($account && $symbol)
                             <div class="w-full border border-line bg-canvas px-3 py-2.5">
                                 <p class="text-[12px] uppercase tracking-[0.14em] text-muted">Reference</p>
-                                <p class="mt-0.5 text-[12px] text-muted">{{ $account['currency'] }} {{ $account['balance_display'] }} · {{ $symbol['name'] }} contract {{ $contractSize ?? '—' }}</p>
+                                <p class="mt-0.5 text-[12px] text-muted">{{ $account->currency }} {{ $account->balance_prettified }} · {{ $symbol->name }} contract {{ $contractSize ?? '—' }}</p>
                             </div>
                         @endif
                     </div>
@@ -117,7 +117,7 @@
                             label="Quote → account rate"
                             wire:model.live.debounce.400ms="conversion_rate"
                             inputmode="decimal"
-                            hint="1 unit of {{ $symbol['quote_currency'] ?? 'quote' }} in {{ $account['currency'] ?? 'account' }} currency."
+                            hint="1 unit of {{ $symbol->quote_currency }} in {{ $account->currency }} currency."
                             required
                         />
                     @endif
@@ -189,7 +189,7 @@
                 <dl class="space-y-4 p-5">
                     <div class="flex items-end justify-between gap-3 border-b border-brand/15 pb-3">
                         <dt class="text-[12px] text-muted">Risk amount</dt>
-                        <dd class="tabular text-lg font-semibold text-ink">{{ $riskAmount ? $account['currency'].' '.$riskAmount : '—' }}</dd>
+                        <dd class="tabular text-lg font-semibold text-ink">{{ $riskAmount ? $account->currency.' '.$riskAmount : '—' }}</dd>
                     </div>
                     <div class="flex items-end justify-between gap-3 border-b border-brand/15 pb-3">
                         <dt class="text-[12px] text-muted">Risk percent</dt>

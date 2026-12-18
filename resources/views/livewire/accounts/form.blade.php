@@ -1,7 +1,6 @@
 <div class="space-y-6">
     <x-ui.page-header
         :title="$accountId ? 'Edit account' : 'New account'"
-        eyebrow="Accounts"
         description="Identity, reference balance and prop rules. The current balance is maintained from closed trades."
     >
         <x-slot:actions>

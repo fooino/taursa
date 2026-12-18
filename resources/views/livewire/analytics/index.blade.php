@@ -6,7 +6,6 @@
 <div class="space-y-7">
     <x-ui.page-header
         title="Analytics"
-        eyebrow="Performance"
         description="Read the result, then move through the process: baseline, breakdowns, behavior, timing and advanced risk."
     >
         <x-slot:actions>

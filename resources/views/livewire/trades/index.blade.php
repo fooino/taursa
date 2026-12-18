@@ -1,7 +1,6 @@
 <div class="space-y-6">
     <x-ui.page-header
         title="Trades"
-        eyebrow="Taursa"
         description="The full record: what you planned, how you managed it, and what the market paid."
     >
         <x-slot:actions>

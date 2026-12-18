@@ -1,7 +1,6 @@
 <div class="space-y-8">
     <x-ui.page-header
         title="Tags"
-        eyebrow="Library"
         description="Tags are your trading vocabulary: setups, mistakes, emotions, execution quality. They turn qualitative notes into measurable groups."
     >
         <x-slot:actions>

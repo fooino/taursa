@@ -17,7 +17,6 @@ use App\Enums\OrderType;
 use App\Enums\TradeEmotionPhase;
 use App\Enums\TradeStatus;
 use App\Models\Account;
-use App\Models\Company;
 use App\Models\Emotion;
 use App\Models\Symbol;
 use App\Models\Tag;
@@ -97,22 +96,11 @@ final class Form extends Component
 
     public string|null $exit_note = null;
 
-    /** @var array<int, array{id: int, name: string, currency: string, balance: string, balance_display: string, company_id: int}> */
-    public array $accounts = [];
-
-    /** @var array<int, array{id: int, name: string, display_name: string, contract_sizes: array<int, string>, quote_currency: string}> */
-    public array $symbols = [];
-
-    /** @var array<int, array{id: int, name: string, emoji: string|null, color: string|null}> */
-    public array $emotions = [];
-
     /**
      * Load the form, either blank or from an existing trade.
      */
     public function mount(Trade|null $trade = null): void
     {
-        $this->loadFormOptions();
-
         if ($trade !== null) {
 
             $this->tradeId = $trade->id;
@@ -161,8 +149,8 @@ final class Form extends Component
             return;
         }
 
-        $this->account_id = app(SelectedAccount::class)->id() ?? ($this->accounts[0]['id'] ?? null);
-        $this->symbol_id = $this->symbols[0]['id'] ?? null;
+        $this->account_id = app(SelectedAccount::class)->id() ?? $this->accounts->first()?->id;
+        $this->symbol_id = $this->symbols->first()?->id;
         $this->opened_at = null;
         $this->exit_at = null;
 
@@ -292,7 +280,7 @@ final class Form extends Component
         $normalizedEmoji = str_replace(search: "\u{FE0F}", replace: '', subject: $emoji);
 
         $emotion = Emotion::query()
-            ->where(column: (new Emotion)->qualifyColumn(column: 'is_active'), value: true)
+            ->active()
             ->get()
             ->first(static fn(Emotion $candidate): bool => str_replace(
                 search: "\u{FE0F}",
@@ -364,6 +352,48 @@ final class Form extends Component
     }
 
     /**
+     * Accounts available to the form.
+     *
+     * @return Collection<int, Account>
+     */
+    #[Computed]
+    public function accounts(): Collection
+    {
+        return Account::query()
+            ->with(relations: 'company')
+            ->orderedByPriority()
+            ->get();
+    }
+
+    /**
+     * Active symbols available to the form.
+     *
+     * @return Collection<int, Symbol>
+     */
+    #[Computed]
+    public function symbols(): Collection
+    {
+        return Symbol::query()
+            ->with(relations: 'companies')
+            ->active()
+            ->orderedByPriority()
+            ->get();
+    }
+
+    /**
+     * Active emotion vocabulary.
+     *
+     * @return Collection<int, Emotion>
+     */
+    #[Computed]
+    public function emotions(): Collection
+    {
+        return Emotion::query()
+            ->active()
+            ->get();
+    }
+
+    /**
      * Selected tags in display order.
      *
      * @return Collection<int, Tag>
@@ -386,21 +416,26 @@ final class Form extends Component
      */
     public function render(): View
     {
-        $account = collect($this->accounts)->firstWhere('id', $this->account_id);
-        $symbol = collect($this->symbols)->firstWhere('id', $this->symbol_id);
+        $account = $this->accounts->firstWhere('id', $this->account_id);
+        $symbol = $this->symbols->firstWhere('id', $this->symbol_id);
 
         $preview = $this->preview();
 
-        $contractSize = $account === null || $symbol === null ? null : ($symbol['contract_sizes'][$account['company_id']] ?? null);
+        $contractSize = $account === null || $symbol === null
+            ? null
+            : $symbol->companies->firstWhere('id', $account->company_id)?->pivot->contract_size;
 
         return view(
             view: 'livewire.trades.form',
             data: [
+                'accounts'      => $this->accounts,
+                'symbols'       => $this->symbols,
                 'account'       => $account,
                 'symbol'        => $symbol,
                 'contractSize'  => $contractSize === null ? null : numberFormat(number: $contractSize),
                 'orderTypes'    => OrderType::cases(),
                 'tradeStatuses' => TradeStatus::cases(),
+                'emotions'      => $this->emotions,
                 'emotionPhases' => [
                     TradeEmotionPhase::Before->value => ['phase' => TradeEmotionPhase::Before, 'ids' => $this->emotion_ids_before],
                     TradeEmotionPhase::After->value  => ['phase' => TradeEmotionPhase::After, 'ids' => $this->emotion_ids_after],
@@ -408,7 +443,7 @@ final class Form extends Component
                 'riskAmount'         => $preview['risk_amount'],
                 'riskPercent'        => $preview['risk_percent'],
                 'plannedRr'          => $preview['planned_rr'],
-                'conversionRequired' => $account !== null && $symbol !== null && $account['currency'] !== $symbol['quote_currency'],
+                'conversionRequired' => $account !== null && $symbol !== null && $account->currency !== $symbol->quote_currency,
             ]
         )
             ->title($this->tradeId === null ? 'New trade' : 'Edit trade');
@@ -579,11 +614,11 @@ final class Form extends Component
     {
         $empty = ['risk_amount' => null, 'risk_percent' => null, 'planned_rr' => null];
 
-        $account = collect($this->accounts)->firstWhere('id', $this->account_id);
-        $symbol = collect($this->symbols)->firstWhere('id', $this->symbol_id);
+        $account = $this->accounts->firstWhere('id', $this->account_id);
+        $symbol = $this->symbols->firstWhere('id', $this->symbol_id);
         $contractSize = $account === null || $symbol === null
             ? null
-            : ($symbol['contract_sizes'][$account['company_id']] ?? null);
+            : $symbol->companies->firstWhere('id', $account->company_id)?->pivot->contract_size;
 
         if ($account === null || $symbol === null || $contractSize === null || $this->blank($this->entry_price) || $this->blank($this->initial_stop_loss) || $this->blank($this->lot_size) || $this->blank($this->conversion_rate)) {
             return $empty;
@@ -591,7 +626,7 @@ final class Form extends Component
 
         try {
             $metrics = app(TradePlanningService::class)->calculate(
-                accountBalance: $account['balance'],
+                accountBalance: $account->balance,
                 contractSize: $contractSize,
                 conversionRate: (string) $this->conversion_rate,
                 entryPrice: (string) $this->entry_price,
@@ -667,55 +702,5 @@ final class Form extends Component
     private function format(string|null $value): string|null
     {
         return $value === null ? null : numberFormat($value);
-    }
-
-    /**
-     * Load the account, symbol, and emotion form options.
-     */
-    private function loadFormOptions(): void
-    {
-        $this->accounts = Account::query()
-            ->with(relations: 'company')
-            ->orderedByPriority()
-            ->get()
-            ->map(static fn(Account $account): array => [
-                'id'              => $account->id,
-                'name'            => $account->label(),
-                'currency'        => $account->currency,
-                'balance'         => $account->balance,
-                'balance_display' => $account->balance_prettified,
-                'company_id'      => $account->company_id,
-            ])
-            ->values()
-            ->all();
-
-        $this->symbols = Symbol::query()
-            ->with(relations: 'companies')
-            ->active()
-            ->orderedByPriority()
-            ->get()
-            ->map(static fn(Symbol $symbol): array => [
-                'id'             => $symbol->id,
-                'name'           => $symbol->name,
-                'display_name'   => $symbol->label(),
-                'quote_currency' => $symbol->quote_currency,
-                'contract_sizes' => $symbol->companies
-                    ->mapWithKeys(static fn(Company $company): array => [$company->id => (string) $company->pivot->contract_size])
-                    ->all(),
-            ])
-            ->values()
-            ->all();
-
-        $this->emotions = Emotion::query()
-            ->active()
-            ->get()
-            ->map(static fn(Emotion $emotion): array => [
-                'id'    => $emotion->id,
-                'name'  => $emotion->name,
-                'emoji' => $emotion->emoji,
-                'color' => $emotion->color,
-            ])
-            ->values()
-            ->all();
     }
 }

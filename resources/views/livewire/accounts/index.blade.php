@@ -1,7 +1,6 @@
 <div class="space-y-6">
     <x-ui.page-header
         title="Accounts"
-        eyebrow="Library"
         description="Every trade belongs to one account. Drag rows or use the arrows to set the order."
     >
         <x-slot:actions>
