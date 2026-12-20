@@ -43,13 +43,12 @@ return new class extends Migration
 
             $table->amount(column: 'risk_amount')->nullable()->unsigned();
             $table->percent(column: 'risk_percent')->nullable()->unsigned();
+            $table->percent(column: 'planned_rr')->nullable()->unsigned(); // Planned reward-to-risk ratio: |take profit − entry| / |entry − stop loss|, stored when the trade is logged. Null when no initial take profit is planned.
 
             $table->amount(column: 'balance_at_entry')->nullable()->unsigned();
             $table->amount(column: 'gross_pnl')->nullable(); // Realised gross P&L summed over all exits: (exit − entry) × direction sign × contract size × conversion rate × exit lots. Excludes commission and swap.
             $table->amount(column: 'net_pnl')->nullable(); // Final realised P&L: gross_pnl − (commission + signed swap). This is the amount credited (or debited) from the account balance once the trade is closed.
             $table->percent(column: 'pnl_percent')->nullable(); // Net P&L as a percentage of the account balance at entry: net_pnl × 100 / balance_at_entry. Set only when the trade has at least one exit and a positive balance at entry.
-
-            $table->amount(column: 'planned_rr')->nullable()->unsigned(); // Planned reward-to-risk ratio: |take profit − entry| / |entry − stop loss|, stored when the trade is logged. Null when no initial take profit is planned.
 
             $table->amount(column: 'conversion_rate')->default(value: 1)->unsigned(); // Multiplier that converts price moves from the symbol quote currency into the account currency. Use 1 when both currencies match; applied to both P&L and risk sizing.
             $table->amount(column: 'commission')->default(value: 0)->unsigned();

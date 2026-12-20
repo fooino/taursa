@@ -26,25 +26,20 @@ final readonly class TradePlanningService
         int|float|string|null $initialTakeProfit,
     ): TradePlanMetrics {
 
-        $risk = null;
-        $plannedRewardRisk = null;
+        $risk = $this->riskCalculator->calculate(input: new RiskInput(
+            accountBalance: $accountBalance,
+            contractSize: $contractSize,
+            conversionRate: $conversionRate,
+            lotSize: $lotSize,
+            entryPrice: $entryPrice,
+            stopLoss: $initialStopLoss,
+        ));
 
-        if ($initialStopLoss !== null) {
-            $risk = $this->riskCalculator->calculate(input: new RiskInput(
-                entryPrice: $entryPrice,
-                stopLoss: $initialStopLoss,
-                lotSize: $lotSize,
-                contractSize: $contractSize,
-                conversionRate: $conversionRate,
-                accountBalance: $accountBalance,
-            ));
-
-            $plannedRewardRisk = $this->rewardRiskCalculator->calculate(
-                entryPrice: $entryPrice,
-                initialStopLoss: $initialStopLoss,
-                takeProfit: $initialTakeProfit,
-            );
-        }
+        $plannedRewardRisk = $this->rewardRiskCalculator->calculate(
+            entryPrice: $entryPrice,
+            initialStopLoss: $initialStopLoss,
+            takeProfit: $initialTakeProfit,
+        );
 
         return new TradePlanMetrics(risk: $risk, plannedRewardRisk: $plannedRewardRisk);
     }

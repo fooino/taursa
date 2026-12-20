@@ -8,8 +8,8 @@ namespace App\Domain\Data;
 final readonly class RiskResult
 {
     public function __construct(
-        public string $riskPerUnit,
-        public string $riskAmount,
-        public string $riskPercent,
+        public int|float|string $riskPerUnit,
+        public int|float|string $riskAmount,
+        public int|float|string $riskPercent,
     ) {}
 }

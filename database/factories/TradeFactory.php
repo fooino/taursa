@@ -44,7 +44,7 @@ final class TradeFactory extends Factory
             'lot_size'            => '0.0500000000',
             'risk_amount'         => '50.0000000000',
             'risk_percent'        => '0.50000',
-            'planned_rr'          => '2.0000000000',
+            'planned_rr'          => '2.00000',
             'conversion_rate'     => '1.0000000000',
             'commission'          => '0.0000000000',
             'swap'                => '0.0000000000',

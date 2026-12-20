@@ -733,19 +733,22 @@ final class Form extends Component
             'planned_rr'   => null,
         ];
 
-        $accountBalance = nullIfBlankOrZero(value: sanitizeNumber(value: $this->accountBalance));
+        $accountBalance = nullIfBlankOrZero(value: sanitizeNumber(value: $accountBalance));
+        $contractSize = nullIfBlankOrZero(value: sanitizeNumber(value: $contractSize));
+
+        $lotSize = nullIfBlankOrZero(value: sanitizeNumber(value: $this->lot_size));
         $entryPrice = nullIfBlankOrZero(value: sanitizeNumber(value: $this->entry_price));
+
         $initialStopLoss = nullIfBlankOrZero(value: sanitizeNumber(value: $this->initial_stop_loss));
         $initialTakeProfit = nullIfBlankOrZero(value: sanitizeNumber(value: $this->initial_take_profit));
-        $lotSize = nullIfBlankOrZero(value: sanitizeNumber(value: $this->lot_size));
         $conversionRate = nullIfBlankOrZero(value: sanitizeNumber(value: $this->conversion_rate));
 
         if (
             $accountBalance === null ||
             $contractSize === null ||
+            $lotSize === null ||
             $entryPrice === null ||
             $initialStopLoss === null ||
-            $lotSize === null ||
             $conversionRate === null
         ) {
             return $empty;

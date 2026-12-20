@@ -3,13 +3,14 @@
 namespace App\Domain\Services;
 
 use App\Domain\Exceptions\InvalidRiskException;
+use App\Support\Numbers;
 
 final readonly class PlannedRewardRiskCalculator
 {
     /**
      * Compare the planned target distance with the initial stop distance.
      */
-    public function calculate(string $entryPrice, string $initialStopLoss, string|null $takeProfit): string|null
+    public function calculate(int|float|string $entryPrice, int|float|string $initialStopLoss, int|float|string|null $takeProfit): string|null
     {
         if ($takeProfit === null) {
             return null;
@@ -31,6 +32,6 @@ final readonly class PlannedRewardRiskCalculator
             $reward = multiply($reward, '-1');
         }
 
-        return divide($reward, $risk);
+        return Numbers::calculated(divide($reward, $risk));
     }
 }

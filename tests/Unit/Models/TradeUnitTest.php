@@ -55,7 +55,7 @@ describe('Trade model', function (): void {
             ->and($trade->gross_pnl)->toBeNull()
             ->and($trade->net_pnl)->toBeNull()
             ->and($trade->pnl_percent)->toBeNull()
-            ->and($trade->planned_rr)->toBe('2.000000000000')
+            ->and($trade->planned_rr)->toBe('2.00000')
             ->and($trade->conversion_rate)->toBe('1.000000000000')
             ->and($trade->commission)->toBe('0.000000000000')
             ->and($trade->swap)->toBe('0.000000000000')

@@ -8,11 +8,11 @@ namespace App\Domain\Data;
 final readonly class RiskInput
 {
     public function __construct(
-        public string $entryPrice,
-        public string $stopLoss,
-        public string $lotSize,
-        public string $contractSize,
-        public string $conversionRate,
-        public string $accountBalance,
+        public int|float|string $accountBalance,
+        public int|float|string $contractSize,
+        public int|float|string $conversionRate,
+        public int|float|string $lotSize,
+        public int|float|string $entryPrice,
+        public int|float|string $stopLoss,
     ) {}
 }

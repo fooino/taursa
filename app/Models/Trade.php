@@ -145,7 +145,7 @@ final class Trade extends Model
             'gross_pnl'           => Numbers::amountCast(),
             'net_pnl'             => Numbers::amountCast(),
             'pnl_percent'         => Numbers::percentCast(),
-            'planned_rr'          => Numbers::amountCast(),
+            'planned_rr'          => Numbers::percentCast(),
             'conversion_rate'     => Numbers::amountCast(),
             'commission'          => Numbers::amountCast(),
             'swap'                => Numbers::amountCast(),

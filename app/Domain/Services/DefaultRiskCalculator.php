@@ -28,12 +28,12 @@ final readonly class DefaultRiskCalculator implements RiskCalculator
         }
 
         $riskAmount = multiply($riskPerUnit, $input->contractSize, $input->lotSize, $input->conversionRate);
-        $riskPercent = Numbers::calculated(divide(multiply($riskAmount, 100), $input->accountBalance));
+        $riskPercent = divide(multiply($riskAmount, 100), $input->accountBalance);
 
         return new RiskResult(
             riskPerUnit: $riskPerUnit,
             riskAmount: $riskAmount,
-            riskPercent: $riskPercent,
+            riskPercent: Numbers::calculated(value: $riskPercent),
         );
     }
 
@@ -42,16 +42,8 @@ final readonly class DefaultRiskCalculator implements RiskCalculator
      */
     private function validate(RiskInput $input): void
     {
-        if (!greaterThan($input->entryPrice, 0)) {
-            throw InvalidRiskException::field(field: 'entry_price', reason: 'The entry price must be greater than zero.');
-        }
-
-        if (!greaterThan($input->stopLoss, 0)) {
-            throw InvalidRiskException::field(field: 'stop_loss', reason: 'The stop loss must be greater than zero.');
-        }
-
-        if (!greaterThan($input->lotSize, 0)) {
-            throw InvalidRiskException::field(field: 'lot_size', reason: 'The lot size must be greater than zero.');
+        if (!greaterThan($input->accountBalance, 0)) {
+            throw InvalidRiskException::field(field: 'account_balance', reason: 'The account balance must be greater than zero.');
         }
 
         if (!greaterThan($input->contractSize, 0)) {
@@ -62,8 +54,16 @@ final readonly class DefaultRiskCalculator implements RiskCalculator
             throw InvalidRiskException::field(field: 'conversion_rate', reason: 'The conversion rate must be greater than zero.');
         }
 
-        if (!greaterThan($input->accountBalance, 0)) {
-            throw InvalidRiskException::field(field: 'account_balance', reason: 'The account balance must be greater than zero.');
+        if (!greaterThan($input->lotSize, 0)) {
+            throw InvalidRiskException::field(field: 'lot_size', reason: 'The lot size must be greater than zero.');
+        }
+
+        if (!greaterThan($input->entryPrice, 0)) {
+            throw InvalidRiskException::field(field: 'entry_price', reason: 'The entry price must be greater than zero.');
+        }
+
+        if (!greaterThan($input->stopLoss, 0)) {
+            throw InvalidRiskException::field(field: 'stop_loss', reason: 'The stop loss must be greater than zero.');
         }
     }
 }
