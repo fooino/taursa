@@ -1,16 +1,13 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Livewire\Trades;
 
 use App\Enums\Direction;
+use App\Enums\OrderType;
 use App\Enums\TradeStatus;
-use App\Models\Account;
+use App\Support\Accounts\SelectedAccount;
 use App\Models\Symbol;
 use App\Queries\Trades\TradeIndexQuery;
-use App\Support\Timezone\LocalDateTime;
-use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -26,9 +23,6 @@ final class Index extends Component
     #[Url(as: 'q', except: '')]
     public string $search = '';
 
-    #[Url(as: 'account', except: '')]
-    public string $account = '';
-
     #[Url(as: 'symbol', except: '')]
     public string $symbol = '';
 
@@ -37,6 +31,9 @@ final class Index extends Component
 
     #[Url(as: 'side', except: 'all')]
     public string $direction = 'all';
+
+    #[Url(as: 'type', except: 'all')]
+    public string $orderType = 'all';
 
     #[Url(as: 'from', except: '')]
     public string $from = '';
@@ -51,7 +48,7 @@ final class Index extends Component
      */
     public function updated(string $property): void
     {
-        if (in_array($property, ['search', 'account', 'symbol', 'status', 'direction', 'from', 'to', 'perPage'], true)) {
+        if (in_array($property, ['search', 'symbol', 'status', 'direction', 'orderType', 'from', 'to', 'perPage'], true)) {
             $this->resetPage();
         }
     }
@@ -61,7 +58,7 @@ final class Index extends Component
      */
     public function clearFilters(): void
     {
-        $this->reset(['search', 'account', 'symbol', 'status', 'direction', 'from', 'to']);
+        $this->reset(['search', 'symbol', 'status', 'direction', 'orderType', 'from', 'to']);
         $this->resetPage();
     }
 
@@ -70,34 +67,36 @@ final class Index extends Component
      */
     public function render(): View
     {
-        $localDateTime = app(LocalDateTime::class);
         $fromUtc = null;
         $toUtc = null;
 
         try {
-            $fromUtc = $this->from === '' ? null : $localDateTime->toUtc(value: $this->from);
-            $toUtc = $this->to === '' ? null : $localDateTime->toUtc(value: $this->to)->addDay();
+            $fromUtc = $this->from === '' ? null : localDayStartUtc($this->from);
+            $toUtc = $this->to === '' ? null : utcAddDays(localDayStartUtc($this->to), 1);
         } catch (Throwable) {
             $fromUtc = null;
             $toUtc = null;
         }
 
         $trades = app(TradeIndexQuery::class)->paginate(
-            accountId: $this->account === '' ? null : (int) $this->account,
+            accountId: app(SelectedAccount::class)->id(),
             symbolId: $this->symbol === '' ? null : (int) $this->symbol,
             status: $this->status === 'all' ? null : TradeStatus::tryFrom($this->status),
             direction: $this->direction === 'all' ? null : Direction::tryFrom($this->direction),
+            orderType: $this->orderType === 'all' ? null : OrderType::tryFrom($this->orderType),
             search: trim($this->search),
-            fromUtc: $fromUtc instanceof CarbonImmutable ? $fromUtc : null,
-            toUtc: $toUtc instanceof CarbonImmutable ? $toUtc : null,
+            fromUtc: $fromUtc,
+            toUtc: $toUtc,
             perPage: $this->perPage,
         );
 
         return view(view: 'livewire.trades.index', data: [
-            'trades' => $trades,
-            'accounts' => Account::query()->orderBy('name')->get(['id', 'name', 'currency']),
-            'symbols' => Symbol::query()->orderBy('name')->get(['id', 'name']),
-            'hasFilters' => $this->search !== '' || $this->account !== '' || $this->symbol !== '' || $this->status !== 'all' || $this->direction !== 'all' || $this->from !== '' || $this->to !== '',
+            'trades'     => $trades,
+            'symbols'    => Symbol::query()->orderedByPriority()->get(['id', 'name']),
+            'statuses'   => TradeStatus::cases(),
+            'directions' => Direction::cases(),
+            'orderTypes' => OrderType::cases(),
+            'hasFilters' => $this->search !== '' || $this->symbol !== '' || $this->status !== 'all' || $this->direction !== 'all' || $this->orderType !== 'all' || $this->from !== '' || $this->to !== '',
         ])->title('Trades');
     }
 }

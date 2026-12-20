@@ -1,7 +1,7 @@
 <div class="grid gap-5 xl:grid-cols-2">
     <section class="border border-line bg-surface">
         <div class="border-b border-line px-5 py-4">
-            <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">Edge by instrument</p>
+            <p class="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand">Edge by instrument</p>
             <h2 class="mt-1 text-base font-semibold tracking-[-0.02em] text-ink">Net P&amp;L by symbol</h2>
         </div>
         <div class="h-[260px] p-4">
@@ -11,7 +11,7 @@
 
     <section class="border border-line bg-surface">
         <div class="border-b border-line px-5 py-4">
-            <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">Risk profile</p>
+            <p class="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand">Risk profile</p>
             <h2 class="mt-1 text-base font-semibold tracking-[-0.02em] text-ink">Net P&amp;L by risk band</h2>
         </div>
         <div class="h-[260px] p-4">

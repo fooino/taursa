@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Enums;
 
 enum TradeOutcome: string
@@ -16,8 +14,8 @@ enum TradeOutcome: string
     public static function fromNetResult(int $comparison): self
     {
         return match ($comparison) {
-            1 => self::Win,
-            -1 => self::Loss,
+            1       => self::Win,
+            -1      => self::Loss,
             default => self::Breakeven,
         };
     }
@@ -28,9 +26,27 @@ enum TradeOutcome: string
     public function label(): string
     {
         return match ($this) {
-            self::Win => 'Win',
-            self::Loss => 'Loss',
+            self::Win       => 'Win',
+            self::Loss      => 'Loss',
             self::Breakeven => 'Breakeven',
+        };
+    }
+
+    public function badge(): string
+    {
+        return match ($this) {
+            self::Win       => 'positive',
+            self::Loss      => 'negative',
+            self::Breakeven => 'neutral',
+        };
+    }
+
+    public function color(): string
+    {
+        return match ($this) {
+            self::Win       => 'text-positive',
+            self::Loss      => 'text-negative',
+            self::Breakeven => 'text-muted',
         };
     }
 }

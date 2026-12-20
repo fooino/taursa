@@ -1,9 +1,8 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Domain\Services;
 
+use App\Enums\TradeEmotionPhase;
 use App\Models\Trade;
 use Illuminate\Support\Facades\DB;
 
@@ -17,17 +16,17 @@ final readonly class SyncTradeEmotions
      */
     public function execute(Trade $trade, array $beforeIds, array $afterIds): void
     {
-        DB::table('trade_emotions')->where('trade_id', $trade->id)->delete();
+        DB::table('trade_emotions')->where(column: 'trade_emotions.trade_id', value: $trade->id)->delete();
 
-        $now = now();
+        $now = nowUtc();
         $rows = [];
 
-        foreach (['before' => $beforeIds, 'after' => $afterIds] as $phase => $ids) {
-            foreach (array_unique(array_map(static fn ($id): int => (int) $id, $ids)) as $id) {
+        foreach ([TradeEmotionPhase::Before->value => $beforeIds, TradeEmotionPhase::After->value => $afterIds] as $phase => $ids) {
+            foreach (array_unique(array_map(static fn($id): int => (int) $id, $ids)) as $id) {
                 $rows[] = [
-                    'trade_id' => $trade->id,
+                    'trade_id'   => $trade->id,
                     'emotion_id' => $id,
-                    'phase' => $phase,
+                    'phase'      => $phase,
                     'created_at' => $now,
                     'updated_at' => $now,
                 ];

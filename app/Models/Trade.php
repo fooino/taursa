@@ -1,22 +1,20 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Models;
 
-use App\Casts\AsDecimal;
-use App\Domain\ValueObjects\Decimal;
-use App\Enums\AdjustmentType;
+use App\Models\Concerns\HasActivityLog;
+
 use App\Enums\Direction;
 use App\Enums\OrderType;
 use App\Enums\TradeOutcome;
+use App\Enums\TradeEmotionPhase;
 use App\Enums\TradeSource;
 use App\Enums\TradeStatus;
-use App\Support\Timezone\HasLocalizedTimestamps;
-use Carbon\CarbonImmutable;
-use Database\Factories\TradeFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Casts\Attribute;
+use App\Support\Numbers;
+use App\Events\TradeClosed;
+use Illuminate\Database\Eloquent\Attributes\Guarded;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,186 +22,88 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-/**
- * @property int $id
- * @property int $account_id
- * @property int $symbol_id
- * @property int|null $import_batch_id
- * @property Direction $direction
- * @property OrderType $order_type
- * @property TradeStatus $status
- * @property CarbonImmutable|null $opened_at
- * @property CarbonImmutable|null $closed_at
- * @property Decimal $entry_price
- * @property Decimal|null $initial_stop_loss
- * @property Decimal|null $initial_take_profit
- * @property Decimal|null $current_stop_loss
- * @property Decimal|null $current_take_profit
- * @property Decimal $lot_size
- * @property Decimal|null $risk_amount
- * @property Decimal|null $risk_percent
- * @property Decimal|null $planned_rr
- * @property Decimal $conversion_rate
- * @property Decimal $commission
- * @property Decimal $swap
- * @property Decimal|null $gross_pnl
- * @property Decimal|null $net_pnl
- * @property Decimal|null $r_multiple
- * @property Decimal|null $average_exit_price
- * @property Decimal $exited_lots
- * @property Decimal|null $mae_price
- * @property Decimal|null $mfe_price
- * @property CarbonImmutable|null $became_risk_free_at
- * @property string|null $notes
- * @property TradeSource $source
- * @property string|null $external_id
- * @property-read string|null $opened_at_local
- * @property-read string|null $opened_at_tz
- * @property-read string|null $closed_at_local
- * @property-read string|null $closed_at_tz
- * @property-read int $stop_adjustments_count
- * @property-read int $exits_count
- */
-#[Fillable([
-    'account_id',
-    'symbol_id',
-    'import_batch_id',
-    'direction',
-    'order_type',
-    'status',
-    'opened_at',
-    'closed_at',
-    'entry_price',
-    'initial_stop_loss',
-    'initial_take_profit',
-    'current_stop_loss',
-    'current_take_profit',
-    'lot_size',
-    'risk_amount',
-    'risk_percent',
-    'planned_rr',
-    'conversion_rate',
-    'commission',
-    'swap',
-    'gross_pnl',
-    'net_pnl',
-    'r_multiple',
-    'average_exit_price',
-    'exited_lots',
-    'mae_price',
-    'mfe_price',
-    'became_risk_free_at',
-    'notes',
-    'source',
-    'external_id',
-])]
+#[Guarded('id')]
 final class Trade extends Model
 {
-    /** @use HasFactory<TradeFactory> */
-    use HasFactory, HasLocalizedTimestamps, SoftDeletes;
+    use HasActivityLog,
+        HasFactory,
+        SoftDeletes;
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
-    protected function casts(): array
+    /*
+    |--------------------------------------------------------------------------
+    | Model Events
+    |--------------------------------------------------------------------------
+    */
+    protected static function booted(): void
     {
-        return [
-            'direction' => Direction::class,
-            'order_type' => OrderType::class,
-            'status' => TradeStatus::class,
-            'source' => TradeSource::class,
-            'opened_at' => 'datetime',
-            'closed_at' => 'datetime',
-            'became_risk_free_at' => 'datetime',
-            'entry_price' => AsDecimal::class,
-            'initial_stop_loss' => AsDecimal::class,
-            'initial_take_profit' => AsDecimal::class,
-            'current_stop_loss' => AsDecimal::class,
-            'current_take_profit' => AsDecimal::class,
-            'lot_size' => AsDecimal::class,
-            'risk_amount' => AsDecimal::class,
-            'risk_percent' => AsDecimal::class.':'.Decimal::PERCENT_SCALE,
-            'planned_rr' => AsDecimal::class,
-            'conversion_rate' => AsDecimal::class,
-            'commission' => AsDecimal::class,
-            'swap' => AsDecimal::class,
-            'gross_pnl' => AsDecimal::class,
-            'net_pnl' => AsDecimal::class,
-            'r_multiple' => AsDecimal::class,
-            'average_exit_price' => AsDecimal::class,
-            'exited_lots' => AsDecimal::class,
-            'mae_price' => AsDecimal::class,
-            'mfe_price' => AsDecimal::class,
-        ];
+        self::saved(function (Trade $trade): void {
+            if ($trade->status === TradeStatus::Closed && ($trade->wasChanged('status') || $trade->wasChanged('net_pnl'))) {
+                TradeClosed::dispatch($trade);
+            }
+        });
+
+        self::deleted(function (Trade $trade): void {
+            if ($trade->status === TradeStatus::Closed) {
+                TradeClosed::dispatch($trade);
+            }
+        });
     }
 
-    /**
-     * The account that owns this trade.
-     *
-     * @return BelongsTo<Account, $this>
-     */
+    /*
+    |--------------------------------------------------------------------------
+    | Relationships
+    |--------------------------------------------------------------------------
+    */
     public function account(): BelongsTo
     {
         return $this->belongsTo(related: Account::class);
     }
 
-    /**
-     * The traded instrument.
-     *
-     * @return BelongsTo<Symbol, $this>
-     */
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(related: Company::class);
+    }
+
     public function symbol(): BelongsTo
     {
         return $this->belongsTo(related: Symbol::class);
     }
 
-    /**
-     * The import batch that created this trade, when applicable.
-     *
-     * @return BelongsTo<ImportBatch, $this>
-     */
     public function importBatch(): BelongsTo
     {
         return $this->belongsTo(related: ImportBatch::class);
     }
 
-    /**
-     * Full and partial exits, in chronological order.
-     *
-     * @return HasMany<TradeExit, $this>
-     */
     public function exits(): HasMany
     {
-        return $this->hasMany(related: TradeExit::class)->orderBy('exited_at');
+        return $this->hasMany(related: TradeExit::class)->ordered();
     }
 
-    /**
-     * Stop loss and take profit changes, in chronological order.
-     *
-     * @return HasMany<TradeAdjustment, $this>
-     */
     public function adjustments(): HasMany
     {
-        return $this->hasMany(related: TradeAdjustment::class)->orderBy('occurred_at');
+        return $this->hasMany(related: TradeAdjustment::class)->ordered();
     }
 
-    /**
-     * Tags attached to the trade.
-     *
-     * @return BelongsToMany<Tag, $this>
-     */
+    public function stopLossAdjustments(): HasMany
+    {
+        return $this->adjustments()->stopLoss();
+    }
+
+    public function takeProfitAdjustments(): HasMany
+    {
+        return $this->adjustments()->takeProfit();
+    }
+
     public function tags(): BelongsToMany
     {
         return $this->belongsToMany(related: Tag::class, table: 'trade_tag')->withTimestamps();
     }
 
-    /**
-     * Emotions attached to the trade, with their before/after phase.
-     *
-     * @return BelongsToMany<Emotion, $this, TradeEmotion>
-     */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(related: TradeAttachment::class)->ordered();
+    }
+
     public function emotions(): BelongsToMany
     {
         return $this->belongsToMany(related: Emotion::class, table: 'trade_emotions')
@@ -212,168 +112,328 @@ final class Trade extends Model
             ->withTimestamps();
     }
 
-    /**
-     * Emotions recorded before the position was opened.
-     *
-     * @return BelongsToMany<Emotion, $this, TradeEmotion>
-     */
     public function emotionsBefore(): BelongsToMany
     {
-        return $this->emotions()->wherePivot('phase', 'before');
+        return $this->emotions()->wherePivot(column: 'phase', value: TradeEmotionPhase::Before->value);
     }
 
-    /**
-     * Emotions recorded after the position was closed.
-     *
-     * @return BelongsToMany<Emotion, $this, TradeEmotion>
-     */
     public function emotionsAfter(): BelongsToMany
     {
-        return $this->emotions()->wherePivot('phase', 'after');
+        return $this->emotions()->wherePivot(column: 'phase', value: TradeEmotionPhase::After->value);
     }
 
-    /**
-     * Screenshots attached to the position.
-     *
-     * @return HasMany<TradeAttachment, $this>
-     */
-    public function attachments(): HasMany
+    /*
+    |--------------------------------------------------------------------------
+    | Accessors, Mutators & Casts
+    |--------------------------------------------------------------------------
+    */
+    protected function casts(): array
     {
-        return $this->hasMany(related: TradeAttachment::class)->orderBy('sort_order')->orderBy('id');
+        return [
+            'direction'           => Direction::class,
+            'order_type'          => OrderType::class,
+            'status'              => TradeStatus::class,
+            'lot_size'            => Numbers::amountCast(),
+            'entry_price'         => Numbers::amountCast(),
+            'initial_stop_loss'   => Numbers::amountCast(),
+            'initial_take_profit' => Numbers::amountCast(),
+            'current_stop_loss'   => Numbers::amountCast(),
+            'current_take_profit' => Numbers::amountCast(),
+            'risk_amount'         => Numbers::amountCast(),
+            'risk_percent'        => Numbers::percentCast(),
+            'balance_at_entry'    => Numbers::amountCast(),
+            'gross_pnl'           => Numbers::amountCast(),
+            'net_pnl'             => Numbers::amountCast(),
+            'pnl_percent'         => Numbers::percentCast(),
+            'planned_rr'          => Numbers::percentCast(),
+            'conversion_rate'     => Numbers::amountCast(),
+            'commission'          => Numbers::amountCast(),
+            'swap'                => Numbers::amountCast(),
+            'r_multiple'          => Numbers::amountCast(),
+            'average_exit_price'  => Numbers::amountCast(),
+            'exited_lots'         => Numbers::amountCast(),
+            'mae_price'           => Numbers::amountCast(),
+            'mfe_price'           => Numbers::amountCast(),
+            'source'              => TradeSource::class,
+        ];
     }
 
-    /**
-     * Stop loss changes recorded during the life of the position.
-     *
-     * @return HasMany<TradeAdjustment, $this>
-     */
-    public function stopLossAdjustments(): HasMany
+    protected function getLotSizePrettifiedAttribute(): string
     {
-        return $this->adjustments()->where('type', AdjustmentType::StopLossMoved->value);
+        return numberFormat(number: $this->lot_size);
     }
 
-    /**
-     * Take profit changes recorded during the life of the position.
-     *
-     * @return HasMany<TradeAdjustment, $this>
-     */
-    public function takeProfitAdjustments(): HasMany
+    protected function getEntryPricePrettifiedAttribute(): string
     {
-        return $this->adjustments()->where('type', AdjustmentType::TakeProfitMoved->value);
+        return numberFormat(number: $this->entry_price);
     }
 
-    /**
-     * Lots that have not been closed yet.
-     */
-    public function remainingLots(): Decimal
+    protected function getInitialStopLossPrettifiedAttribute(): string|null
     {
-        $remaining = $this->lot_size->subtract($this->exited_lots);
-
-        return $remaining->isNegative() ? Decimal::zero() : $remaining;
+        return $this->initial_stop_loss === null ? null : numberFormat(number: $this->initial_stop_loss);
     }
 
-    /**
-     * Determine whether the trade still has an open position.
-     */
+    protected function getInitialTakeProfitPrettifiedAttribute(): string|null
+    {
+        return $this->initial_take_profit === null ? null : numberFormat(number: $this->initial_take_profit);
+    }
+
+    protected function getCurrentStopLossPrettifiedAttribute(): string|null
+    {
+        return $this->current_stop_loss === null ? null : numberFormat(number: $this->current_stop_loss);
+    }
+
+    protected function getCurrentTakeProfitPrettifiedAttribute(): string|null
+    {
+        return $this->current_take_profit === null ? null : numberFormat(number: $this->current_take_profit);
+    }
+
+    protected function getRiskAmountPrettifiedAttribute(): string|null
+    {
+        return $this->risk_amount === null ? null : numberFormat(number: $this->risk_amount);
+    }
+
+    protected function getRiskPercentPrettifiedAttribute(): string
+    {
+        return $this->risk_percent === null ? '—' : numberFormat(number: $this->risk_percent) . '%';
+    }
+
+    protected function getBalanceAtEntryPrettifiedAttribute(): string|null
+    {
+        return $this->balance_at_entry === null ? null : numberFormat(number: $this->balance_at_entry);
+    }
+
+    protected function getGrossPnlPrettifiedAttribute(): string|null
+    {
+        return $this->gross_pnl === null ? null : numberFormat(number: $this->gross_pnl);
+    }
+
+    protected function getNetPnlPrettifiedAttribute(): string|null
+    {
+        return $this->net_pnl === null ? null : numberFormat(number: $this->net_pnl);
+    }
+
+    protected function getPnlPercentPrettifiedAttribute(): string
+    {
+        return $this->pnl_percent === null ? '—' : numberFormat(number: $this->pnl_percent) . '%';
+    }
+
+    protected function getPlannedRrPrettifiedAttribute(): string|null
+    {
+        return $this->planned_rr === null ? null : numberFormat(number: $this->planned_rr);
+    }
+
+    protected function getConversionRatePrettifiedAttribute(): string
+    {
+        return numberFormat(number: $this->conversion_rate);
+    }
+
+    protected function getCommissionPrettifiedAttribute(): string
+    {
+        return numberFormat(number: $this->commission);
+    }
+
+    protected function getSwapPrettifiedAttribute(): string
+    {
+        return numberFormat(number: $this->swap);
+    }
+
+    protected function getRMultiplePrettifiedAttribute(): string|null
+    {
+        return $this->r_multiple === null ? null : numberFormat(number: $this->r_multiple);
+    }
+
+    protected function getAverageExitPricePrettifiedAttribute(): string|null
+    {
+        return $this->average_exit_price === null ? null : numberFormat(number: $this->average_exit_price);
+    }
+
+    protected function getExitedLotsPrettifiedAttribute(): string
+    {
+        return numberFormat(number: $this->exited_lots);
+    }
+
+    protected function getMaePricePrettifiedAttribute(): string|null
+    {
+        return $this->mae_price === null ? null : numberFormat(number: $this->mae_price);
+    }
+
+    protected function getMfePricePrettifiedAttribute(): string|null
+    {
+        return $this->mfe_price === null ? null : numberFormat(number: $this->mfe_price);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Scopes
+    |--------------------------------------------------------------------------
+    */
+    #[Scope]
+    public function forAccount(Builder $query, int|float|null $accountId = null): void
+    {
+        if ($accountId !== null) {
+            $query->where(column: $this->qualifyColumn(column: 'account_id'), value: $accountId);
+        }
+    }
+
+    #[Scope]
+    public function forSymbol(Builder $query, int|float|null $symbolId = null): void
+    {
+        if ($symbolId !== null) {
+            $query->where(column: $this->qualifyColumn(column: 'symbol_id'), value: $symbolId);
+        }
+    }
+
+    #[Scope]
+    public function withDirection(Builder $query, Direction|string|null $direction = null): void
+    {
+        if ($direction !== null) {
+            $query->where(column: $this->qualifyColumn(column: 'direction'), value: $direction instanceof Direction ? $direction->value : $direction);
+        }
+    }
+
+    #[Scope]
+    public function withOrderType(Builder $query, OrderType|string|null $orderType = null): void
+    {
+        if ($orderType !== null) {
+            $query->where(column: $this->qualifyColumn(column: 'order_type'), value: $orderType instanceof OrderType ? $orderType->value : $orderType);
+        }
+    }
+
+    #[Scope]
+    public function withStatus(Builder $query, TradeStatus|string|null $status = null): void
+    {
+        if ($status !== null) {
+            $query->where(column: $this->qualifyColumn(column: 'status'), value: $status instanceof TradeStatus ? $status->value : $status);
+        }
+    }
+
+    #[Scope]
+    public function open(Builder $query): void
+    {
+        $this->withStatus(query: $query, status: TradeStatus::Open);
+    }
+
+    #[Scope]
+    public function closed(Builder $query): void
+    {
+        $this->withStatus(query: $query, status: TradeStatus::Closed);
+    }
+
+    #[Scope]
+    public function openedBetween(Builder $query, string|null $from = null, string|null $to = null): void
+    {
+        if ($from !== null) {
+
+            $query->where(
+                column: $query->qualifyColumn(column: 'opened_at'),
+                operator: '>=',
+                value: $from
+            );
+        }
+
+        if ($to !== null) {
+
+            $query->where(
+                column: $query->qualifyColumn(column: 'opened_at'),
+                operator: '<',
+                value: $to
+            );
+        }
+    }
+
+    #[Scope]
+    public function orderedByOpened(Builder $query): void
+    {
+        $query->orderByDesc(column: $query->qualifyColumn(column: 'opened_at'))->orderByDesc(column: $query->qualifyColumn(column: 'id'));
+    }
+
+    #[Scope]
+    public function closedBefore(Builder $query, string|null $at): void
+    {
+        if ($at !== null) {
+            $query->where(column: $query->qualifyColumn(column: 'closed_at'), operator: '<', value: $at);
+        }
+    }
+
+    #[Scope]
+    public function closedBetween(Builder $query, string|null $from, string|null $to): void
+    {
+        if ($from !== null) {
+            $query->where(column: $query->qualifyColumn(column: 'closed_at'), operator: '>=', value: $from);
+        }
+
+        if ($to !== null) {
+            $query->where(column: $query->qualifyColumn(column: 'closed_at'), operator: '<', value: $to);
+        }
+    }
+
+    #[Scope]
+    public function search(Builder $query, string $search): void
+    {
+        $search = trim($search);
+
+        if ($search === '') {
+            return;
+        }
+
+        $query->where(function (Builder $query) use ($search): void {
+            $query->where(column: $query->qualifyColumn(column: 'notes'), operator: 'like', value: '%' . $search . '%')
+                ->orWhereHas(relation: 'symbol', callback: fn(Builder $symbolQuery) => $symbolQuery->where(column: $symbolQuery->qualifyColumn(column: 'name'), operator: 'like', value: '%' . $search . '%'))
+                ->orWhereHas(relation: 'account', callback: fn(Builder $accountQuery) => $accountQuery
+                    ->where(column: $accountQuery->qualifyColumn(column: 'name'), operator: 'like', value: '%' . $search . '%')
+                    ->orWhere(column: $accountQuery->qualifyColumn(column: 'client_id'), operator: 'like', value: '%' . $search . '%'))
+                ->orWhereHas(relation: 'tags', callback: fn(Builder $tagQuery) => $tagQuery->where(column: $tagQuery->qualifyColumn(column: 'name'), operator: 'like', value: '%' . $search . '%'));
+        });
+    }
+
+    #[Scope]
+    public function forTag(Builder $query, int|null $tagId): void
+    {
+        if ($tagId !== null) {
+            $query->whereHas(relation: 'tags', callback: fn(Builder $tagQuery) => $tagQuery->whereKey(id: $tagId));
+        }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Custom Functions
+    |--------------------------------------------------------------------------
+    */
+    public function remainingLots(): string
+    {
+        $remaining = subtract($this->lot_size, $this->exited_lots);
+
+        return lessThan($remaining, 0) ? '0' : $remaining;
+    }
+
     public function isOpen(): bool
     {
         return $this->status->isOpen();
     }
 
-    /**
-     * Determine whether the trade has a final result.
-     */
     public function isClosed(): bool
     {
         return $this->status->isClosed();
     }
 
-    /**
-     * Return the realized outcome, or null when the trade has no result yet.
-     */
-    public function outcome(): ?TradeOutcome
+    public function outcome(): TradeOutcome|null
     {
         if ($this->net_pnl === null) {
             return null;
         }
 
-        return TradeOutcome::fromNetResult(comparison: $this->net_pnl->compare(Decimal::zero()));
+        return TradeOutcome::fromNetResult(comparison: match (true) {
+            greaterThan($this->net_pnl, 0) => 1,
+            lessThan($this->net_pnl, 0)    => -1,
+            default                        => 0,
+        });
     }
 
-    /**
-     * Local Gregorian opening timestamp.
-     */
-    /**
-     * @return Attribute<string|null, never>
-     */
-    protected function openedAtLocal(): Attribute
+    public function label(): string
     {
-        return Attribute::get(fn (): ?string => $this->toLocalTime(value: $this->opened_at));
-    }
+        $symbol = $this->relationLoaded(key: 'symbol') ? $this->symbol?->name : null;
 
-    /**
-     * Local calendar-aware (Jalali for Iran) opening timestamp.
-     */
-    /**
-     * @return Attribute<string|null, never>
-     */
-    protected function openedAtTz(): Attribute
-    {
-        return Attribute::get(fn (): ?string => $this->toCalendarLocal(value: $this->opened_at));
-    }
-
-    /**
-     * Local Gregorian closing timestamp.
-     */
-    /**
-     * @return Attribute<string|null, never>
-     */
-    protected function closedAtLocal(): Attribute
-    {
-        return Attribute::get(fn (): ?string => $this->toLocalTime(value: $this->closed_at));
-    }
-
-    /**
-     * Local calendar-aware closing timestamp.
-     */
-    /**
-     * @return Attribute<string|null, never>
-     */
-    protected function closedAtTz(): Attribute
-    {
-        return Attribute::get(fn (): ?string => $this->toCalendarLocal(value: $this->closed_at));
-    }
-
-    /**
-     * Local Gregorian risk-free timestamp.
-     */
-    /**
-     * @return Attribute<string|null, never>
-     */
-    protected function becameRiskFreeAtLocal(): Attribute
-    {
-        return Attribute::get(fn (): ?string => $this->toLocalTime(value: $this->became_risk_free_at));
-    }
-
-    /**
-     * UTC ISO opening timestamp used by browser-side formatting.
-     */
-    /**
-     * @return Attribute<string|null, never>
-     */
-    protected function openedAtIso(): Attribute
-    {
-        return Attribute::get(fn (): ?string => $this->toUtcIso(value: $this->opened_at));
-    }
-
-    /**
-     * UTC ISO closing timestamp used by browser-side formatting.
-     */
-    /**
-     * @return Attribute<string|null, never>
-     */
-    protected function closedAtIso(): Attribute
-    {
-        return Attribute::get(fn (): ?string => $this->toUtcIso(value: $this->closed_at));
+        return sprintf('%s · %s', $symbol ?? ('#' . $this->id), $this->direction->label());
     }
 }

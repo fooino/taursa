@@ -1,15 +1,11 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Domain\Data;
 
-use App\Domain\ValueObjects\Decimal;
 use App\Enums\Direction;
 use App\Enums\OrderType;
 use App\Enums\TradeSource;
 use App\Enums\TradeStatus;
-use Carbon\CarbonImmutable;
 
 /**
  * Typed plan for creating or updating a trade.
@@ -27,21 +23,21 @@ final readonly class TradeData
         public Direction $direction,
         public OrderType $orderType,
         public TradeStatus $status,
-        public ?CarbonImmutable $openedAt,
-        public Decimal $entryPrice,
-        public ?Decimal $initialStopLoss,
-        public ?Decimal $initialTakeProfit,
-        public Decimal $lotSize,
-        public Decimal $conversionRate,
-        public Decimal $commission,
-        public Decimal $swap,
-        public ?Decimal $maePrice,
-        public ?Decimal $mfePrice,
-        public ?string $notes,
+        public string|null $openedAt,
+        public string $entryPrice,
+        public string $initialStopLoss,
+        public string|null $initialTakeProfit,
+        public string $lotSize,
+        public string $conversionRate,
+        public string $commission,
+        public string $swap,
+        public string|null $maePrice,
+        public string|null $mfePrice,
+        public string|null $notes,
         public array $tagIds,
         public TradeSource $source = TradeSource::Manual,
-        public ?string $externalId = null,
-        public ?int $importBatchId = null,
+        public string|null $externalId = null,
+        public int|null $importBatchId = null,
         public array $emotionIdsBefore = [],
         public array $emotionIdsAfter = [],
     ) {}
