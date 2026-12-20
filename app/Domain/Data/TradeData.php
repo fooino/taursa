@@ -25,7 +25,7 @@ final readonly class TradeData
         public TradeStatus $status,
         public string|null $openedAt,
         public string $entryPrice,
-        public string|null $initialStopLoss,
+        public string $initialStopLoss,
         public string|null $initialTakeProfit,
         public string $lotSize,
         public string $conversionRate,

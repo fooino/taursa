@@ -17,14 +17,15 @@ final readonly class TradePlanningService
      * Derive risk amount, risk percent and planned RR from a plan.
      */
     public function calculate(
-        string $accountBalance,
-        string $contractSize,
-        string $conversionRate,
-        string $entryPrice,
-        string|null $initialStopLoss,
-        string|null $initialTakeProfit,
-        string $lotSize,
+        int|float|string $accountBalance,
+        int|float|string $contractSize,
+        int|float|string $conversionRate,
+        int|float|string $lotSize,
+        int|float|string $entryPrice,
+        int|float|string $initialStopLoss,
+        int|float|string|null $initialTakeProfit,
     ): TradePlanMetrics {
+
         $risk = null;
         $plannedRewardRisk = null;
 

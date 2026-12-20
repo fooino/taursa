@@ -133,12 +133,12 @@ final class Trade extends Model
             'direction'           => Direction::class,
             'order_type'          => OrderType::class,
             'status'              => TradeStatus::class,
+            'lot_size'            => Numbers::amountCast(),
             'entry_price'         => Numbers::amountCast(),
             'initial_stop_loss'   => Numbers::amountCast(),
             'initial_take_profit' => Numbers::amountCast(),
             'current_stop_loss'   => Numbers::amountCast(),
             'current_take_profit' => Numbers::amountCast(),
-            'lot_size'            => Numbers::amountCast(),
             'risk_amount'         => Numbers::amountCast(),
             'risk_percent'        => Numbers::percentCast(),
             'balance_at_entry'    => Numbers::amountCast(),
@@ -156,6 +156,11 @@ final class Trade extends Model
             'mfe_price'           => Numbers::amountCast(),
             'source'              => TradeSource::class,
         ];
+    }
+
+    protected function getLotSizePrettifiedAttribute(): string
+    {
+        return numberFormat(number: $this->lot_size);
     }
 
     protected function getEntryPricePrettifiedAttribute(): string
@@ -181,11 +186,6 @@ final class Trade extends Model
     protected function getCurrentTakeProfitPrettifiedAttribute(): string|null
     {
         return $this->current_take_profit === null ? null : numberFormat(number: $this->current_take_profit);
-    }
-
-    protected function getLotSizePrettifiedAttribute(): string
-    {
-        return numberFormat(number: $this->lot_size);
     }
 
     protected function getRiskAmountPrettifiedAttribute(): string|null

@@ -33,14 +33,14 @@
                             <button
                                 type="button"
                                 wire:click="$set('direction', 'buy')"
-                                class="h-8 text-[12px] font-bold uppercase tracking-[0.14em] transition-colors {{ $direction === 'buy' ? 'bg-positive text-black' : 'text-muted hover:text-ink' }}"
+                                class="cursor-pointer h-8 text-[12px] font-bold uppercase tracking-[0.14em] transition-colors {{ $direction === 'buy' ? 'bg-positive' : 'text-muted hover:text-ink' }}"
                             >
                                 Buy / long
                             </button>
                             <button
                                 type="button"
                                 wire:click="$set('direction', 'sell')"
-                                class="h-8 text-[12px] font-bold uppercase tracking-[0.14em] transition-colors {{ $direction === 'sell' ? 'bg-negative text-black' : 'text-muted hover:text-ink' }}"
+                                class="cursor-pointer h-8 text-[12px] font-bold uppercase tracking-[0.14em] transition-colors {{ $direction === 'sell' ? 'bg-negative' : 'text-muted hover:text-ink' }}"
                             >
                                 Sell / short
                             </button>

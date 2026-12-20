@@ -380,8 +380,14 @@ final readonly class Mt5StatementImporter
             return null;
         }
 
-        $initialStopLoss = $entryOrder === null ? $position->stopLoss : ($entryOrder->stopLoss ?? $position->stopLoss);
+        $initialStopLoss = nullIfBlankOrZero(value: $entryOrder === null ? $position->stopLoss : ($entryOrder->stopLoss ?? $position->stopLoss));
         $initialTakeProfit = $entryOrder === null ? $position->takeProfit : ($entryOrder->takeProfit ?? $position->takeProfit);
+
+        if ($initialStopLoss === null) {
+            $warnings[] = sprintf('Skipped position %s because it has no initial stop loss.', $position->ticket);
+
+            return null;
+        }
 
         if ($symbol->quote_currency !== $account->currency) {
             $warnings[] = sprintf(
@@ -401,7 +407,7 @@ final readonly class Mt5StatementImporter
                 status: TradeStatus::Closed,
                 openedAt: $openedAt,
                 entryPrice: $position->entryPrice,
-                initialStopLoss: $initialStopLoss,
+                initialStopLoss: (string) $initialStopLoss,
                 initialTakeProfit: $initialTakeProfit,
                 lotSize: $position->volume,
                 conversionRate: '1',
@@ -463,6 +469,14 @@ final readonly class Mt5StatementImporter
             ? TradeStatus::NotFilled
             : TradeStatus::Cancelled;
 
+        $initialStopLoss = nullIfBlankOrZero(value: $order->stopLoss);
+
+        if ($initialStopLoss === null) {
+            $warnings[] = sprintf('Skipped order %s because it has no initial stop loss.', $order->ticket);
+
+            return null;
+        }
+
         return new PreparedTrade(
             data: new TradeData(
                 accountId: $account->id,
@@ -472,7 +486,7 @@ final readonly class Mt5StatementImporter
                 status: $status,
                 openedAt: $openedAt,
                 entryPrice: $order->price,
-                initialStopLoss: $order->stopLoss,
+                initialStopLoss: (string) $initialStopLoss,
                 initialTakeProfit: $order->takeProfit,
                 lotSize: $order->volume,
                 conversionRate: '1',

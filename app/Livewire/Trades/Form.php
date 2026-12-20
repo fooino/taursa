@@ -31,7 +31,6 @@ use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
-use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 use Throwable;
 
@@ -39,7 +38,7 @@ final class Form extends Component
 {
     use WithFileUploads;
 
-    private const array RISK_PERCENT_OPTIONS = ['0.25', '0.5', '0.75', '1'];
+    private const array RISK_PERCENT_OPTIONS = ['0.25', '0.3', '0.5', '0.75', '1'];
 
     private const string LOT_STEP = '0.01';
 
@@ -85,16 +84,12 @@ final class Form extends Component
 
     public string $tag_search = '';
 
-    /** @var array<int, int> */
     public array $tag_ids = [];
 
-    /** @var array<int, int> */
     public array $emotion_ids_before = [];
 
-    /** @var array<int, int> */
     public array $emotion_ids_after = [];
 
-    /** @var array<int, TemporaryUploadedFile> */
     public array $screenshots = [];
 
     public string|null $exit_at = null;
@@ -179,7 +174,7 @@ final class Form extends Component
             $this->order_type = $trade->order_type->value;
             $this->status = $trade->status->value;
 
-            $this->opened_at = $trade->opened_at === null ? null : utcToLocal($trade->opened_at);
+            $this->opened_at = $trade->opened_at === null ? null : utcToLocal(value: $trade->opened_at);
 
             $this->lot_size = $trade->lot_size;
             $this->entry_price = $trade->entry_price;
@@ -217,14 +212,8 @@ final class Form extends Component
             return;
         }
 
-        $this->account_id = app(SelectedAccount::class)->id() ?? $this->accounts->first()?->id;
-        $this->symbol_id = $this->symbols->first()?->id;
-        $this->opened_at = null;
-        $this->exit_at = null;
-
-        if ($this->symbol_id !== null) {
-            $this->lot_size = '0.01';
-        }
+        $this->account_id = app(SelectedAccount::class)->id() ?? $this->accounts->first()?->id ?? null;
+        $this->symbol_id = $this->symbols->first()?->id ?? null;
     }
 
     /**
@@ -480,12 +469,9 @@ final class Form extends Component
     {
         $account = $this->accounts->firstWhere('id', $this->account_id);
         $symbol = $this->symbols->firstWhere('id', $this->symbol_id);
+        $contractSize = $account === null || $symbol === null ? null : $symbol->companies->firstWhere('id', $account->company_id)?->pivot->contract_size ?? null;
 
-        $preview = $this->preview();
-
-        $contractSize = $account === null || $symbol === null
-            ? null
-            : $symbol->companies->firstWhere('id', $account->company_id)?->pivot->contract_size;
+        $preview = $this->preview(accountBalance: $account?->balance ?? null, contractSize: $contractSize);
 
         return view(
             view: 'livewire.trades.form',
@@ -695,18 +681,17 @@ final class Form extends Component
 
         $contractSize = $symbol->companies->firstWhere('id', $account->company_id)?->pivot->contract_size;
 
-        if (
-            $contractSize === null ||
-            $this->blank($this->entry_price) ||
-            $this->blank($this->initial_stop_loss) ||
-            $this->blank($this->conversion_rate)
-        ) {
+        $entry = nullIfBlankOrZero(value: sanitizeNumber(value: $this->entry_price));
+        $stop = nullIfBlankOrZero(value: sanitizeNumber(value: $this->initial_stop_loss));
+        $conversion = nullIfBlankOrZero(value: sanitizeNumber(value: $this->conversion_rate));
+
+        if ($contractSize === null || $entry === null || $stop === null || $conversion === null) {
             return;
         }
 
-        $entry = (string) sanitizeNumber(value: $this->entry_price);
-        $stop = (string) sanitizeNumber(value: $this->initial_stop_loss);
-        $conversion = (string) sanitizeNumber(value: $this->conversion_rate);
+        $entry = (string) $entry;
+        $stop = (string) $stop;
+        $conversion = (string) $conversion;
 
         if (
             !is_numeric($entry) ||
@@ -740,29 +725,41 @@ final class Form extends Component
     /**
      * @return array{risk_amount: string|null, risk_percent: string|null, planned_rr: string|null}
      */
-    private function preview(): array
+    private function preview(int|float|string|null $accountBalance, int|float|string|null $contractSize): array
     {
-        $empty = ['risk_amount' => null, 'risk_percent' => null, 'planned_rr' => null];
+        $empty = [
+            'risk_amount'  => null,
+            'risk_percent' => null,
+            'planned_rr'   => null,
+        ];
 
-        $account = $this->accounts->firstWhere('id', $this->account_id);
-        $symbol = $this->symbols->firstWhere('id', $this->symbol_id);
-        $contractSize = $account === null || $symbol === null
-            ? null
-            : $symbol->companies->firstWhere('id', $account->company_id)?->pivot->contract_size;
+        $accountBalance = nullIfBlankOrZero(value: sanitizeNumber(value: $this->accountBalance));
+        $entryPrice = nullIfBlankOrZero(value: sanitizeNumber(value: $this->entry_price));
+        $initialStopLoss = nullIfBlankOrZero(value: sanitizeNumber(value: $this->initial_stop_loss));
+        $initialTakeProfit = nullIfBlankOrZero(value: sanitizeNumber(value: $this->initial_take_profit));
+        $lotSize = nullIfBlankOrZero(value: sanitizeNumber(value: $this->lot_size));
+        $conversionRate = nullIfBlankOrZero(value: sanitizeNumber(value: $this->conversion_rate));
 
-        if ($account === null || $symbol === null || $contractSize === null || $this->blank($this->entry_price) || $this->blank($this->initial_stop_loss) || $this->blank($this->lot_size) || $this->blank($this->conversion_rate)) {
+        if (
+            $accountBalance === null ||
+            $contractSize === null ||
+            $entryPrice === null ||
+            $initialStopLoss === null ||
+            $lotSize === null ||
+            $conversionRate === null
+        ) {
             return $empty;
         }
 
         try {
             $metrics = app(TradePlanningService::class)->calculate(
-                accountBalance: $account->balance,
+                accountBalance: $accountBalance,
                 contractSize: $contractSize,
-                conversionRate: (string) $this->conversion_rate,
-                entryPrice: (string) $this->entry_price,
-                initialStopLoss: (string) $this->initial_stop_loss,
-                initialTakeProfit: $this->initial_take_profit,
-                lotSize: (string) $this->lot_size,
+                conversionRate: $conversionRate,
+                lotSize: $lotSize,
+                entryPrice: $entryPrice,
+                initialStopLoss: $initialStopLoss,
+                initialTakeProfit: $initialTakeProfit,
             );
         } catch (Throwable) {
             return $empty;
@@ -816,14 +813,6 @@ final class Form extends Component
 
         $this->notes = prepareInput(value: $this->notes);
         $this->exit_note = prepareInput(value: $this->exit_note);
-    }
-
-    /**
-     * Determine whether a string is blank.
-     */
-    private function blank(string|null $value): bool
-    {
-        return $value === null || trim($value) === '';
     }
 
     /**
