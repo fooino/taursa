@@ -10,6 +10,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create(table: 'trade_exits', callback: function (Blueprint $table): void {
+
             $table->id();
 
             $table->foreignIdFor(model: Trade::class)->constrained()->cascadeOnDelete()->restrictOnUpdate();

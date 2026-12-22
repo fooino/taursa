@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasActivityLog;
+use App\Support\Numbers;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -34,6 +35,8 @@ final class TradeExit extends Model
     protected function casts(): array
     {
         return [
+            'price'    => Numbers::amountCast(),
+            'lot_size' => Numbers::amountCast(),
         ];
     }
 
@@ -65,6 +68,6 @@ final class TradeExit extends Model
     */
     public function label(): string
     {
-        return 'Exit ' . numberFormat(number: $this->price);
+        return 'Exit At ' . numberFormat(number: $this->price);
     }
 }

@@ -6,11 +6,12 @@ use App\Domain\Data\TradeExitInput;
 use App\Domain\Exceptions\InvalidTradeException;
 use App\Enums\TradeStatus;
 use App\Models\Trade;
+use App\Services\Trades\TradeResultService;
 use Illuminate\Support\Facades\DB;
 
 final readonly class RecordTradeExitAction
 {
-    public function __construct(private RecalculateTradeResultAction $recalculateTradeResult) {}
+    public function __construct(private TradeResultService $tradeResult) {}
 
     /**
      * Add a full or partial exit to an open position.
@@ -45,7 +46,9 @@ final readonly class RecordTradeExitAction
                 'note'      => $input->note,
             ]);
 
-            return $this->recalculateTradeResult->execute(trade: $locked);
+            $locked->update($this->tradeResult->calculate(trade: $locked));
+
+            return $locked->refresh()->load(relations: ['account', 'symbol', 'exits', 'adjustments', 'tags', 'attachments']);
         }, attempts: 3);
     }
 }

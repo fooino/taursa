@@ -19,7 +19,7 @@ describe('Trade exit model', function (): void {
         ])->fresh();
 
         expect($tradeExit->exited_at)->toBe('2026-11-29 10:37:00')
-            ->and($tradeExit->label())->toBe('Exit 4,040.1')
+            ->and($tradeExit->label())->toBe('Exit At 4,040.1')
             ->and($tradeExit->price_prettified)->toBe('4,040.1')
             ->and($tradeExit->lot_size_prettified)->toBe('0.05');
     });

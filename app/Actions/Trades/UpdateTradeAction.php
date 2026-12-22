@@ -7,21 +7,20 @@ use App\Domain\Exceptions\InvalidTradeException;
 use App\Domain\Exceptions\InvalidTradePlanException;
 use App\Domain\Services\SyncTradeEmotions;
 use App\Domain\Services\SyncTradeTags;
-use App\Domain\Services\TradePlanningService;
 use App\Domain\Services\TradePlanValidator;
 use App\Enums\TradeStatus;
 use App\Models\Trade;
 use App\Services\Accounts\AccountBalanceService;
+use App\Services\Trades\TradeResultService;
 use Illuminate\Support\Facades\DB;
 
 final readonly class UpdateTradeAction
 {
     public function __construct(
         private TradePlanValidator $planValidator,
-        private TradePlanningService $planningService,
         private SyncTradeTags $syncTradeTags,
         private SyncTradeEmotions $syncTradeEmotions,
-        private RecalculateTradeResultAction $recalculateTradeResult,
+        private TradeResultService $tradeResult,
         private AccountBalanceService $balanceService,
     ) {}
 
@@ -52,9 +51,7 @@ final readonly class UpdateTradeAction
                 return $locked;
             }
 
-            $contractSize = $symbol->contractSizeFor(companyId: $account->company_id);
-
-            if ($contractSize === null) {
+            if ($symbol->contractSizeFor(companyId: $account->company_id) === null) {
                 throw InvalidTradePlanException::field(field: 'symbol_id', message: 'The selected symbol has no contract size for the account company.');
             }
 
@@ -73,16 +70,6 @@ final readonly class UpdateTradeAction
             if ($data->status === TradeStatus::Closed && !equal($exitedLots, $data->lotSize)) {
                 throw InvalidTradeException::field(field: 'status', message: 'A closed trade must be fully exited.');
             }
-
-            $metrics = $this->planningService->calculate(
-                accountBalance: $account->balance,
-                contractSize: $contractSize,
-                conversionRate: $data->conversionRate,
-                entryPrice: $data->entryPrice,
-                initialStopLoss: $data->initialStopLoss,
-                initialTakeProfit: $data->initialTakeProfit,
-                lotSize: $data->lotSize,
-            );
 
             if ($locked->balance_at_entry === null || $locked->opened_at?->ne($data->openedAt)) {
                 $locked->balance_at_entry = $this->balanceService->balanceAt(account: $account, at: $data->openedAt);
@@ -103,9 +90,6 @@ final readonly class UpdateTradeAction
                 'current_stop_loss'   => $hasStopAdjustments ? $locked->current_stop_loss : $data->initialStopLoss,
                 'current_take_profit' => $hasTakeProfitAdjustments ? $locked->current_take_profit : $data->initialTakeProfit,
                 'lot_size'            => $data->lotSize,
-                'risk_amount'         => $metrics->risk?->riskAmount,
-                'risk_percent'        => $metrics->risk?->riskPercent,
-                'planned_rr'          => $metrics->plannedRewardRisk,
                 'conversion_rate'     => $data->conversionRate,
                 'commission'          => $data->commission,
                 'swap'                => $data->swap,
@@ -117,13 +101,13 @@ final readonly class UpdateTradeAction
             $this->syncTradeTags->execute(trade: $locked, tagIds: $data->tagIds);
             $this->syncTradeEmotions->execute(trade: $locked, beforeIds: $data->emotionIdsBefore, afterIds: $data->emotionIdsAfter);
 
-            $locked = $this->recalculateTradeResult->execute(trade: $locked);
+            $locked->update($this->tradeResult->calculate(trade: $locked));
 
             if ($data->status === TradeStatus::Closed && !$locked->isClosed()) {
                 throw InvalidTradeException::field(field: 'status', message: 'A closed trade must be fully exited.');
             }
 
-            return $locked;
+            return $locked->refresh()->load(relations: ['account', 'symbol', 'exits', 'adjustments', 'tags', 'attachments']);
         }, attempts: 3);
     }
 }

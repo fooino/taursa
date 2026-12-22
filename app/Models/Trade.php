@@ -37,7 +37,10 @@ final class Trade extends Model
     protected static function booted(): void
     {
         self::saved(function (Trade $trade): void {
-            if ($trade->status === TradeStatus::Closed && ($trade->wasChanged('status') || $trade->wasChanged('net_pnl'))) {
+            if (
+                $trade->status === TradeStatus::Closed &&
+                ($trade->wasChanged('status') || $trade->wasChanged('net_pnl'))
+            ) {
                 TradeClosed::dispatch($trade);
             }
         });

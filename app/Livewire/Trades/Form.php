@@ -258,23 +258,39 @@ final class Form extends Component
 
         try {
             if ($this->tradeId !== null) {
+
                 $trade = Trade::query()->findOrFail($this->tradeId);
+
                 $trade = app(UpdateTradeAction::class)->execute(trade: $trade, data: $data);
+
+                //
             } else {
+
                 $trade = app(CreateTradeAction::class)->execute(data: $data, exit: $exit);
             }
+
+            //
         } catch (InvalidTradePlanException $exception) {
+
             $this->addError(name: $exception->field, message: $exception->getMessage());
 
             return;
+
+            //
         } catch (InvalidTradeException $exception) {
+
             $this->addError(name: 'form', message: $exception->getMessage());
 
             return;
+
+            //
         } catch (ModelNotFoundException) {
+
             $this->addError(name: 'form', message: 'The selected account or symbol no longer exists.');
 
             return;
+
+            //
         }
 
         if ($this->screenshots !== []) {
