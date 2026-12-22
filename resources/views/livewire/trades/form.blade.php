@@ -11,7 +11,7 @@
 
     <form id="trade-form" wire:submit="save" class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div class="space-y-5">
-            <x-ui.card title="Execution context" description="Where and how the position was opened.">
+            <x-ui.card>
                 <div class="grid gap-4 sm:grid-cols-2">
                     <x-ui.select name="account_id" label="Account" wire:model.live="account_id" required>
                         <option value="">Choose account</option>
@@ -73,7 +73,7 @@
                 </div>
             </x-ui.card>
 
-            <x-ui.card title="Initial plan" description="The numbers you had before the market started moving.">
+            <x-ui.card>
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div class="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-2">
                         <x-ui.input
@@ -139,11 +139,6 @@
 
                 @if ($status === 'closed' && $tradeId === null)
                     <div class="mt-5 border-t border-line pt-5">
-                        <div class="mb-4">
-                            <p class="text-[12px] font-semibold uppercase tracking-[0.14em] text-brand">First and final exit</p>
-                            <p class="mt-1 text-[12px] leading-5 text-muted">Backfilling a completed trade? Enter the exit here. Partial exits can be added from the trade page.</p>
-                        </div>
-
                         <div class="grid gap-4 sm:grid-cols-2">
                             <x-ui.datetime name="exit_at" label="Exit time" model="exit_at" :value="$exit_at" required />
                             <x-ui.input name="exit_price" label="Exit price" wire:model="exit_price" inputmode="decimal" placeholder="0.00" required />
@@ -168,13 +163,10 @@
                 @endif
             </x-ui.card>
 
-            <x-ui.card title="Excursion and review" description="Optional chart extremes and the qualitative story.">
+            <x-ui.card>
                 <div class="grid gap-4 sm:grid-cols-2">
-                    
                     <x-ui.input name="mae_price" label="MAE price" wire:model="mae_price" inputmode="decimal" hint="Worst adverse price reached." optional />
-                    
                     <x-ui.input name="mfe_price" label="MFE price" wire:model="mfe_price" inputmode="decimal" hint="Best favorable price reached." optional />
-                
                 </div>
 
                 <div class="mt-4">

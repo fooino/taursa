@@ -12,11 +12,12 @@ final readonly class TradePlanValidator
      */
     public function validate(
         Direction $direction,
-        string $entryPrice,
-        string|null $stopLoss,
-        string|null $takeProfit,
-        string $lotSize,
+        int|float|string $lotSize,
+        int|float|string $entryPrice,
+        int|float|string $stopLoss,
+        int|float|string|null $takeProfit,
     ): void {
+        
         if (!greaterThan($entryPrice, 0)) {
             throw InvalidTradePlanException::field(field: 'entry_price', message: 'Entry price must be greater than zero.');
         }
@@ -25,22 +26,20 @@ final readonly class TradePlanValidator
             throw InvalidTradePlanException::field(field: 'lot_size', message: 'Lot size must be greater than zero.');
         }
 
-        if ($stopLoss !== null) {
-            if (!greaterThan($stopLoss, 0)) {
-                throw InvalidTradePlanException::field(field: 'initial_stop_loss', message: 'Stop loss must be greater than zero.');
-            }
+        if (!greaterThan($stopLoss, 0)) {
+            throw InvalidTradePlanException::field(field: 'initial_stop_loss', message: 'Stop loss must be greater than zero.');
+        }
 
-            if (equal($stopLoss, $entryPrice)) {
-                throw InvalidTradePlanException::field(field: 'initial_stop_loss', message: 'Stop loss must differ from entry price.');
-            }
+        if (equal($stopLoss, $entryPrice)) {
+            throw InvalidTradePlanException::field(field: 'initial_stop_loss', message: 'Stop loss must differ from entry price.');
+        }
 
-            if ($direction === Direction::Buy && !lessThan($stopLoss, $entryPrice)) {
-                throw InvalidTradePlanException::field(field: 'initial_stop_loss', message: 'For a buy, the stop loss must be below entry.');
-            }
+        if ($direction === Direction::Buy && !lessThan($stopLoss, $entryPrice)) {
+            throw InvalidTradePlanException::field(field: 'initial_stop_loss', message: 'For a buy, the stop loss must be below entry.');
+        }
 
-            if ($direction === Direction::Sell && !greaterThan($stopLoss, $entryPrice)) {
-                throw InvalidTradePlanException::field(field: 'initial_stop_loss', message: 'For a sell, the stop loss must be above entry.');
-            }
+        if ($direction === Direction::Sell && !greaterThan($stopLoss, $entryPrice)) {
+            throw InvalidTradePlanException::field(field: 'initial_stop_loss', message: 'For a sell, the stop loss must be above entry.');
         }
 
         if ($takeProfit !== null) {

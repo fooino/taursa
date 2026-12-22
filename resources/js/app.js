@@ -353,10 +353,12 @@ function formatNumberInputElement(el, trimFraction = false) {
 
 function formatNumberInputs(root = document) {
     if (root.matches?.('input[data-number]')) {
-        formatNumberInputElement(root, true);
+        formatNumberInputElement(root, document.activeElement !== root);
     }
 
-    root.querySelectorAll?.('input[data-number]').forEach((el) => formatNumberInputElement(el, true));
+    root.querySelectorAll?.('input[data-number]').forEach((el) => {
+        formatNumberInputElement(el, document.activeElement !== el);
+    });
 }
 
 document.addEventListener('DOMContentLoaded', () => scheduleNumberFormatting());

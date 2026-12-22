@@ -9,8 +9,8 @@ final readonly class TradeExitInput
 {
     public function __construct(
         public string $exitedAt,
-        public string $price,
-        public string $lotSize,
+        public int|float|string $price,
+        public int|float|string $lotSize,
         public string|null $note = null,
     ) {}
 }

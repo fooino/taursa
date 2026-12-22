@@ -225,6 +225,7 @@ final class Form extends Component
         $exit = null;
 
         if ($this->requiresExit()) {
+
             $exit = new TradeExitInput(
                 exitedAt: $validated['exit_at'],
                 price: $validated['exit_price'],
@@ -240,10 +241,10 @@ final class Form extends Component
             orderType: OrderType::from($validated['order_type']),
             status: TradeStatus::from($validated['status']),
             openedAt: $validated['opened_at'],
+            lotSize: $validated['lot_size'],
             entryPrice: $validated['entry_price'],
             initialStopLoss: $validated['initial_stop_loss'],
             initialTakeProfit: $validated['initial_take_profit'],
-            lotSize: $validated['lot_size'],
             conversionRate: $validated['conversion_rate'],
             commission: $validated['commission'],
             swap: $validated['swap'],
@@ -362,6 +363,7 @@ final class Form extends Component
         $property = TradeEmotionPhase::tryFrom($phase) === TradeEmotionPhase::After ? 'emotion_ids_after' : 'emotion_ids_before';
 
         if (in_array($emotionId, $this->{$property}, true)) {
+
             $this->{$property} = array_values(array_filter(
                 array: $this->{$property},
                 callback: static fn(int $id): bool => $id !== $emotionId,
@@ -591,7 +593,7 @@ final class Form extends Component
                 'notes' => [
                     'nullable',
                     'string',
-                    'max:20000',
+                    'max:2000',
                 ],
                 'tag_ids' => [
                     'array',
@@ -679,39 +681,34 @@ final class Form extends Component
             return;
         }
 
-        $contractSize = $symbol->companies->firstWhere('id', $account->company_id)?->pivot->contract_size;
+        $contractSize = $symbol->companies->firstWhere('id', $account->company_id)?->pivot->contract_size ?? null;
 
         $entry = nullIfBlankOrZero(value: sanitizeNumber(value: $this->entry_price));
         $stop = nullIfBlankOrZero(value: sanitizeNumber(value: $this->initial_stop_loss));
         $conversion = nullIfBlankOrZero(value: sanitizeNumber(value: $this->conversion_rate));
 
-        if ($contractSize === null || $entry === null || $stop === null || $conversion === null) {
-            return;
-        }
-
-        $entry = (string) $entry;
-        $stop = (string) $stop;
-        $conversion = (string) $conversion;
-
         if (
+            !is_numeric($contractSize) ||
             !is_numeric($entry) ||
             !is_numeric($stop) ||
-            !is_numeric($conversion) ||
-            lessThanOrEqual($conversion, 0)
+            !is_numeric($conversion)
         ) {
             return;
         }
 
         $distance = greaterThan($entry, $stop) ? subtract($entry, $stop) : subtract($stop, $entry);
 
-        if (lessThanOrEqual($distance, 0)) {
+        if (
+            lessThanOrEqual($distance, 0) ||
+            !in_array(needle: $this->risk_percent, haystack: self::RISK_PERCENT_OPTIONS, strict: true)
+        ) {
             return;
         }
 
-        $riskPercent = in_array($this->risk_percent, self::RISK_PERCENT_OPTIONS, true) ? $this->risk_percent : '0.25';
+        $riskPercent = $this->risk_percent;
 
-        $riskAmount = divide(multiply((string) $account->balance, $riskPercent), 100);
-        $riskPerLot = multiply(multiply($distance, (string) $contractSize), $conversion);
+        $riskAmount = divide(multiply($account->balance, $riskPercent), 100);
+        $riskPerLot = multiply($distance, $contractSize, $conversion);
 
         if (lessThanOrEqual($riskPerLot, 0)) {
             return;
@@ -804,6 +801,7 @@ final class Form extends Component
 
         $this->mae_price = prepareInput(value: $this->mae_price, config: $nullOnZero);
         $this->mfe_price = prepareInput(value: $this->mfe_price, config: $nullOnZero);
+
         $this->exit_price = prepareInput(value: $this->exit_price, config: $nullOnZero);
         $this->exit_lots = prepareInput(value: $this->exit_lots, config: $nullOnZero);
 
