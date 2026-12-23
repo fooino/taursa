@@ -10,7 +10,6 @@ use App\Domain\Data\TagData;
 use App\Domain\Data\TradeData;
 use App\Domain\Data\TradeExitInput;
 use App\Domain\Exceptions\InvalidTradeException;
-use App\Domain\Exceptions\InvalidTradePlanException;
 use App\Domain\Services\TradePlanningService;
 use App\Enums\Direction;
 use App\Enums\OrderType;
@@ -21,6 +20,14 @@ use App\Models\Emotion;
 use App\Models\Symbol;
 use App\Models\Tag;
 use App\Models\Trade;
+use App\Models\TradeExit;
+use App\Rules\ExitAfterEntryRule;
+use App\Rules\ExitLotsMatchesPositionRule;
+use App\Rules\LotSizeCoversExitsRule;
+use App\Rules\StopLossPlacementRule;
+use App\Rules\SymbolContractSizeRule;
+use App\Rules\TakeProfitPlacementRule;
+use App\Rules\TradeStatusRule;
 use App\Support\Accounts\SelectedAccount;
 use App\Support\Numbers;
 use Illuminate\Contracts\View\View;
@@ -270,13 +277,6 @@ final class Form extends Component
             }
 
             //
-        } catch (InvalidTradePlanException $exception) {
-
-            $this->addError(name: $exception->field, message: $exception->getMessage());
-
-            return;
-
-            //
         } catch (InvalidTradeException $exception) {
 
             $this->addError(name: 'form', message: $exception->getMessage());
@@ -524,6 +524,7 @@ final class Form extends Component
         $this->normalizeInputs();
 
         $requiresExit = $this->requiresExit();
+        $exitedLots = $this->exitedLots();
 
         return $this->validate(
             rules: [
@@ -536,6 +537,7 @@ final class Form extends Component
                     'required',
                     'integer',
                     Rule::exists(table: 'symbols', column: 'id'),
+                    new SymbolContractSizeRule(),
                 ],
                 'direction' => [
                     'required',
@@ -548,6 +550,7 @@ final class Form extends Component
                 'status' => [
                     'required',
                     Rule::enum(type: TradeStatus::class),
+                    new TradeStatusRule(requiresExit: $requiresExit, exitedLots: $exitedLots),
                 ],
                 'opened_at' => [
                     'required',
@@ -558,6 +561,7 @@ final class Form extends Component
                     'numeric',
                     Numbers::amountRule(),
                     'gt:0',
+                    new LotSizeCoversExitsRule(exitedLots: $exitedLots),
                 ],
                 'entry_price' => [
                     'required',
@@ -570,12 +574,14 @@ final class Form extends Component
                     'numeric',
                     Numbers::amountRule(),
                     'gt:0',
+                    new StopLossPlacementRule(),
                 ],
                 'initial_take_profit' => [
                     'nullable',
                     'numeric',
                     Numbers::amountRule(),
                     'gt:0',
+                    new TakeProfitPlacementRule(),
                 ],
                 'conversion_rate' => [
                     'required',
@@ -645,6 +651,7 @@ final class Form extends Component
                     Rule::requiredIf($requiresExit),
                     'nullable',
                     'date_format:Y-m-d H:i:s',
+                    new ExitAfterEntryRule(requiresExit: $requiresExit),
                 ],
                 'exit_price' => [
                     Rule::requiredIf($requiresExit),
@@ -658,6 +665,7 @@ final class Form extends Component
                     'numeric',
                     Numbers::amountRule(),
                     'gt:0',
+                    new ExitLotsMatchesPositionRule(requiresExit: $requiresExit),
                 ],
                 'exit_note' => [
                     'nullable',
@@ -794,6 +802,22 @@ final class Form extends Component
     private function requiresExit(): bool
     {
         return $this->tradeId === null && $this->status === TradeStatus::Closed->value;
+    }
+
+    /**
+     * Sum the already recorded exit lots of the edited trade.
+     */
+    private function exitedLots(): string
+    {
+        if ($this->tradeId === null) {
+            return '0';
+        }
+
+        $total = TradeExit::query()
+            ->where(column: 'trade_id', value: $this->tradeId)
+            ->sum(column: 'lot_size');
+
+        return $total === null ? '0' : (string) $total;
     }
 
     /**

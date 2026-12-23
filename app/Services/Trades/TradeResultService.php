@@ -9,7 +9,6 @@ use App\Domain\Data\RiskInput;
 use App\Domain\Data\RiskResult;
 use App\Domain\Data\TradeResult;
 use App\Domain\Exceptions\InvalidTradeException;
-use App\Domain\Exceptions\InvalidTradePlanException;
 use App\Domain\Services\PlannedRewardRiskCalculator;
 use App\Domain\Services\TradeResultCalculator;
 use App\Enums\TradeStatus;
@@ -44,13 +43,7 @@ final readonly class TradeResultService
      */
     private function contractSize(Trade $trade): string
     {
-        $contractSize = $trade->symbol?->contractSizeFor(companyId: $trade->company_id);
-
-        if ($contractSize === null) {
-            throw InvalidTradePlanException::field(field: 'symbol_id', message: 'The selected symbol has no contract size for the account company.');
-        }
-
-        return $contractSize;
+        return (string) $trade->symbol?->contractSizeFor(companyId: $trade->company_id);
     }
 
     /**

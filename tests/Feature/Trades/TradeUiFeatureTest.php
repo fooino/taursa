@@ -3,7 +3,9 @@
 namespace Tests\Feature\Trades;
 
 use App\Actions\Trades\CreateTradeAction;
+use App\Actions\Trades\RecordTradeExitAction;
 use App\Domain\Data\TradeData;
+use App\Domain\Data\TradeExitInput;
 use App\Enums\Direction;
 use App\Enums\OrderType;
 use App\Enums\TradeStatus;
@@ -92,6 +94,51 @@ describe('Trade UI', function (): void {
             ->and(number((string) $trade->risk_amount))->toBe('50')
             ->and(number((string) $trade->risk_percent))->toBe('0.5')
             ->and($trade->opened_at)->toBe('2026-11-29 10:37:00');
+    });
+
+    it('the form rejects a stop loss on the wrong side of a buy', function (): void {
+        ['account' => $account, 'symbol' => $symbol] = tradeFormContext();
+
+        Livewire::test(Form::class)
+            ->set('account_id', $account->id)
+            ->set('symbol_id', $symbol->id)
+            ->set('direction', 'buy')
+            ->set('opened_at', '1405-09-08T14:07')
+            ->set('entry_price', '4020')
+            ->set('initial_stop_loss', '4030')
+            ->set('lot_size', '0.05')
+            ->call('save')
+            ->assertHasErrors('initial_stop_loss');
+
+        expect(Trade::query()->count())->toBe(0);
+    });
+
+    it('the form refuses to shrink the plan below already exited lots', function (): void {
+        ['account' => $account, 'symbol' => $symbol] = tradeFormContext();
+
+        $trade = Trade::factory()->create([
+            'account_id' => $account->id,
+            'symbol_id'  => $symbol->id,
+            'status'     => TradeStatus::Open,
+            'lot_size'   => '0.05',
+            'opened_at'  => '2026-11-29 10:00:00',
+        ]);
+
+        $trade = app(RecordTradeExitAction::class)->execute(
+            trade: $trade,
+            input: new TradeExitInput(
+                exitedAt: '2026-11-29 12:00:00',
+                price: '4040',
+                lotSize: '0.04',
+            ),
+        );
+
+        Livewire::test(Form::class, ['trade' => $trade])
+            ->set('lot_size', '0.03')
+            ->call('save')
+            ->assertHasErrors('lot_size');
+
+        expect(number($trade->fresh()->lot_size))->toBe('0.05');
     });
 
     it('the form logs a closed backfill with its first exit', function (): void {

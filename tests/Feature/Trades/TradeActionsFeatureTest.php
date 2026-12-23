@@ -5,11 +5,9 @@ namespace Tests\Feature\Trades;
 use App\Actions\Trades\CreateTradeAction;
 use App\Actions\Trades\MoveStopLossAction;
 use App\Actions\Trades\RecordTradeExitAction;
-use App\Actions\Trades\UpdateTradeAction;
 use App\Domain\Data\TradeData;
 use App\Domain\Data\TradeExitInput;
 use App\Domain\Exceptions\InvalidTradeException;
-use App\Domain\Exceptions\InvalidTradePlanException;
 use App\Enums\Direction;
 use App\Enums\OrderType;
 use App\Enums\TradeStatus;
@@ -163,15 +161,6 @@ describe('Trade actions', function (): void {
             ->and($trade->adjustments)->toHaveCount(1);
     });
 
-    it('it rejects a stop loss on the wrong side of a buy', function (): void {
-        $account = Account::factory()->create(['balance' => '10000']);
-        $symbol = Symbol::factory()->gold()->create();
-
-        app(CreateTradeAction::class)->execute(
-            data: tradeData(account: $account, symbol: $symbol, overrides: ['initialStopLoss' => '4030']),
-        );
-    })->throws(InvalidTradePlanException::class);
-
     it('it rejects an exit larger than the remaining position', function (): void {
         $account = Account::factory()->create(['balance' => '10000']);
         $symbol = Symbol::factory()->gold()->create();
@@ -183,30 +172,6 @@ describe('Trade actions', function (): void {
                 exitedAt: '2026-11-29 12:00:00',
                 price: '4040',
                 lotSize: '0.06',
-            ),
-        );
-    })->throws(InvalidTradeException::class);
-
-    it('it refuses to shrink the plan below already exited lots', function (): void {
-        $account = Account::factory()->create(['balance' => '10000']);
-        $symbol = Symbol::factory()->gold()->create();
-        $trade = app(CreateTradeAction::class)->execute(data: tradeData(account: $account, symbol: $symbol));
-
-        $trade = app(RecordTradeExitAction::class)->execute(
-            trade: $trade,
-            input: new TradeExitInput(
-                exitedAt: '2026-11-29 12:00:00',
-                price: '4040',
-                lotSize: '0.04',
-            ),
-        );
-
-        app(UpdateTradeAction::class)->execute(
-            trade: $trade,
-            data: tradeData(
-                account: $account,
-                symbol: $symbol,
-                overrides: ['lotSize' => '0.03', 'notes' => 'edited'],
             ),
         );
     })->throws(InvalidTradeException::class);

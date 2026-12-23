@@ -4,12 +4,8 @@ namespace App\Actions\Trades;
 
 use App\Domain\Data\TradeData;
 use App\Domain\Data\TradeExitInput;
-use App\Domain\Exceptions\InvalidTradeException;
-use App\Domain\Exceptions\InvalidTradePlanException;
 use App\Domain\Services\SyncTradeEmotions;
 use App\Domain\Services\SyncTradeTags;
-use App\Domain\Services\TradePlanValidator;
-use App\Enums\TradeStatus;
 use App\Models\Account;
 use App\Models\Symbol;
 use App\Models\Trade;
@@ -20,7 +16,6 @@ use Illuminate\Support\Facades\DB;
 final readonly class CreateTradeAction
 {
     public function __construct(
-        private TradePlanValidator $planValidator,
         private SyncTradeTags $syncTradeTags,
         private SyncTradeEmotions $syncTradeEmotions,
         private TradeResultService $tradeResult,
@@ -32,27 +27,11 @@ final readonly class CreateTradeAction
      */
     public function execute(TradeData $data, TradeExitInput|null $exit = null): Trade
     {
-        $this->planValidator->validate(
-            direction: $data->direction,
-            lotSize: $data->lotSize,
-            entryPrice: $data->entryPrice,
-            stopLoss: $data->initialStopLoss,
-            takeProfit: $data->initialTakeProfit,
-        );
-
-        $this->validateLifecycle(data: $data, exit: $exit);
-
         return DB::transaction(function () use ($data, $exit): Trade {
 
             $account = Account::query()->findOrFail($data->accountId);
 
-            $symbol = Symbol::query()->with('companies')->findOrFail($data->symbolId);
-
-            $contractSize = $symbol->contractSizeFor(companyId: $account->company_id);
-
-            if ($contractSize === null) {
-                throw InvalidTradePlanException::field(field: 'symbol_id', message: 'The selected symbol has no contract size for the account company.');
-            }
+            $symbol = Symbol::query()->findOrFail($data->symbolId);
 
             $balanceAtEntry = $this->balanceService->balanceAt(
                 account: $account,
@@ -108,58 +87,7 @@ final readonly class CreateTradeAction
 
             $trade->update($this->tradeResult->calculate(trade: $trade));
 
-            if ($data->status === TradeStatus::Closed && !$trade->isClosed()) {
-                throw InvalidTradeException::field(field: 'status', message: 'A closed trade must be fully exited.');
-            }
-
             return $trade->refresh()->load(relations: ['account', 'symbol', 'exits', 'adjustments', 'tags', 'attachments']);
         });
-    }
-
-    /**
-     * Ensure the requested status agrees with the supplied exit.
-     */
-    private function validateLifecycle(TradeData $data, TradeExitInput|null $exit): void
-    {
-        if ($data->openedAt === null) {
-
-            throw InvalidTradePlanException::field(field: 'opened_at', message: 'The opening time is required.');
-        }
-
-        if ($data->status === TradeStatus::Closed && $exit === null) {
-
-            throw InvalidTradeException::field(field: 'exit_price', message: 'A closed trade needs an exit price.');
-        }
-
-        if ($data->status === TradeStatus::Open && $exit !== null) {
-
-            throw InvalidTradeException::field(field: 'status', message: 'An open trade can not be created with an exit. Close it from the trade page instead.');
-        }
-
-        if ($data->status->isUnfilled() && $exit !== null) {
-
-            throw InvalidTradeException::field(field: 'status', message: 'An unfilled trade can not have an exit.');
-        }
-
-        if ($exit !== null) {
-
-            if (
-                !greaterThan($exit->price, 0) ||
-                !greaterThan($exit->lotSize, 0)
-            ) {
-
-                throw InvalidTradeException::field(field: 'exit_price', message: 'Exit price and lot must be greater than zero.');
-            }
-
-            if (!equal($exit->lotSize, $data->lotSize)) {
-
-                throw InvalidTradeException::field(field: 'exit_lots', message: 'A trade created as closed must exit the full lot size.');
-            }
-
-            if ($exit->exitedAt < $data->openedAt) {
-
-                throw InvalidTradeException::field(field: 'exit_at', message: 'The exit time can not be before the entry time.');
-            }
-        }
     }
 }
