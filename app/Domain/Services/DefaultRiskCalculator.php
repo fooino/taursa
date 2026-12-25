@@ -42,27 +42,33 @@ final readonly class DefaultRiskCalculator implements RiskCalculator
      */
     private function validate(RiskInput $input): void
     {
-        if (!greaterThan($input->accountBalance, 0)) {
+        if (lessThanOrEqual($input->accountBalance, 0)) {
+
             throw InvalidRiskException::field(field: 'account_balance', reason: 'The account balance must be greater than zero.');
         }
 
-        if (!greaterThan($input->contractSize, 0)) {
+        if (lessThanOrEqual($input->contractSize, 0)) {
+
             throw InvalidRiskException::field(field: 'contract_size', reason: 'The contract size must be greater than zero.');
         }
 
-        if (!greaterThan($input->conversionRate, 0)) {
+        if (lessThanOrEqual($input->conversionRate, 0)) {
+
             throw InvalidRiskException::field(field: 'conversion_rate', reason: 'The conversion rate must be greater than zero.');
         }
 
-        if (!greaterThan($input->lotSize, 0)) {
+        if (lessThanOrEqual($input->lotSize, 0)) {
+
             throw InvalidRiskException::field(field: 'lot_size', reason: 'The lot size must be greater than zero.');
         }
 
-        if (!greaterThan($input->entryPrice, 0)) {
+        if (lessThanOrEqual($input->entryPrice, 0)) {
+
             throw InvalidRiskException::field(field: 'entry_price', reason: 'The entry price must be greater than zero.');
         }
 
-        if (!greaterThan($input->stopLoss, 0)) {
+        if (lessThanOrEqual($input->stopLoss, 0)) {
+
             throw InvalidRiskException::field(field: 'stop_loss', reason: 'The stop loss must be greater than zero.');
         }
     }

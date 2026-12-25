@@ -43,18 +43,19 @@ return new class extends Migration
 
             $table->amount(column: 'risk_amount')->nullable()->unsigned();
             $table->percent(column: 'risk_percent')->nullable()->unsigned();
-            $table->percent(column: 'planned_rr')->nullable()->unsigned(); // Planned reward-to-risk ratio: |take profit − entry| / |entry − stop loss|, stored when the trade is logged. Null when no initial take profit is planned.
 
             $table->amount(column: 'balance_at_entry')->nullable()->unsigned();
             $table->amount(column: 'gross_pnl')->nullable(); // Realised gross P&L summed over all exits: (exit − entry) × direction sign × contract size × conversion rate × exit lots. Excludes commission and swap.
             $table->amount(column: 'net_pnl')->nullable(); // Final realised P&L: gross_pnl − (commission + signed swap). This is the amount credited (or debited) from the account balance once the trade is closed.
             $table->percent(column: 'pnl_percent')->nullable(); // Net P&L as a percentage of the account balance at entry: net_pnl × 100 / balance_at_entry. Set only when the trade has at least one exit and a positive balance at entry.
 
+            $table->percent(column: 'planned_rr')->nullable()->unsigned(); // Planned reward-to-risk ratio: |take profit − entry| / |entry − stop loss|, stored when the trade is logged. Null when no initial take profit is planned.
+            $table->percent(column: 'r_multiple')->nullable(); // Net P&L expressed in initial risk units: net_pnl / risk_amount. +1R means the profit equals the amount risked; null when the initial risk is zero or unavailable.
+
             $table->amount(column: 'conversion_rate')->default(value: 1)->unsigned(); // Multiplier that converts price moves from the symbol quote currency into the account currency. Use 1 when both currencies match; applied to both P&L and risk sizing.
             $table->amount(column: 'commission')->default(value: 0)->unsigned();
             $table->amount(column: 'swap')->default(value: 0);
 
-            $table->amount(column: 'r_multiple')->nullable(); // Net P&L expressed in initial risk units: net_pnl / risk_amount. +1R means the profit equals the amount risked; null when the initial risk is zero or unavailable.
             $table->amount(column: 'average_exit_price')->nullable()->unsigned(); // Volume-weighted average price across every exit: Σ(exit price × exit lots) / exited_lots. Null until at least one exit has been recorded.
 
             $table->amount(column: 'exited_lots')->default(value: 0)->unsigned(); // Sum of lot sizes across all exits. Reaching lot_size closes the trade; a lower value means the position is still partially open.

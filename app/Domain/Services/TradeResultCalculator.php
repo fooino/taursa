@@ -19,12 +19,14 @@ final readonly class TradeResultCalculator
      */
     public function calculate(
         PnlInput $pnl,
-        string $initialRiskAmount,
-        string $initialStopLoss,
-        string|null $maePrice,
-        string|null $mfePrice,
+        int|float|string $initialRiskAmount,
+        int|float|string $initialStopLoss,
+        int|float|string|null $maePrice,
+        int|float|string|null $mfePrice,
     ): TradeResult {
+
         $pnlResult = $this->pnlCalculator->calculate(input: $pnl);
+        
         $rMultiple = $this->rMultipleCalculator->calculate(
             netPnl: $pnlResult->netPnl,
             riskAmount: $initialRiskAmount,

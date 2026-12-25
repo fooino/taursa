@@ -10,12 +10,8 @@ final readonly class ExcursionCalculator
     /**
      * Express a favorable or adverse price extreme as a signed R multiple.
      */
-    public function calculate(
-        Direction $direction,
-        string $entryPrice,
-        string $initialStopLoss,
-        string $price,
-    ): string {
+    public function calculate(Direction $direction, int|float|string $entryPrice, int|float|string $initialStopLoss, int|float|string $price): int|float|string
+    {
         $riskPerUnit = subtract($entryPrice, $initialStopLoss);
 
         if (lessThan($riskPerUnit, 0)) {
@@ -23,12 +19,11 @@ final readonly class ExcursionCalculator
         }
 
         if (isZero($riskPerUnit)) {
+
             throw InvalidRiskException::field(field: 'initial_stop_loss', reason: 'The initial stop loss must differ from the entry price.');
         }
 
-        $priceMove = $direction === Direction::Sell
-            ? subtract($entryPrice, $price)
-            : subtract($price, $entryPrice);
+        $priceMove = $direction === Direction::Sell ? subtract($entryPrice, $price) : subtract($price, $entryPrice);
 
         return divide($priceMove, $riskPerUnit);
     }

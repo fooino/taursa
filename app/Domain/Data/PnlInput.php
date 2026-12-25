@@ -14,11 +14,11 @@ final readonly class PnlInput
      */
     public function __construct(
         public Direction $direction,
-        public string $entryPrice,
-        public string $contractSize,
-        public string $conversionRate,
+        public int|float|string $entryPrice,
+        public int|float|string $contractSize,
+        public int|float|string $conversionRate,
         public array $exits,
-        public string $commission,
-        public string $swap,
+        public int|float|string $commission,
+        public int|float|string $swap,
     ) {}
 }

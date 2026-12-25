@@ -2,17 +2,19 @@
 
 namespace App\Domain\Services;
 
+use App\Support\Numbers;
+
 final readonly class RMultipleCalculator
 {
     /**
      * Divide the net result by the initial risk amount.
      */
-    public function calculate(string $netPnl, string $riskAmount): string|null
+    public function calculate(int|float|string $netPnl, int|float|string $riskAmount): int|float|string|null
     {
-        if (isZero($riskAmount)) {
+        if (isZero(value: $riskAmount)) {
             return null;
         }
 
-        return divide($netPnl, $riskAmount);
+        return Numbers::calculated(value: divide($netPnl, $riskAmount));
     }
 }

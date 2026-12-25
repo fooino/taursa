@@ -8,7 +8,7 @@ namespace App\Domain\Data;
 final readonly class ExitInput
 {
     public function __construct(
-        public string $price,
-        public string $lotSize,
+        public int|float|string $price,
+        public int|float|string $lotSize,
     ) {}
 }

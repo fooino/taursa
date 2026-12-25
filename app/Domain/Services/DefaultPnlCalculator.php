@@ -18,6 +18,7 @@ final readonly class DefaultPnlCalculator implements PnlCalculator
         $this->validate(input: $input);
 
         if ($input->exits === []) {
+
             return new PnlResult(
                 grossPnl: '0',
                 netPnl: '0',
@@ -31,6 +32,7 @@ final readonly class DefaultPnlCalculator implements PnlCalculator
         $weightedExitValue = '0';
 
         foreach ($input->exits as $exit) {
+            
             $priceMove = subtract($exit->price, $input->entryPrice);
 
             if ($input->direction === Direction::Sell) {
@@ -62,28 +64,35 @@ final readonly class DefaultPnlCalculator implements PnlCalculator
      */
     private function validate(PnlInput $input): void
     {
-        if (!greaterThan($input->entryPrice, 0)) {
+        if (lessThanOrEqual($input->entryPrice, 0)) {
+
             throw InvalidPnlException::field(field: 'entry_price', reason: 'The entry price must be greater than zero.');
         }
 
-        if (!greaterThan($input->contractSize, 0)) {
+        if (lessThanOrEqual($input->contractSize, 0)) {
+
             throw InvalidPnlException::field(field: 'contract_size', reason: 'The contract size must be greater than zero.');
         }
 
-        if (!greaterThan($input->conversionRate, 0)) {
+        if (lessThanOrEqual($input->conversionRate, 0)) {
+
             throw InvalidPnlException::field(field: 'conversion_rate', reason: 'The conversion rate must be greater than zero.');
         }
 
         if (lessThan($input->commission, 0)) {
+
             throw InvalidPnlException::field(field: 'commission', reason: 'Commission is a cost and may not be negative.');
         }
 
         foreach ($input->exits as $exit) {
-            if (!greaterThan($exit->price, 0)) {
+
+            if (lessThanOrEqual($exit->price, 0)) {
+
                 throw InvalidPnlException::field(field: 'exit_price', reason: 'Every exit price must be greater than zero.');
             }
 
-            if (!greaterThan($exit->lotSize, 0)) {
+            if (lessThanOrEqual($exit->lotSize, 0)) {
+
                 throw InvalidPnlException::field(field: 'exit_lot_size', reason: 'Every exit lot size must be greater than zero.');
             }
         }

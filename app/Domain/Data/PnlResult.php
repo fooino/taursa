@@ -8,9 +8,9 @@ namespace App\Domain\Data;
 final readonly class PnlResult
 {
     public function __construct(
-        public string $grossPnl,
-        public string $netPnl,
-        public string $exitedLots,
-        public string|null $averageExitPrice,
+        public int|float|string $grossPnl,
+        public int|float|string $netPnl,
+        public int|float|string $exitedLots,
+        public int|float|string|null $averageExitPrice,
     ) {}
 }

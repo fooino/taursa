@@ -33,6 +33,7 @@ final readonly class TradeResultService
         $trade->loadMissing(relations: ['account', 'symbol', 'exits']);
 
         $contractSize = $this->contractSize(trade: $trade);
+
         $risk = $this->risk(trade: $trade, contractSize: $contractSize);
 
         return $this->attributes(trade: $trade, contractSize: $contractSize, risk: $risk);
@@ -171,8 +172,8 @@ final readonly class TradeResultService
         $attributes['exited_lots'] = $result->pnl->exitedLots;
         $attributes['gross_pnl'] = $result->pnl->grossPnl;
         $attributes['net_pnl'] = $result->pnl->netPnl;
-        $attributes['r_multiple'] = $result->rMultiple;
         $attributes['pnl_percent'] = $this->pnlPercent(trade: $trade, netPnl: $result->pnl->netPnl);
+        $attributes['r_multiple'] = $result->rMultiple;
         $attributes['average_exit_price'] = $result->pnl->averageExitPrice;
 
         $this->applyLifecycle(attributes: $attributes, trade: $trade, result: $result);
@@ -183,7 +184,10 @@ final readonly class TradeResultService
      */
     private function pnlPercent(Trade $trade, string $netPnl): string|null
     {
-        if ($trade->balance_at_entry === null || !greaterThan($trade->balance_at_entry, 0)) {
+        if (
+            $trade->balance_at_entry === null ||
+            lessThanOrEqual($trade->balance_at_entry, 0)
+        ) {
             return null;
         }
 
@@ -204,9 +208,13 @@ final readonly class TradeResultService
         $closedAt = $trade->exits->max(static fn($exit): string => $exit->exited_at);
 
         if ($isFullyExited && !$trade->status->isUnfilled()) {
+
             $attributes['status'] = TradeStatus::Closed;
             $attributes['closed_at'] = $closedAt;
+
+            // 
         } elseif (!$isFullyExited && $trade->status === TradeStatus::Closed) {
+            
             $attributes['status'] = TradeStatus::Open;
             $attributes['closed_at'] = null;
         }
