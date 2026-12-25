@@ -9,39 +9,53 @@ use App\Support\Accounts\SelectedAccount;
 use App\Models\Symbol;
 use App\Queries\Trades\TradeIndexQuery;
 use Illuminate\Contracts\View\View;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
-use Throwable;
 
 #[Title('Trades')]
 final class Index extends Component
 {
     use WithPagination;
 
-    #[Url(as: 'q', except: '')]
-    public string $search = '';
+    #[Url(as: 'q', except: null)]
+    public string|null $search = null;
 
-    #[Url(as: 'symbol', except: '')]
-    public string $symbol = '';
+    #[Url(as: 'symbol', except: null)]
+    public string|null $symbol = null;
 
     #[Url(as: 'state', except: 'all')]
-    public string $status = 'all';
+    public string|null $status = 'all';
 
     #[Url(as: 'side', except: 'all')]
-    public string $direction = 'all';
+    public string|null $direction = 'all';
 
     #[Url(as: 'type', except: 'all')]
-    public string $orderType = 'all';
+    public string|null $orderType = 'all';
 
-    #[Url(as: 'from', except: '')]
-    public string $from = '';
+    #[Url(as: 'from', except: null)]
+    public string|null $from = null;
 
-    #[Url(as: 'to', except: '')]
-    public string $to = '';
+    #[Url(as: 'to', except: null)]
+    public string|null $to = null;
+
+    #[Url(as: 'sort', except: 'opened_at')]
+    public string $sortBy = 'opened_at';
+
+    #[Url(as: 'dir', except: 'desc')]
+    public string $sortDir = 'desc';
 
     public int $perPage = 20;
+
+    public function sort(string $column, string $dir): void
+    {
+        $this->sortBy = $column;
+        $this->sortDir = $dir === 'asc' ? 'asc' : 'desc';
+
+        $this->resetPage();
+    }
 
     /**
      * Reset pagination whenever a filter changes.
@@ -67,36 +81,107 @@ final class Index extends Component
      */
     public function render(): View
     {
-        $fromUtc = null;
-        $toUtc = null;
+        $validated = $this->doValidation();
 
-        try {
-            $fromUtc = $this->from === '' ? null : localDayStartUtc($this->from);
-            $toUtc = $this->to === '' ? null : utcAddDays(localDayStartUtc($this->to), 1);
-        } catch (Throwable) {
-            $fromUtc = null;
-            $toUtc = null;
-        }
+        $fromUtc = $validated['from'] === null ? null : localDayStartUtc($validated['from']);
+        $toUtc = $validated['to'] === null ? null : utcAddDays(localDayStartUtc($validated['to']), 1);
 
         $trades = app(TradeIndexQuery::class)->paginate(
             accountId: app(SelectedAccount::class)->id(),
-            symbolId: $this->symbol === '' ? null : (int) $this->symbol,
-            status: $this->status === 'all' ? null : TradeStatus::tryFrom($this->status),
-            direction: $this->direction === 'all' ? null : Direction::tryFrom($this->direction),
-            orderType: $this->orderType === 'all' ? null : OrderType::tryFrom($this->orderType),
-            search: trim($this->search),
+            symbolId: $validated['symbol'],
+            status: $validated['status'],
+            direction: $validated['direction'],
+            orderType: $validated['orderType'],
+            search: $validated['search'],
             fromUtc: $fromUtc,
             toUtc: $toUtc,
-            perPage: $this->perPage,
+            perPage: $validated['perPage'],
+            sortBy: $validated['sortBy'],
+            sortDir: $validated['sortDir'],
         );
 
-        return view(view: 'livewire.trades.index', data: [
-            'trades'     => $trades,
-            'symbols'    => Symbol::query()->orderedByPriority()->get(['id', 'name']),
-            'statuses'   => TradeStatus::cases(),
-            'directions' => Direction::cases(),
-            'orderTypes' => OrderType::cases(),
-            'hasFilters' => $this->search !== '' || $this->symbol !== '' || $this->status !== 'all' || $this->direction !== 'all' || $this->orderType !== 'all' || $this->from !== '' || $this->to !== '',
-        ])->title('Trades');
+        return view(
+            view: 'livewire.trades.index',
+            data: [
+                'trades'     => $trades,
+                'symbols'    => Symbol::query()->orderedByPriority()->get(['id', 'name']),
+                'statuses'   => TradeStatus::cases(),
+                'directions' => Direction::cases(),
+                'orderTypes' => OrderType::cases(),
+                'hasFilters' => count(array_filter([$this->search, $this->symbol, $this->status !== 'all' ? $this->status : null, $this->direction !== 'all' ? $this->direction : null, $this->orderType !== 'all' ? $this->orderType : null, $this->from, $this->to])) > 0,
+            ]
+        )
+            ->title('Trades');
+    }
+
+    /**
+     * Normalize blank filter values before use.
+     */
+    private function normalizeInputs(): void
+    {
+        $this->search = prepareInput(value: $this->search);
+        $this->symbol = prepareInput(value: $this->symbol);
+
+        $this->status = prepareInput(value: $this->status);
+        $this->direction = prepareInput(value: $this->direction);
+        $this->orderType = prepareInput(value: $this->orderType);
+        $this->status = $this->status === 'all' ? null : $this->status;
+        $this->direction = $this->direction === 'all' ? null : $this->direction;
+        $this->orderType = $this->orderType === 'all' ? null : $this->orderType;
+
+        $this->from = prepareInput(value: $this->from);
+        $this->to = prepareInput(value: $this->to);
+    }
+
+    private function doValidation(): array
+    {
+        $this->normalizeInputs();
+
+        return $this->validate(
+            rules: [
+                'search' => [
+                    'nullable',
+                    'string',
+                    'max:255'
+                ],
+                'symbol' => [
+                    'nullable'
+                ],
+                'status' => [
+                    'nullable',
+                    Rule::enum(type: TradeStatus::class),
+                ],
+                'direction' => [
+                    'nullable',
+                    Rule::enum(type: Direction::class)
+                ],
+                'orderType' => [
+                    'nullable',
+                    Rule::enum(type: OrderType::class)
+                ],
+                'from' => [
+                    'nullable',
+                    'date'
+                ],
+                'to' => [
+                    'nullable',
+                    'date'
+                ],
+                'perPage' => [
+                    'required',
+                    'integer',
+                    'min:1'
+                ],
+                'sortBy' => [
+                    'required',
+                    'string',
+                    Rule::in(['opened_at', 'lot_size', 'entry_price', 'net_pnl', 'r_multiple'])
+                ],
+                'sortDir' => [
+                    'required',
+                    'in:asc,desc'
+                ],
+            ]
+        );
     }
 }

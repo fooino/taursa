@@ -80,16 +80,61 @@
                 <table class="w-full min-w-[1050px] border-collapse text-left">
                     <thead>
                         <tr class="border-b border-line text-[12px] uppercase tracking-[0.12em] text-muted">
-                            <th class="px-4 py-3 font-medium">Opened</th>
+                            <th class="px-4 py-3 font-medium">
+                                <span class="inline-flex items-center justify-end gap-1.5">
+                                    <span>Opened</span>
+                                    <span class="flex flex-col items-end">
+                                        <button type="button" wire:click="sort('opened_at', 'asc')" class="cursor-pointer leading-none {{ $sortBy === 'opened_at' && $sortDir === 'asc' ? 'text-brand' : 'text-muted hover:text-ink' }}" title="Sort ascending"><x-ui.icon name="chevron-up" class="size-3" /></button>
+                                        <button type="button" wire:click="sort('opened_at', 'desc')" class="cursor-pointer leading-none {{ $sortBy === 'opened_at' && $sortDir === 'desc' ? 'text-brand' : 'text-muted hover:text-ink' }}" title="Sort descending"><x-ui.icon name="chevron-down" class="size-3" /></button>
+                                        @if ($sortBy === 'opened_at' && $sortDir !== 'desc')<button type="button" wire:click="$set('sortBy', 'opened_at'); $set('sortDir', 'desc'); resetPage()" class="cursor-pointer leading-none text-muted hover:text-ink" title="Clear sort"><x-ui.icon name="x" class="size-3" /></button>@endif
+                                    </span>
+                                </span>
+                            </th>
                             <th class="px-3 py-3 font-medium">Symbol</th>
                             <th class="px-3 py-3 font-medium">Side</th>
                             <th class="px-3 py-3 font-medium">State</th>
-                            <th class="px-3 py-3 text-right font-medium">Lots</th>
-                            <th class="px-3 py-3 text-right font-medium">Entry</th>
+                            <th class="px-3 py-3 text-right font-medium">
+                                <span class="inline-flex items-center justify-end gap-1.5">
+                                    <span>Lots</span>
+                                    <span class="flex flex-col items-end">
+                                        <button type="button" wire:click="sort('lot_size', 'asc')" class="cursor-pointer leading-none {{ $sortBy === 'lot_size' && $sortDir === 'asc' ? 'text-brand' : 'text-muted hover:text-ink' }}" title="Sort ascending"><x-ui.icon name="chevron-up" class="size-3" /></button>
+                                        <button type="button" wire:click="sort('lot_size', 'desc')" class="cursor-pointer leading-none {{ $sortBy === 'lot_size' && $sortDir === 'desc' ? 'text-brand' : 'text-muted hover:text-ink' }}" title="Sort descending"><x-ui.icon name="chevron-down" class="size-3" /></button>
+                                        @if ($sortBy === 'lot_size')<button type="button" wire:click="$set('sortBy', 'opened_at'); $set('sortDir', 'desc'); resetPage()" class="cursor-pointer leading-none text-muted hover:text-ink" title="Clear sort"><x-ui.icon name="x" class="size-3" /></button>@endif
+                                    </span>
+                                </span>
+                            </th>
+                            <th class="px-3 py-3 text-right font-medium">
+                                <span class="inline-flex items-center justify-end gap-1.5">
+                                    <span>Entry</span>
+                                    <span class="flex flex-col items-end">
+                                        <button type="button" wire:click="sort('entry_price', 'asc')" class="cursor-pointer leading-none {{ $sortBy === 'entry_price' && $sortDir === 'asc' ? 'text-brand' : 'text-muted hover:text-ink' }}" title="Sort ascending"><x-ui.icon name="chevron-up" class="size-3" /></button>
+                                        <button type="button" wire:click="sort('entry_price', 'desc')" class="cursor-pointer leading-none {{ $sortBy === 'entry_price' && $sortDir === 'desc' ? 'text-brand' : 'text-muted hover:text-ink' }}" title="Sort descending"><x-ui.icon name="chevron-down" class="size-3" /></button>
+@if ($sortBy === 'entry_price')                                        <button type="button" wire:click="$set('sortBy', 'opened_at'); $set('sortDir', 'desc'); resetPage()" class="cursor-pointer leading-none text-muted {{ $sortBy === 'opened_at' ? 'text-brand' : 'hover:text-ink' }}" title="Clear sort"><x-ui.icon name="x" class="size-3" /></button>@endif
+                                    </span>
+                                </span>
+                            </th>
                             <th class="px-3 py-3 text-right font-medium">SL / TP</th>
                             <th class="px-3 py-3 text-right font-medium">Exit</th>
-                            <th class="px-3 py-3 text-right font-medium">Net P&amp;L</th>
-                            <th class="px-3 py-3 text-right font-medium">R</th>
+                            <th class="px-3 py-3 text-right font-medium">
+                                <span class="inline-flex items-center justify-end gap-1.5">
+                                    <span>Net P&amp;L</span>
+                                    <span class="flex flex-col items-end">
+                                        <button type="button" wire:click="sort('net_pnl', 'asc')" class="cursor-pointer leading-none {{ $sortBy === 'net_pnl' && $sortDir === 'asc' ? 'text-brand' : 'text-muted hover:text-ink' }}" title="Sort ascending"><x-ui.icon name="chevron-up" class="size-3" /></button>
+                                        <button type="button" wire:click="sort('net_pnl', 'desc')" class="cursor-pointer leading-none {{ $sortBy === 'net_pnl' && $sortDir === 'desc' ? 'text-brand' : 'text-muted hover:text-ink' }}" title="Sort descending"><x-ui.icon name="chevron-down" class="size-3" /></button>
+@if ($sortBy === 'net_pnl')                                        <button type="button" wire:click="$set('sortBy', 'opened_at'); $set('sortDir', 'desc'); resetPage()" class="cursor-pointer leading-none text-muted {{ $sortBy === 'opened_at' ? 'text-brand' : 'hover:text-ink' }}" title="Clear sort"><x-ui.icon name="x" class="size-3" /></button>@endif
+                                    </span>
+                                </span>
+                            </th>
+                            <th class="px-3 py-3 text-right font-medium">
+                                <span class="inline-flex items-center justify-end gap-1.5">
+                                    <span>R</span>
+                                    <span class="flex flex-col items-end">
+                                        <button type="button" wire:click="sort('r_multiple', 'asc')" class="cursor-pointer leading-none {{ $sortBy === 'r_multiple' && $sortDir === 'asc' ? 'text-brand' : 'text-muted hover:text-ink' }}" title="Sort ascending"><x-ui.icon name="chevron-up" class="size-3" /></button>
+                                        <button type="button" wire:click="sort('r_multiple', 'desc')" class="cursor-pointer leading-none {{ $sortBy === 'r_multiple' && $sortDir === 'desc' ? 'text-brand' : 'text-muted hover:text-ink' }}" title="Sort descending"><x-ui.icon name="chevron-down" class="size-3" /></button>
+@if ($sortBy === 'r_multiple')                                        <button type="button" wire:click="$set('sortBy', 'opened_at'); $set('sortDir', 'desc'); resetPage()" class="cursor-pointer leading-none text-muted {{ $sortBy === 'opened_at' ? 'text-brand' : 'hover:text-ink' }}" title="Clear sort"><x-ui.icon name="x" class="size-3" /></button>@endif
+                                    </span>
+                                </span>
+                            </th>
                             <th class="px-3 py-3 font-medium">Tags</th>
                             <th class="px-4 py-3"></th>
                         </tr>

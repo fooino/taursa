@@ -243,11 +243,32 @@
             </x-ui.card>
 
             <x-ui.card title="Screenshots" description="Multiple chart images per position.">
-                <label class="flex cursor-pointer flex-col items-center justify-center gap-2 border border-dashed border-line bg-canvas px-4 py-6 text-center transition-colors hover:border-brand/50">
+                <label
+                    tabindex="0"
+                    @paste="
+                        if (!$event.clipboardData) return;
+                        const files = [];
+                        for (const item of $event.clipboardData.items) {
+                            if (item.kind === 'file' && item.type.startsWith('image/')) {
+                                const f = item.getAsFile();
+                                if (f) files.push(f);
+                            }
+                        }
+                        if (!files.length) return;
+                        const input = document.getElementById('screenshots-input');
+                        if (!input) return;
+                        const dt = new DataTransfer();
+                        for (const f of files) dt.items.add(f);
+                        input.files = dt.files;
+                        input.dispatchEvent(new Event('change', { bubbles: true }));
+                    "
+                    class="flex cursor-pointer flex-col items-center justify-center gap-2 border border-dashed border-line bg-canvas px-4 py-6 text-center transition-colors hover:border-brand/50 focus:border-brand/50 focus:outline-none focus:ring-1 focus:ring-brand/30"
+                >
                     <x-ui.icon name="camera" class="size-5 text-muted" />
                     <span class="text-[12px] text-muted">Choose chart screenshots</span>
                     <span class="text-[12px] text-muted">JPG, PNG or WEBP · max 10 MB each · 8 files</span>
-                    <input type="file" wire:model="screenshots" accept="image/png,image/jpeg,image/webp" multiple class="sr-only" />
+                    <input type="file" wire:model="screenshots" accept="image/png,image/jpeg,image/webp" multiple class="sr-only" id="screenshots-input" />
+                </label>
                 </label>
 
                 <div wire:loading wire:target="screenshots" class="mt-2 text-[12px] text-brand">Uploading…</div>
