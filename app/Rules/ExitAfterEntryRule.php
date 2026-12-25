@@ -2,9 +2,9 @@
 
 namespace App\Rules;
 
-use Closure;
 use Illuminate\Contracts\Validation\DataAwareRule;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Closure;
 
 final class ExitAfterEntryRule implements DataAwareRule, ValidationRule
 {
@@ -29,11 +29,16 @@ final class ExitAfterEntryRule implements DataAwareRule, ValidationRule
     {
         $openedAt = $this->data['opened_at'] ?? null;
 
-        if (!$this->requiresExit || $value === null || $openedAt === null) {
+        if (
+            !$this->requiresExit ||
+            $value === null ||
+            $openedAt === null
+        ) {
             return;
         }
 
         if ($value < $openedAt) {
+
             $fail('The exit time can not be before the entry time.');
         }
     }

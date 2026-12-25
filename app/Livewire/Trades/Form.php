@@ -814,7 +814,7 @@ final class Form extends Component
         }
 
         $total = TradeExit::query()
-            ->where(column: 'trade_id', value: $this->tradeId)
+            ->forTrade(tradeId: $this->tradeId)
             ->sum(column: 'lot_size');
 
         return $total === null ? '0' : (string) $total;

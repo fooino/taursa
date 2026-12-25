@@ -56,6 +56,14 @@ final class TradeExit extends Model
     |--------------------------------------------------------------------------
     */
     #[Scope]
+    public function forTrade(Builder $query, int|null $tradeId = null): void
+    {
+        if (filled($tradeId)) {
+            $query->where(column: $this->qualifyColumn(column: 'trade_id'), value: $tradeId);
+        }
+    }
+
+    #[Scope]
     public function ordered(Builder $query): void
     {
         $query->orderBy(column: $this->qualifyColumn(column: 'exited_at'));

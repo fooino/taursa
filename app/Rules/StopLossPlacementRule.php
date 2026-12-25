@@ -3,9 +3,9 @@
 namespace App\Rules;
 
 use App\Enums\Direction;
-use Closure;
 use Illuminate\Contracts\Validation\DataAwareRule;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Closure;
 
 final class StopLossPlacementRule implements DataAwareRule, ValidationRule
 {
@@ -27,6 +27,7 @@ final class StopLossPlacementRule implements DataAwareRule, ValidationRule
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         $direction = Direction::tryFrom((string) ($this->data['direction'] ?? ''));
+
         $entryPrice = $this->data['entry_price'] ?? null;
 
         if (
@@ -40,18 +41,27 @@ final class StopLossPlacementRule implements DataAwareRule, ValidationRule
         }
 
         if (equal($value, $entryPrice)) {
+
             $fail('Stop loss must differ from entry price.');
 
             return;
         }
 
-        if ($direction === Direction::Buy && greaterThanOrEqual($value, $entryPrice)) {
+        if (
+            $direction === Direction::Buy &&
+            greaterThanOrEqual($value, $entryPrice)
+        ) {
+
             $fail('For a buy, the stop loss must be below entry.');
 
             return;
         }
 
-        if ($direction === Direction::Sell && lessThanOrEqual($value, $entryPrice)) {
+        if (
+            $direction === Direction::Sell &&
+            lessThanOrEqual($value, $entryPrice)
+        ) {
+
             $fail('For a sell, the stop loss must be above entry.');
         }
     }

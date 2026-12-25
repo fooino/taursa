@@ -2,9 +2,9 @@
 
 namespace App\Rules;
 
-use Closure;
 use Illuminate\Contracts\Validation\DataAwareRule;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Closure;
 
 final class ExitLotsMatchesPositionRule implements DataAwareRule, ValidationRule
 {
@@ -29,11 +29,17 @@ final class ExitLotsMatchesPositionRule implements DataAwareRule, ValidationRule
     {
         $lotSize = $this->data['lot_size'] ?? null;
 
-        if (!$this->requiresExit || $value === null || !is_numeric($value) || !is_numeric($lotSize)) {
+        if (
+            !$this->requiresExit ||
+            $value === null ||
+            !is_numeric($value) ||
+            !is_numeric($lotSize)
+        ) {
             return;
         }
 
         if (!equal((string) $value, (string) $lotSize)) {
+
             $fail('A trade created as closed must exit the full lot size.');
         }
     }

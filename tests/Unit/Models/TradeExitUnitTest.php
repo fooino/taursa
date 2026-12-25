@@ -24,6 +24,17 @@ describe('Trade exit model', function (): void {
             ->and($tradeExit->lot_size_prettified)->toBe('0.05');
     });
 
+    it('filters exits by trade with the forTrade scope', function (): void {
+
+        $trade = Trade::factory()->create();
+        $other = Trade::factory()->create();
+        $exit = TradeExit::factory()->create(['trade_id' => $trade->id]);
+        TradeExit::factory()->create(['trade_id' => $other->id]);
+
+        expect(TradeExit::query()->forTrade($trade->id)->pluck('id')->all())->toBe([$exit->id])
+            ->and(TradeExit::query()->forTrade(null)->count())->toBe(2);
+    });
+
     it('orders exits chronologically with the ordered scope', function (): void {
 
         $later = TradeExit::factory()->create(['exited_at' => '2026-11-29 12:00:00']);

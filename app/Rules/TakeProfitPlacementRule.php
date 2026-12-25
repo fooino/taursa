@@ -3,9 +3,9 @@
 namespace App\Rules;
 
 use App\Enums\Direction;
-use Closure;
 use Illuminate\Contracts\Validation\DataAwareRule;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Closure;
 
 final class TakeProfitPlacementRule implements DataAwareRule, ValidationRule
 {
@@ -27,6 +27,7 @@ final class TakeProfitPlacementRule implements DataAwareRule, ValidationRule
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         $direction = Direction::tryFrom((string) ($this->data['direction'] ?? ''));
+
         $entryPrice = $this->data['entry_price'] ?? null;
 
         if (
@@ -40,13 +41,21 @@ final class TakeProfitPlacementRule implements DataAwareRule, ValidationRule
             return;
         }
 
-        if ($direction === Direction::Buy && lessThanOrEqual($value, $entryPrice)) {
+        if (
+            $direction === Direction::Buy &&
+            lessThanOrEqual($value, $entryPrice)
+        ) {
+
             $fail('For a buy, the take profit must be above entry.');
 
             return;
         }
 
-        if ($direction === Direction::Sell && greaterThanOrEqual($value, $entryPrice)) {
+        if (
+            $direction === Direction::Sell &&
+            greaterThanOrEqual($value, $entryPrice)
+        ) {
+
             $fail('For a sell, the take profit must be below entry.');
         }
     }

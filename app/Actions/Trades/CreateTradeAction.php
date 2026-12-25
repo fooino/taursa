@@ -33,10 +33,7 @@ final readonly class CreateTradeAction
 
             $symbol = Symbol::query()->findOrFail($data->symbolId);
 
-            $balanceAtEntry = $this->balanceService->balanceAt(
-                account: $account,
-                at: $data->openedAt,
-            );
+            $balanceAtEntry = $this->balanceService->balanceAt(account: $account, at: $data->openedAt);
 
             $trade = Trade::query()->create([
                 'account_id'          => $account->id,
@@ -54,6 +51,9 @@ final readonly class CreateTradeAction
                 'initial_take_profit' => $data->initialTakeProfit,
                 'current_stop_loss'   => $data->initialStopLoss,
                 'current_take_profit' => $data->initialTakeProfit,
+                'risk_amount'         => null,
+                'risk_percent'        => null,
+                'planned_rr'          => null,
                 'balance_at_entry'    => $balanceAtEntry,
                 'gross_pnl'           => null,
                 'net_pnl'             => null,
@@ -66,6 +66,7 @@ final readonly class CreateTradeAction
                 'exited_lots'         => 0,
                 'mae_price'           => $data->maePrice,
                 'mfe_price'           => $data->mfePrice,
+                'became_risk_free_at' => null,
                 'notes'               => $data->notes,
                 'source'              => $data->source,
                 'external_id'         => $data->externalId,
@@ -87,7 +88,16 @@ final readonly class CreateTradeAction
 
             $trade->update($this->tradeResult->calculate(trade: $trade));
 
-            return $trade->refresh()->load(relations: ['account', 'symbol', 'exits', 'adjustments', 'tags', 'attachments']);
+            return $trade
+                ->refresh()
+                ->load(relations: [
+                    'account',
+                    'symbol',
+                    'exits',
+                    'adjustments',
+                    'tags',
+                    'attachments'
+                ]);
         });
     }
 }

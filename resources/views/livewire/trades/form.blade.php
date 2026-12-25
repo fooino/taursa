@@ -140,10 +140,10 @@
                 @if ($status === 'closed' && $tradeId === null)
                     <div class="mt-5 border-t border-line pt-5">
                         <div class="grid gap-4 sm:grid-cols-2">
-                            <x-ui.datetime name="exit_at" label="Exit time" model="exit_at" :value="$exit_at" required />
-                            <x-ui.input name="exit_price" label="Exit price" wire:model="exit_price" inputmode="decimal" placeholder="0.00" required />
                             <x-ui.input name="exit_lots" label="Exit lots" wire:model="exit_lots" inputmode="decimal" hint="Leave empty to exit the full position." optional />
-                            <x-ui.input name="exit_note" label="Exit note" wire:model="exit_note" placeholder="What ended the trade?" optional />
+                            <x-ui.input name="exit_price" label="Exit price" wire:model="exit_price" inputmode="decimal" placeholder="0.00" required />
+                            <x-ui.datetime name="exit_at" label="Exit time" model="exit_at" :value="$exit_at" required />
+                            <x-ui.textarea name="exit_note" label="Exit note" wire:model="exit_note" rows="3" placeholder="What ended the trade?" optional class="sm:col-span-2" />
                         </div>
                     </div>
                 @elseif ($tradeId !== null && $status === 'closed')

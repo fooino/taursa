@@ -22,7 +22,9 @@ final readonly class SyncTradeEmotions
         $rows = [];
 
         foreach ([TradeEmotionPhase::Before->value => $beforeIds, TradeEmotionPhase::After->value => $afterIds] as $phase => $ids) {
+
             foreach (array_unique(array_map(static fn($id): int => (int) $id, $ids)) as $id) {
+
                 $rows[] = [
                     'trade_id'   => $trade->id,
                     'emotion_id' => $id,
@@ -34,6 +36,7 @@ final readonly class SyncTradeEmotions
         }
 
         if ($rows !== []) {
+
             DB::table('trade_emotions')->insert($rows);
         }
     }
