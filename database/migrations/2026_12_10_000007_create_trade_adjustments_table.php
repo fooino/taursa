@@ -11,10 +11,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create(table: 'trade_adjustments', callback: function (Blueprint $table): void {
-            $table->id();
 
+            $table->id();
             $table->foreignIdFor(model: Trade::class)->constrained()->cascadeOnDelete()->restrictOnUpdate();
-            $table->enum(column: 'type', allowed: AdjustmentType::cases())->default(value: AdjustmentType::StopLossMoved->value);
+            
+            $table->enum(column: 'type', allowed: AdjustmentType::cases());
             $table->dateTime(column: 'occurred_at');
             $table->amount(column: 'from_price')->nullable();
             $table->amount(column: 'to_price');

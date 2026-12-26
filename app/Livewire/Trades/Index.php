@@ -49,6 +49,10 @@ final class Index extends Component
 
     public int $perPage = 20;
 
+    private const array FILTERS_COLUMNS = ['search', 'symbol', 'status', 'direction', 'orderType', 'from', 'to', 'perPage'];
+
+    private const array SORT_COLUMNS = ['opened_at', 'lot_size', 'entry_price', 'net_pnl', 'r_multiple'];
+
     public function sort(string $column, string $dir): void
     {
         $this->sortBy = $column;
@@ -62,7 +66,8 @@ final class Index extends Component
      */
     public function updated(string $property): void
     {
-        if (in_array($property, ['search', 'symbol', 'status', 'direction', 'orderType', 'from', 'to', 'perPage'], true)) {
+        if (in_array(needle: $property, haystack: self::FILTERS_COLUMNS, strict: true)) {
+
             $this->resetPage();
         }
     }
@@ -72,7 +77,7 @@ final class Index extends Component
      */
     public function clearFilters(): void
     {
-        $this->reset(['search', 'symbol', 'status', 'direction', 'orderType', 'from', 'to']);
+        $this->reset(self::FILTERS_COLUMNS);
         $this->resetPage();
     }
 
@@ -83,8 +88,8 @@ final class Index extends Component
     {
         $validated = $this->doValidation();
 
-        $fromUtc = $validated['from'] === null ? null : localDayStartUtc($validated['from']);
-        $toUtc = $validated['to'] === null ? null : utcAddDays(localDayStartUtc($validated['to']), 1);
+        $fromUtc = $validated['from'] === null ? null : localDayStartUtc(date: $validated['from']);
+        $toUtc = $validated['to'] === null ? null : utcAddDays(value: localDayStartUtc(date: $validated['to']), days: 1);
 
         $trades = app(TradeIndexQuery::class)->paginate(
             accountId: app(SelectedAccount::class)->id(),
@@ -175,7 +180,7 @@ final class Index extends Component
                 'sortBy' => [
                     'required',
                     'string',
-                    Rule::in(['opened_at', 'lot_size', 'entry_price', 'net_pnl', 'r_multiple'])
+                    Rule::in(values: self::SORT_COLUMNS)
                 ],
                 'sortDir' => [
                     'required',

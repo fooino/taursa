@@ -4,7 +4,7 @@
         description="The full record: what you planned, how you managed it, and what the market paid."
     >
         <x-slot:actions>
-            <x-ui.button variant="secondary" :href="Route::has('imports.create') ? route('imports.create') : '#'" icon="upload">Import</x-ui.button>
+            <x-ui.button :href="route('imports.create')" icon="upload" variant="secondary" >Import</x-ui.button>
             <x-ui.button :href="route('trades.create')" icon="plus">New trade</x-ui.button>
         </x-slot:actions>
     </x-ui.page-header>
@@ -16,7 +16,7 @@
                 <input
                     type="text"
                     wire:model.live.debounce.300ms="search"
-                    placeholder="Search notes, symbols, tags, client ID…"
+                    placeholder="Search notes, tags..."
                     class="h-10 w-full rounded-[4px] border border-line bg-canvas pl-9 pr-3 text-[12px] text-ink placeholder:text-muted focus:border-brand/60 focus:outline-none focus:ring-1 focus:ring-brand/20"
                 />
             </div>
@@ -148,16 +148,16 @@
                             <tr class="group text-[14px] transition-colors hover:bg-raised/60">
                                 <td class="whitespace-nowrap px-4 py-3">
                                     <x-ui.time :value="$trade->opened_at" />
-                                    <p class="mt-0.5 text-[12px] uppercase tracking-[0.1em] text-muted">{{ $trade->account->name }} · {{ $trade->account->client_id }}</p>
+                                    <p class="mt-0.5 text-[12px] uppercase tracking-[0.1em] text-muted">{{ $trade->account->label() }}</p>
                                 </td>
                                 <td class="px-3 py-3">
                                     <a href="{{ route('trades.show', $trade) }}" wire:navigate class="font-semibold text-ink hover:text-brand">{{ $trade->symbol->name }}</a>
                                     <p class="text-[12px] uppercase tracking-[0.1em] text-muted">{{ $trade->order_type->label() }}</p>
                                 </td>
                                 <td class="px-3 py-3">
-                                    <x-ui.badge class="!text-[12px]" :variant="$trade->direction->badge()">{{ $trade->direction->label() }}</x-ui.badge>
+                                    <x-ui.badge :variant="$trade->direction->badge()">{{ $trade->direction->label() }}</x-ui.badge>
                                 </td>
-                                <td class="px-3 py-3"><x-ui.badge class="!text-[12px]" :variant="$trade->status->badge()">{{ $trade->status->label() }}</x-ui.badge></td>
+                                <td class="px-3 py-3"><x-ui.badge :variant="$trade->status->badge()">{{ $trade->status->label() }}</x-ui.badge></td>
                                 <td class="tabular px-3 py-3 text-right text-muted">{{ $trade->lot_size_prettified }}</td>
                                 <td class="tabular px-3 py-3 text-right text-muted">{{ $trade->entry_price_prettified }}</td>
                                 <td class="tabular px-3 py-3 text-right text-[14px] text-muted">
@@ -175,12 +175,9 @@
                                 </td>
                                 <td class="px-3 py-3">
                                     <div class="flex flex-wrap gap-1">
-                                        @foreach ($trade->tags->take(2) as $tag)
+                                        @foreach ($trade->tags as $tag)
                                             <span class="border px-1.5 py-0.5 text-[12px]" style="color: {{ $tag->color }}; border-color: color-mix(in srgb, {{ $tag->color }} 40%, transparent); background-color: color-mix(in srgb, {{ $tag->color }} 8%, transparent);">{{ $tag->name }}</span>
                                         @endforeach
-                                        @if ($trade->tags->count() > 2)
-                                            <span class="text-[12px] text-muted">+{{ $trade->tags->count() - 2 }}</span>
-                                        @endif
                                     </div>
                                 </td>
                                 <td class="px-4 py-3 text-right">
@@ -202,10 +199,10 @@
                             <div>
                                 <div class="flex items-center gap-2">
                                     <span class="text-sm font-semibold text-ink">{{ $trade->symbol->name }}</span>
-                                    <x-ui.badge class="!text-[12px]" :variant="$trade->direction->badge()">{{ $trade->direction->label() }}</x-ui.badge>
+                                    <x-ui.badge :variant="$trade->direction->badge()">{{ $trade->direction->label() }}</x-ui.badge>
                                     <x-ui.badge :variant="$trade->status->badge()">{{ $trade->status->label() }}</x-ui.badge>
                                 </div>
-                                <p class="mt-1 text-[12px] text-muted">{{ $trade->account->name }} · {{ $trade->account->client_id }} · {{ $trade->lot_size_prettified }} lots</p>
+                                <p class="mt-1 text-[12px] text-muted">{{ $trade->account->label() }} · {{ $trade->lot_size_prettified }} lots</p>
                             </div>
                             <div class="text-right">
                                 <p class="tabular text-sm font-semibold {{ $pnl !== null && greaterThan($pnl, 0) ? 'text-positive' : ($pnl !== null && lessThan($pnl, 0) ? 'text-negative' : 'text-muted') }}">{{ $trade->net_pnl_prettified ?? '—' }}</p>

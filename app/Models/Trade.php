@@ -372,17 +372,27 @@ final class Trade extends Model
     }
 
     #[Scope]
-    public function search(Builder $query, string|null $search = null): void
+    public function search(Builder $query, int|float|string|null $search = null): void
     {
         if (filled($search)) {
 
             $query->where(function (Builder $query) use ($search): void {
-                $query->where(column: $query->qualifyColumn(column: 'notes'), operator: 'like', value: '%' . $search . '%')
-                    ->orWhereHas(relation: 'symbol', callback: fn(Builder $symbolQuery) => $symbolQuery->where(column: $symbolQuery->qualifyColumn(column: 'name'), operator: 'like', value: '%' . $search . '%'))
-                    ->orWhereHas(relation: 'account', callback: fn(Builder $accountQuery) => $accountQuery
-                        ->where(column: $accountQuery->qualifyColumn(column: 'name'), operator: 'like', value: '%' . $search . '%')
-                        ->orWhere(column: $accountQuery->qualifyColumn(column: 'client_id'), operator: 'like', value: '%' . $search . '%'))
-                    ->orWhereHas(relation: 'tags', callback: fn(Builder $tagQuery) => $tagQuery->where(column: $tagQuery->qualifyColumn(column: 'name'), operator: 'like', value: '%' . $search . '%'));
+
+                $query
+                    ->where(
+                        column: $query->qualifyColumn(column: 'notes'),
+                        operator: 'like',
+                        value: '%' . $search . '%'
+                    )
+                    ->orWhereHas(
+                        relation: 'tags',
+                        callback: fn(Builder $tagQuery) => $tagQuery
+                            ->where(
+                                column: $tagQuery->qualifyColumn(column: 'name'),
+                                operator: 'like',
+                                value: '%' . $search . '%'
+                            )
+                    );
             });
         }
     }

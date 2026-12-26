@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\HasActivityLog;
 use App\Enums\AdjustmentType;
+use App\Support\Numbers;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -36,6 +37,8 @@ final class TradeAdjustment extends Model
     {
         return [
             'type' => AdjustmentType::class,
+            'from_price'    => Numbers::amountCast(),
+            'to_price'    => Numbers::amountCast(),
         ];
     }
 

@@ -19,13 +19,14 @@ final readonly class TradeIndexQuery
         TradeStatus|string|null $status = null,
         Direction|string|null $direction = null,
         OrderType|string|null $orderType = null,
-        string $search = '',
+        int|float|string|null $search = null,
         string|null $fromUtc = null,
         string|null $toUtc = null,
         int $perPage = 20,
         string $sortBy = 'opened_at',
         string $sortDir = 'desc',
     ): LengthAwarePaginator {
+
         return Trade::query()
             ->with(relations: ['account', 'symbol', 'tags'])
             ->withCount('attachments')
@@ -34,8 +35,8 @@ final readonly class TradeIndexQuery
             ->withStatus($status)
             ->withDirection($direction)
             ->withOrderType($orderType)
-            ->openedBetween($fromUtc, $toUtc)
             ->search($search)
+            ->openedBetween($fromUtc, $toUtc)
             ->orderBy($sortBy, $sortDir)
             ->paginate(perPage: $perPage);
     }
