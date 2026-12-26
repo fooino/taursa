@@ -212,9 +212,9 @@ final readonly class TradeResultService
             $attributes['status'] = TradeStatus::Closed;
             $attributes['closed_at'] = $closedAt;
 
-            // 
+            //
         } elseif (!$isFullyExited && $trade->status === TradeStatus::Closed) {
-            
+
             $attributes['status'] = TradeStatus::Open;
             $attributes['closed_at'] = null;
         }

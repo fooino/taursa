@@ -18,6 +18,7 @@ final readonly class TradeTimeline
         $events = [];
 
         if ($trade->opened_at !== null) {
+
             $events[] = new TimelineEvent(
                 type: 'entry',
                 title: 'Position opened',
@@ -29,19 +30,19 @@ final readonly class TradeTimeline
         }
 
         foreach ($trade->adjustments as $adjustment) {
+
             $events[] = new TimelineEvent(
                 type: $adjustment->type->value,
                 title: $adjustment->type->label(),
                 occurredAt: $adjustment->occurred_at,
-                detail: $adjustment->from_price === null
-                    ? null
-                    : trimTrailingZeros($adjustment->from_price) . ' → ' . trimTrailingZeros($adjustment->to_price),
+                detail: $adjustment->from_price === null ? null : numberFormat($adjustment->from_price) . ' → ' . numberFormat($adjustment->to_price),
                 price: $adjustment->to_price,
                 note: $adjustment->note,
             );
         }
 
         if ($trade->became_risk_free_at !== null) {
+
             $events[] = new TimelineEvent(
                 type: 'risk_free',
                 title: 'Position became risk-free',
@@ -54,7 +55,9 @@ final readonly class TradeTimeline
         $cumulativeLots = '0';
 
         foreach ($trade->exits as $exit) {
+
             $cumulativeLots = sum($cumulativeLots, $exit->lot_size);
+
             $isFullExit = greaterThanOrEqual($cumulativeLots, $trade->lot_size);
 
             $events[] = new TimelineEvent(
@@ -70,6 +73,7 @@ final readonly class TradeTimeline
         }
 
         if ($trade->closed_at !== null && $trade->status->isUnfilled()) {
+
             $events[] = new TimelineEvent(
                 type: 'order_closed',
                 title: $trade->status === TradeStatus::Cancelled ? 'Order canceled' : 'Order not filled',
@@ -91,7 +95,10 @@ final readonly class TradeTimeline
      */
     public function holdDuration(Trade $trade): string|null
     {
-        if ($trade->opened_at === null || $trade->closed_at === null) {
+        if (
+            $trade->opened_at === null ||
+            $trade->closed_at === null
+        ) {
             return null;
         }
 

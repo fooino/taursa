@@ -32,7 +32,7 @@ final readonly class DefaultPnlCalculator implements PnlCalculator
         $weightedExitValue = '0';
 
         foreach ($input->exits as $exit) {
-            
+
             $priceMove = subtract($exit->price, $input->entryPrice);
 
             if ($input->direction === Direction::Sell) {

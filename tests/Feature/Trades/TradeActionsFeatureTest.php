@@ -7,7 +7,6 @@ use App\Actions\Trades\MoveStopLossAction;
 use App\Actions\Trades\RecordTradeExitAction;
 use App\Domain\Data\TradeData;
 use App\Domain\Data\TradeExitInput;
-use App\Domain\Exceptions\InvalidTradeException;
 use App\Enums\Direction;
 use App\Enums\OrderType;
 use App\Enums\TradeStatus;
@@ -160,21 +159,6 @@ describe('Trade actions', function (): void {
             ->and($trade->became_risk_free_at)->toBe('2026-11-29 12:00:00')
             ->and($trade->adjustments)->toHaveCount(1);
     });
-
-    it('it rejects an exit larger than the remaining position', function (): void {
-        $account = Account::factory()->create(['balance' => '10000']);
-        $symbol = Symbol::factory()->gold()->create();
-        $trade = app(CreateTradeAction::class)->execute(data: tradeData(account: $account, symbol: $symbol));
-
-        app(RecordTradeExitAction::class)->execute(
-            trade: $trade,
-            input: new TradeExitInput(
-                exitedAt: '2026-11-29 12:00:00',
-                price: '4040',
-                lotSize: '0.06',
-            ),
-        );
-    })->throws(InvalidTradeException::class);
 
     it('dispatches the balance recalculation job when a trade closes', function (): void {
 

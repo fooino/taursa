@@ -241,9 +241,48 @@ final class Trade extends Model
         return numberFormat(number: $this->swap);
     }
 
+    protected function getNetPnlInfoAttribute(): array
+    {
+        $pnl = $this->net_pnl;
+
+        return [
+            'value'      => $pnl,
+            'prettified' => $this->net_pnl_prettified,
+            'tone'       => $pnl !== null && greaterThan($pnl, 0) ? 'text-positive' : ($pnl !== null && lessThan($pnl, 0) ? 'text-negative' : 'text-muted'),
+            'sign'       => $pnl !== null && greaterThan($pnl, 0) ? '+' : '',
+            'label'      => $pnl !== null ? $this->net_pnl_prettified : '—',
+        ];
+    }
+
     protected function getRMultiplePrettifiedAttribute(): string|null
     {
         return $this->r_multiple === null ? null : numberFormat(number: $this->r_multiple);
+    }
+
+    protected function getPnlPercentInfoAttribute(): array
+    {
+        $p = $this->pnl_percent;
+
+        return [
+            'value'      => $p,
+            'prettified' => $this->pnl_percent_prettified,
+            'tone'       => $p !== null && greaterThan($p, 0) ? 'text-positive' : ($p !== null && lessThan($p, 0) ? 'text-negative' : 'text-muted'),
+            'sign'       => $p !== null && greaterThan($p, 0) ? '+' : '',
+            'label'      => $p !== null ? (greaterThan($p, 0) ? '+' : '') . $this->pnl_percent_prettified : '—',
+        ];
+    }
+
+    protected function getRMultipleInfoAttribute(): array
+    {
+        $r = $this->r_multiple;
+
+        return [
+            'value'      => $r,
+            'prettified' => $this->r_multiple_prettified,
+            'tone'       => $r !== null && greaterThan($r, 0) ? 'text-positive' : ($r !== null && lessThan($r, 0) ? 'text-negative' : 'text-muted'),
+            'sign'       => $r !== null && greaterThan($r, 0) ? '+' : '',
+            'label'      => $r !== null ? ($r !== null && greaterThan($r, 0) ? '+' : '') . $this->r_multiple_prettified . 'R' : '—',
+        ];
     }
 
     protected function getAverageExitPricePrettifiedAttribute(): string|null

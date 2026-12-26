@@ -7,16 +7,16 @@ use App\Actions\Trades\MoveStopLossAction;
 use App\Actions\Trades\MoveTakeProfitAction;
 use App\Actions\Trades\RecordTradeExitAction;
 use App\Domain\Data\TradeExitInput;
-use App\Domain\Exceptions\InvalidTradeException;
 use App\Domain\Services\ExcursionCalculator;
 use App\Models\Trade;
+use App\Rules\ExitAfterTradeEntryRule;
+use App\Rules\ExitLotsWithinRemainingRule;
 use App\Services\Trades\TradeTimeline;
 use App\Support\Numbers;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
-use Throwable;
 
 final class Show extends Component
 {
@@ -24,6 +24,8 @@ final class Show extends Component
     public int $tradeId;
 
     public string|null $activeAction = null;
+
+    public bool $showDeleteModal = false;
 
     public string|null $exit_price = null;
 
@@ -104,16 +106,11 @@ final class Show extends Component
      */
     public function recordExit(): void
     {
-        $validated = $this->doValidation([
+        $trade = $this->trade();
+
+        $validated = $this->doValidation(rules: [
             'exit_price' => [
                 'required',
-                'numeric',
-                Numbers::amountRule(),
-                'gt:0',
-            ],
-            'exit_lots' => [
-                Rule::requiredIf($this->activeAction !== 'close'),
-                'nullable',
                 'numeric',
                 Numbers::amountRule(),
                 'gt:0',
@@ -121,6 +118,15 @@ final class Show extends Component
             'exit_at' => [
                 'required',
                 'date_format:Y-m-d H:i:s',
+                new ExitAfterTradeEntryRule(trade: $trade),
+            ],
+            'exit_lots' => [
+                Rule::requiredIf($this->activeAction !== 'close'),
+                'nullable',
+                'numeric',
+                Numbers::amountRule(),
+                'gt:0',
+                new ExitLotsWithinRemainingRule(trade: $trade),
             ],
             'exit_note' => [
                 'nullable',
@@ -129,25 +135,15 @@ final class Show extends Component
             ],
         ]);
 
-        $trade = $this->trade();
-
-        try {
-            app(RecordTradeExitAction::class)->execute(
-                trade: $trade,
-                input: new TradeExitInput(
-                    exitedAt: $validated['exit_at'],
-                    price: $validated['exit_price'],
-                    lotSize: $this->activeAction === 'close'
-                        ? $trade->remainingLots()
-                        : $validated['exit_lots'],
-                    note: $validated['exit_note'],
-                ),
-            );
-        } catch (InvalidTradeException $exception) {
-            $this->addError(name: 'exit_price', message: $exception->getMessage());
-
-            return;
-        }
+        app(RecordTradeExitAction::class)->execute(
+            trade: $trade,
+            input: new TradeExitInput(
+                exitedAt: $validated['exit_at'],
+                price: $validated['exit_price'],
+                lotSize: $this->activeAction === 'close' ? $trade->remainingLots() : $validated['exit_lots'],
+                note: $validated['exit_note'],
+            ),
+        );
 
         $this->activeAction = null;
         $this->dispatch('notify', message: 'Exit recorded.', variant: 'success');
@@ -158,7 +154,7 @@ final class Show extends Component
      */
     public function moveStop(): void
     {
-        $validated = $this->doValidation([
+        $validated = $this->doValidation(rules: [
             'level_price' => [
                 'required',
                 'numeric',
@@ -176,18 +172,12 @@ final class Show extends Component
             ],
         ]);
 
-        try {
-            app(MoveStopLossAction::class)->execute(
-                trade: $this->trade(),
-                occurredAt: $validated['level_at'],
-                price: $validated['level_price'],
-                note: $validated['level_note'],
-            );
-        } catch (InvalidTradeException $exception) {
-            $this->addError(name: 'level_price', message: $exception->getMessage());
-
-            return;
-        }
+        app(MoveStopLossAction::class)->execute(
+            trade: $this->trade(),
+            occurredAt: $validated['level_at'],
+            price: $validated['level_price'],
+            note: $validated['level_note'],
+        );
 
         $this->activeAction = null;
         $this->dispatch('notify', message: 'Stop loss updated.', variant: 'success');
@@ -198,7 +188,7 @@ final class Show extends Component
      */
     public function moveTarget(): void
     {
-        $validated = $this->doValidation([
+        $validated = $this->doValidation(rules: [
             'level_price' => [
                 'required',
                 'numeric',
@@ -216,18 +206,12 @@ final class Show extends Component
             ],
         ]);
 
-        try {
-            app(MoveTakeProfitAction::class)->execute(
-                trade: $this->trade(),
-                occurredAt: $validated['level_at'],
-                price: $validated['level_price'],
-                note: $validated['level_note'],
-            );
-        } catch (InvalidTradeException $exception) {
-            $this->addError(name: 'level_price', message: $exception->getMessage());
-
-            return;
-        }
+        app(MoveTakeProfitAction::class)->execute(
+            trade: $this->trade(),
+            occurredAt: $validated['level_at'],
+            price: $validated['level_price'],
+            note: $validated['level_note'],
+        );
 
         $this->activeAction = null;
         $this->dispatch('notify', message: 'Take profit updated.', variant: 'success');
@@ -239,7 +223,7 @@ final class Show extends Component
      */
     private function doValidation(array $rules): array
     {
-        $numeric = ['pipe' => static fn(mixed $value): mixed => $value === null ? null : sanitizeNumber(value: $value)];
+        $numeric = ['pipe' => static fn(mixed $value): mixed => sanitizeNumber(value: $value)];
 
         $this->exit_price = prepareInput(value: $this->exit_price, config: $numeric);
         $this->exit_lots = prepareInput(value: $this->exit_lots, config: $numeric);
@@ -249,12 +233,25 @@ final class Show extends Component
         $this->level_at = localToUtc(value: prepareInput(value: $this->level_at));
         $this->level_note = prepareInput(value: $this->level_note);
 
-        return $this->validate($rules, messages: [
-            'exit_at.required'     => 'Enter a valid exit time.',
-            'exit_at.date_format'  => 'Enter a valid exit time.',
-            'level_at.required'    => 'Enter a valid time.',
-            'level_at.date_format' => 'Enter a valid time.',
-        ]);
+        return $this->validate(
+            rules: $rules,
+            messages: [
+                'exit_at.required'     => 'Enter a valid exit time.',
+                'exit_at.date_format'  => 'Enter a valid exit time.',
+                'level_at.required'    => 'Enter a valid time.',
+                'level_at.date_format' => 'Enter a valid time.',
+            ]
+        );
+    }
+
+    public function requestDelete(): void
+    {
+        $this->showDeleteModal = true;
+    }
+
+    public function cancelDelete(): void
+    {
+        $this->showDeleteModal = false;
     }
 
     /**
@@ -262,6 +259,8 @@ final class Show extends Component
      */
     public function deleteTrade(): void
     {
+        $this->showDeleteModal = false;
+
         app(DeleteTradeAction::class)->execute(trade: $this->trade());
 
         session()->flash('status', 'Trade deleted.');
@@ -276,16 +275,21 @@ final class Show extends Component
     {
         $trade = $this->trade();
         $symbol = $trade->symbol;
+
         $maeR = $this->excursionR(price: $trade->mae_price, trade: $trade);
         $mfeR = $this->excursionR(price: $trade->mfe_price, trade: $trade);
 
-        return view(view: 'livewire.trades.show', data: [
-            'trade'        => $trade,
-            'timeline'     => app(TradeTimeline::class)->build(trade: $trade),
-            'holdDuration' => app(TradeTimeline::class)->holdDuration(trade: $trade),
-            'maeR'         => $maeR,
-            'mfeR'         => $mfeR,
-        ])->title($symbol === null ? 'Trade' : $symbol->name . ' · Trade');
+        return view(
+            view: 'livewire.trades.show',
+            data: [
+                'trade'        => $trade,
+                'timeline'     => app(TradeTimeline::class)->build(trade: $trade),
+                'holdDuration' => app(TradeTimeline::class)->holdDuration(trade: $trade),
+                'maeR'         => $maeR,
+                'mfeR'         => $mfeR,
+            ]
+        )
+            ->title($symbol === null ? 'Trade' : $symbol->name . ' · Trade');
     }
 
     /**
@@ -294,7 +298,15 @@ final class Show extends Component
     private function trade(): Trade
     {
         return Trade::query()
-            ->with(relations: ['account', 'symbol', 'exits', 'adjustments', 'tags', 'emotions', 'attachments'])
+            ->with(relations: [
+                'account',
+                'symbol',
+                'exits',
+                'adjustments',
+                'tags',
+                'emotions',
+                'attachments'
+            ])
             ->findOrFail($this->tradeId);
     }
 
@@ -303,19 +315,18 @@ final class Show extends Component
      */
     private function excursionR(string|null $price, Trade $trade): string|null
     {
-        if ($price === null || $trade->initial_stop_loss === null) {
+        if (
+            $price === null ||
+            $trade->initial_stop_loss === null
+        ) {
             return null;
         }
 
-        try {
-            return numberFormat(app(ExcursionCalculator::class)->calculate(
-                direction: $trade->direction,
-                entryPrice: $trade->entry_price,
-                initialStopLoss: $trade->initial_stop_loss,
-                price: $price,
-            ));
-        } catch (Throwable) {
-            return null;
-        }
+        return app(ExcursionCalculator::class)->calculate(
+            direction: $trade->direction,
+            entryPrice: $trade->entry_price,
+            initialStopLoss: $trade->initial_stop_loss,
+            price: $price,
+        );
     }
 }

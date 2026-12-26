@@ -1,9 +1,3 @@
-@php
-    $pnl = $trade->net_pnl;
-    $r = $trade->r_multiple;
-    $pnlTone = $pnl !== null && greaterThan($pnl, 0) ? 'text-positive' : ($pnl !== null && lessThan($pnl, 0) ? 'text-negative' : 'text-muted');
-@endphp
-
 <div class="space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <a href="{{ route('trades.index') }}" wire:navigate class="inline-flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted transition-colors hover:text-ink">
@@ -13,10 +7,10 @@
 
         <div class="flex items-center gap-2">
             <x-ui.button :href="route('trades.edit', $trade)" variant="secondary" size="sm" icon="pencil">Edit plan</x-ui.button>
+
             <button
                 type="button"
-                wire:click="deleteTrade"
-                wire:confirm="Delete this trade? It will be soft-deleted and can be recovered from the database."
+                wire:click="requestDelete"
                 title="Delete trade"
                 class="inline-flex h-8 cursor-pointer items-center gap-2 border border-transparent px-2 text-[12px] font-semibold text-muted transition-colors hover:text-negative"
             >
@@ -34,9 +28,12 @@
         <div>
             <div class="mb-3 flex flex-wrap items-center gap-2">
                 <x-ui.badge :variant="$trade->direction->badge()">{{ $trade->direction->label() }}</x-ui.badge>
+
                 <x-ui.badge :variant="$trade->status->badge()">{{ $trade->status->label() }}</x-ui.badge>
+                
                 <x-ui.badge :variant="$trade->order_type->badge()">{{ $trade->order_type->label() }}</x-ui.badge>
-                <span class="text-[12px] uppercase tracking-[0.14em] text-muted">{{ $trade->account->name }} · {{ $trade->account->client_id }}</span>
+                
+                <span class="text-[12px] uppercase tracking-[0.14em] text-muted">{{ $trade->account->label() }}</span>
             </div>
             <h1 class="text-[32px] font-semibold leading-none tracking-[-0.05em] text-ink sm:text-[42px]">{{ $trade->symbol->name }}</h1>
             <p class="mt-2 text-sm text-muted">{{ $trade->symbol->display_name ?: $trade->symbol->type->label() }} · {{ $trade->lot_size_prettified }} lots</p>
@@ -45,13 +42,13 @@
         <div class="grid grid-cols-2 gap-x-8 gap-y-3 sm:grid-cols-5 lg:text-right">
             <div>
                 <p class="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Net P&amp;L</p>
-                <p class="tabular mt-1 text-2xl font-semibold {{ $pnlTone }}">{{ $trade->net_pnl_prettified ?? '—' }}</p>
+                <p class="tabular mt-1 text-2xl font-semibold {{ $trade->net_pnl_info['tone'] }}">{{ $trade->net_pnl_info['label'] }}</p>
                 <p class="text-[12px] text-muted">{{ $trade->account->currency }}</p>
             </div>
             <div>
                 <p class="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">R multiple</p>
-                <p class="tabular mt-1 text-2xl font-semibold {{ $r !== null && greaterThan($r, 0) ? 'text-positive' : ($r !== null && lessThan($r, 0) ? 'text-negative' : 'text-muted') }}">
-                    {{ $r !== null ? (greaterThan($r, 0) ? '+' : '').$trade->r_multiple_prettified.'R' : '—' }}
+                <p class="tabular mt-1 text-2xl font-semibold {{ $trade->r_multiple_info['tone'] }}">
+                    {{ $trade->r_multiple_info['label'] }}
                 </p>
             </div>
             <div>
@@ -61,8 +58,8 @@
             </div>
             <div>
                 <p class="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">P&amp;L %</p>
-                <p class="tabular mt-1 text-2xl font-semibold {{ $trade->pnl_percent !== null && greaterThan($trade->pnl_percent, 0) ? 'text-positive' : ($trade->pnl_percent !== null && lessThan($trade->pnl_percent, 0) ? 'text-negative' : 'text-muted') }}">
-                    {{ $trade->pnl_percent !== null ? (greaterThan($trade->pnl_percent, 0) ? '+' : '').$trade->pnl_percent_prettified : '—' }}
+                <p class="tabular mt-1 text-2xl font-semibold {{ $trade->pnl_percent_info['tone'] }}">
+                    {{ $trade->pnl_percent_info['label'] }}
                 </p>
                 <p class="text-[12px] text-muted">on entry balance</p>
             </div>
@@ -74,27 +71,39 @@
         </div>
     </header>
 
+
     <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div class="space-y-5">
+            <x-ui.card title="Notes" description="Why you entered, what you saw, what happened.">
+                @if ($trade->notes)
+                    <p class="whitespace-pre-line text-[12px] leading-6 text-muted">{{ $trade->notes }}</p>
+                @else
+                    <p class="text-[12px] text-muted">No notes yet. <a href="{{ route('trades.edit', $trade) }}" class="text-brand underline decoration-brand/40 underline-offset-2">Add the story.</a></p>
+                @endif
+            </x-ui.card>
+
             <x-ui.card title="Position plan" description="The original plan is preserved even after the stop or target moves.">
                 <dl class="grid gap-x-8 sm:grid-cols-2">
                     @foreach ([
                         ['Entry', $trade->entry_price_prettified],
+                        ['Planned R:R', $trade->planned_rr_prettified === null ? '—' : $trade->planned_rr_prettified.'R'],
                         ['Initial stop', $trade->initial_stop_loss_prettified ?? '—'],
                         ['Current stop', $trade->current_stop_loss_prettified ?? '—'],
                         ['Initial target', $trade->initial_take_profit_prettified ?? '—'],
                         ['Current target', $trade->current_take_profit_prettified ?? '—'],
-                        ['Planned R:R', $trade->planned_rr_prettified === null ? '—' : $trade->planned_rr_prettified.'R'],
                         ['Entry time', null],
                         ['Exit time', null],
+                        ['Risk-free at', null],
                     ] as [$label, $value])
-                        <div class="flex items-center justify-between gap-4 border-b border-line py-3 text-[12px] last:border-0">
+                        <div class="flex items-center justify-between gap-4 border-b border-line py-3 text-[12px]">
                             <dt class="text-muted">{{ $label }}</dt>
                             <dd class="tabular text-right font-medium text-ink">
                                 @if ($label === 'Entry time')
                                     <x-ui.time :value="$trade->opened_at" />
                                 @elseif ($label === 'Exit time')
                                     <x-ui.time :value="$trade->closed_at" />
+                                @elseif ($label === 'Risk-free at')
+                                    <x-ui.time :value="$trade->became_risk_free_at" />
                                 @else
                                     {{ $value }}
                                 @endif
@@ -102,66 +111,28 @@
                         </div>
                     @endforeach
                 </dl>
-
-                <div class="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2">
-                    <div class="flex items-center justify-between gap-3 text-[12px]">
-                        <span class="text-muted">Commission</span>
-                        <span class="tabular text-muted">{{ $trade->commission_prettified }}</span>
-                    </div>
-                    <div class="flex items-center justify-between gap-3 text-[12px]">
-                        <span class="text-muted">Swap</span>
-                        <span class="tabular text-muted">{{ $trade->swap_prettified }}</span>
-                    </div>
-                    @if (notEqual($trade->conversion_rate, '1'))
-                        <div class="flex items-center justify-between gap-3 text-[12px]">
-                            <span class="text-muted">Conversion rate</span>
-                            <span class="tabular text-muted">{{ $trade->conversion_rate_prettified }}</span>
-                        </div>
-                    @endif
-                    <div class="flex items-center justify-between gap-3 text-[12px]">
-                        <span class="text-muted">Risk-free at</span>
-                        <x-ui.time :value="$trade->became_risk_free_at" />
-                    </div>
-                </div>
             </x-ui.card>
 
             <x-ui.card title="Result" description="What the market actually paid, including costs.">
-                <div class="grid gap-6 sm:grid-cols-2">
-                    <dl class="space-y-2.5 text-[12px]">
-                        @foreach ([
-                            ['Gross P&L', $trade->gross_pnl_prettified ?? '—'],
-                            ['Commission', $trade->commission_prettified],
-                            ['Swap', $trade->swap_prettified],
-                            ['Average exit', $trade->average_exit_price_prettified ?? '—'],
-                            ['Exited lots', $trade->exited_lots_prettified],
-                        ] as [$label, $value])
-                            <div class="flex items-center justify-between gap-4 border-b border-line pb-2 last:border-0">
-                                <dt class="text-muted">{{ $label }}</dt>
-                                <dd class="tabular text-ink">{{ $value }}</dd>
-                            </div>
-                        @endforeach
-                    </dl>
-
-                    <dl class="space-y-2.5 text-[12px]">
-                        @foreach ([
-                            ['MAE', $trade->mae_price_prettified ?? '—', $maeR],
-                            ['MFE', $trade->mfe_price_prettified ?? '—', $mfeR],
-                        ] as [$label, $value, $rValue])
-                            <div class="flex items-center justify-between gap-4 border-b border-line pb-2">
-                                <dt class="text-muted">{{ $label }}</dt>
-                                <dd class="tabular text-ink">{{ $value }} @if ($rValue)<span class="text-muted">· {{ $rValue }}R</span>@endif</dd>
-                            </div>
-                        @endforeach
-                        <div class="flex items-center justify-between gap-4 border-b border-line pb-2">
-                            <dt class="text-muted">Net result</dt>
-                            <dd class="tabular font-semibold {{ $pnlTone }}">{{ $trade->net_pnl_prettified ?? '—' }}</dd>
+                <dl class="grid gap-x-8 sm:grid-cols-2">
+                    @foreach (array_map(static fn (array $row): array => array_pad($row, 3, 'text-ink'), [
+                        ['Gross P&L', $trade->gross_pnl_prettified ?? '—'],
+                        ['R multiple', $trade->r_multiple_info['label'], $trade->r_multiple_info['tone']],
+                        ['Net result', $trade->net_pnl_info['label'], $trade->net_pnl_info['tone']],
+                        ['P&L %', $trade->pnl_percent_info['label'], $trade->pnl_percent_info['tone']],
+                        ['Average exit', $trade->average_exit_price_prettified ?? '—'],
+                        ['Exited lots', $trade->exited_lots_prettified],
+                        ['Commission', $trade->commission_prettified],
+                        ['Swap', $trade->swap_prettified],
+                        ['MAE', ($trade->mae_price_prettified ?? '—').($maeR === null ? '' : '(' .numberFormat($maeR) . 'R)')],
+                        ['MFE', ($trade->mfe_price_prettified ?? '—').($mfeR === null ? '' : '(' .numberFormat($mfeR) . 'R)')],
+                    ]) as [$label, $value, $class])
+                        <div class="flex items-center justify-between gap-4 border-b border-line py-3 text-[12px]">
+                            <dt class="text-muted">{{ $label }}</dt>
+                            <dd class="tabular text-right font-medium {{ $class }}">{{ $value }}</dd>
                         </div>
-                        <div class="flex items-center justify-between gap-4">
-                            <dt class="text-muted">R multiple</dt>
-                            <dd class="tabular font-semibold {{ $r !== null && greaterThan($r, 0) ? 'text-positive' : ($r !== null && lessThan($r, 0) ? 'text-negative' : 'text-muted') }}">{{ $r !== null ? $trade->r_multiple_prettified.'R' : '—' }}</dd>
-                        </div>
-                    </dl>
-                </div>
+                    @endforeach
+                </dl>
             </x-ui.card>
 
             <x-ui.card title="Timeline" description="The plan, every management decision and every exit.">
@@ -169,15 +140,17 @@
                     @forelse ($timeline as $event)
                         @php
                             $eventIcon = match ($event->type) {
-                                'entry' => 'target',
-                                'exit' => 'arrow-down-right',
-                                'risk_free' => 'shield',
-                                'order_closed' => 'x',
-                                default => 'pencil',
+                                'entry'         => 'target',
+                                'exit'          => 'arrow-down-right',
+                                'risk_free'     => 'shield',
+                                'order_closed'  => 'x',
+                                default         => 'pencil',
                             };
+
                             $isExit = $event->type === 'exit';
                             $isRiskFree = $event->type === 'risk_free' || $event->type === 'order_closed';
                         @endphp
+                        
                         <li class="relative pb-6 last:pb-0">
                             <span class="absolute -left-[31px] flex size-5 items-center justify-center border {{ $isRiskFree ? 'border-positive/50 bg-positive/10 text-positive' : ($isExit ? 'border-brand/40 bg-brand/10 text-brand' : 'border-line bg-surface text-muted') }}">
                                 <x-ui.icon :name="$eventIcon" class="size-3" />
@@ -212,7 +185,6 @@
                     </div>
 
                     <div class="p-4">
-                        @if ($activeAction === null)
                             <div class="grid grid-cols-2 gap-2">
                                 <x-ui.button size="sm" variant="secondary" wire:click="openAction('reduce')" icon="arrow-down-right">Reduce</x-ui.button>
                                 <x-ui.button size="sm" variant="secondary" wire:click="openAction('close')" icon="target">Close</x-ui.button>
@@ -221,59 +193,15 @@
                             </div>
 
                             @unless ($trade->became_risk_free_at)
-                                <button type="button" wire:click="prepareRiskFree" class="mt-3 flex w-full items-center justify-center gap-2 border border-positive/30 bg-positive/5 px-3 py-2 text-[12px] font-semibold text-positive transition-colors hover:bg-positive/10">
+                                <button type="button" wire:click="prepareRiskFree" class="cursor-pointer mt-3 flex w-full items-center justify-center gap-2 border border-positive/30 bg-positive/5 px-3 py-2 text-[12px] font-semibold text-positive transition-colors hover:bg-positive/10">
                                     <x-ui.icon name="shield" class="size-3.5" />
                                     Make position risk-free
                                 </button>
                             @endunless
-                        @else
-                            <form wire:submit="{{ in_array($activeAction, ['reduce', 'close'], true) ? 'recordExit' : ($activeAction === 'stop' ? 'moveStop' : 'moveTarget') }}" class="space-y-3">
-                                <div class="flex items-center justify-between">
-                                    <p class="text-[12px] font-semibold uppercase tracking-[0.12em] text-brand">
-                                        {{ match ($activeAction) { 'reduce' => 'Reduce position', 'close' => 'Close position', 'stop' => 'Move stop loss', 'target' => 'Move take profit' } }}
-                                    </p>
-                                    <button type="button" wire:click="cancelAction" class="p-1 text-muted hover:text-ink" aria-label="Cancel" title="Cancel">
-                                        <x-ui.icon name="x" class="size-4" />
-                                    </button>
-                                </div>
 
-                                @if (in_array($activeAction, ['reduce', 'close'], true))
-                                    <x-ui.input name="exit_price" label="Exit price" wire:model="exit_price" inputmode="decimal" placeholder="0.00" required />
-                                    <x-ui.input
-                                        name="exit_lots"
-                                        label="Lots"
-                                        wire:model="exit_lots"
-                                        inputmode="decimal"
-                                        :required="$activeAction === 'reduce'"
-                                        :readonly="$activeAction === 'close'"
-                                    />
-                                    <x-ui.datetime name="exit_at" label="Exit time" model="exit_at" :value="$exit_at" required />
-                                    <x-ui.input name="exit_note" label="Note" wire:model="exit_note" placeholder="Optional" optional />
-                                @else
-                                    <x-ui.input name="level_price" label="New price" wire:model="level_price" inputmode="decimal" placeholder="0.00" required />
-                                    <x-ui.datetime name="level_at" label="Changed at" model="level_at" :value="$level_at" required />
-                                    <x-ui.input name="level_note" label="Note" wire:model="level_note" placeholder="Why the change?" optional />
-                                @endif
-
-                                @error('exit_price') <p class="text-[12px] text-negative">{{ $message }}</p> @enderror
-                                @error('level_price') <p class="text-[12px] text-negative">{{ $message }}</p> @enderror
-
-                                <x-ui.button type="submit" class="w-full" size="sm">
-                                    {{ match ($activeAction) { 'reduce' => 'Record partial exit', 'close' => 'Close position', 'stop' => 'Move stop', 'target' => 'Move target' } }}
-                                </x-ui.button>
-                            </form>
-                        @endif
                     </div>
                 </section>
             @endif
-
-            <x-ui.card title="Notes" description="Why you entered, what you saw, what happened.">
-                @if ($trade->notes)
-                    <p class="whitespace-pre-line text-[12px] leading-6 text-muted">{{ $trade->notes }}</p>
-                @else
-                    <p class="text-[12px] text-muted">No notes yet. <a href="{{ route('trades.edit', $trade) }}" class="text-brand underline decoration-brand/40 underline-offset-2">Add the story.</a></p>
-                @endif
-            </x-ui.card>
 
             <x-ui.card title="Emotions" description="Structured state before entry and after close.">
                 @php
@@ -319,4 +247,69 @@
             <livewire:trades.attachments :trade="$trade" />
         </aside>
     </div>
+
+    @if ($showDeleteModal)
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <button type="button" class="absolute inset-0 cursor-pointer bg-black/75 backdrop-blur-sm" wire:click="cancelDelete" aria-label="Cancel"></button>
+            <div class="relative w-full max-w-md border border-line bg-surface p-6 shadow-2xl">
+                <div class="flex size-10 items-center justify-center border border-negative/30 bg-negative/10 text-negative">
+                    <x-ui.icon name="trash" class="size-5" />
+                </div>
+                <h2 class="mt-4 text-lg font-semibold tracking-[-0.02em] text-ink">Delete this trade?</h2>
+                <p class="mt-2 text-[12px] leading-5 text-muted">The trade will be soft-deleted and can be recovered from the database.</p>
+                <div class="mt-6 flex justify-end gap-2">
+                    <x-ui.button type="button" variant="ghost" wire:click="cancelDelete">Cancel</x-ui.button>
+                    <button type="button" wire:click="deleteTrade" class="inline-flex h-10 cursor-pointer items-center gap-2 border border-negative bg-negative px-4 text-[12px] font-bold uppercase tracking-[0.1em] text-white transition-colors hover:bg-negative/80">
+                        Delete trade
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
+    @if ($activeAction !== null)
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <button type="button" class="absolute inset-0 cursor-pointer bg-black/75 backdrop-blur-sm" wire:click="cancelAction" aria-label="Cancel"></button>
+            <div class="relative w-full max-w-md space-y-4 border border-line bg-surface p-6 shadow-2xl">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-lg font-semibold tracking-[-0.02em] text-ink">
+                        {{ match ($activeAction) { 'reduce' => 'Reduce position', 'close' => 'Close position', 'stop' => 'Move stop loss', 'target' => 'Move take profit' } }}
+                    </h2>
+                    <button type="button" wire:click="cancelAction" class="p-1 text-muted hover:text-ink" aria-label="Cancel" title="Cancel">
+                        <x-ui.icon name="x" class="size-4" />
+                    </button>
+                </div>
+
+                <form wire:submit="{{ in_array($activeAction, ['reduce', 'close'], true) ? 'recordExit' : ($activeAction === 'stop' ? 'moveStop' : 'moveTarget') }}" class="space-y-4">
+                    @if (in_array($activeAction, ['reduce', 'close'], true))
+
+                        <x-ui.input name="exit_price" label="Exit price" wire:model="exit_price" inputmode="decimal" placeholder="0.00" required />
+                    
+                        <x-ui.input
+                            name="exit_lots"
+                            label="Lots"
+                            wire:model="exit_lots"
+                            inputmode="decimal"
+                            :required="$activeAction === 'reduce'"
+                            :readonly="$activeAction === 'close'"
+                        />
+
+                        <x-ui.datetime name="exit_at" label="Exit time" model="exit_at" :value="$exit_at" required />
+                        
+                        <x-ui.input name="exit_note" label="Note" wire:model="exit_note" placeholder="Optional" optional />
+                    @else
+                        <x-ui.input name="level_price" label="New price" wire:model="level_price" inputmode="decimal" placeholder="0.00" required />
+                        <x-ui.datetime name="level_at" label="Changed at" model="level_at" :value="$level_at" required />
+                        <x-ui.input name="level_note" label="Note" wire:model="level_note" placeholder="Why the change?" optional />
+                    @endif
+
+                    @error('exit_price') <p class="text-[12px] text-negative">{{ $message }}</p> @enderror
+                    @error('level_price') <p class="text-[12px] text-negative">{{ $message }}</p> @enderror
+
+                    <x-ui.button type="submit" class="w-full" size="sm">
+                        {{ match ($activeAction) { 'reduce' => 'Record partial exit', 'close' => 'Close position', 'stop' => 'Move stop', 'target' => 'Move target' } }}
+                    </x-ui.button>
+                </form>
+            </div>
+        </div>
+    @endif
 </div>

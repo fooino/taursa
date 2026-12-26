@@ -26,7 +26,7 @@ final readonly class TradeResultCalculator
     ): TradeResult {
 
         $pnlResult = $this->pnlCalculator->calculate(input: $pnl);
-        
+
         $rMultiple = $this->rMultipleCalculator->calculate(
             netPnl: $pnlResult->netPnl,
             riskAmount: $initialRiskAmount,

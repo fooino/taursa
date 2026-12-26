@@ -12,8 +12,8 @@ final readonly class TimelineEvent
         public string $title,
         public string $occurredAt,
         public string|null $detail = null,
-        public string|null $price = null,
-        public string|null $lots = null,
+        public int|float|string|null $price = null,
+        public int|float|string|null $lots = null,
         public string|null $note = null,
         public bool $marker = false,
     ) {}

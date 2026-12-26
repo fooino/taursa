@@ -14,7 +14,7 @@ return new class extends Migration
 
             $table->id();
             $table->foreignIdFor(model: Trade::class)->constrained()->cascadeOnDelete()->restrictOnUpdate();
-            
+
             $table->enum(column: 'type', allowed: AdjustmentType::cases());
             $table->dateTime(column: 'occurred_at');
             $table->amount(column: 'from_price')->nullable();

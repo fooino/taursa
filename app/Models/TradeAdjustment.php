@@ -36,9 +36,9 @@ final class TradeAdjustment extends Model
     protected function casts(): array
     {
         return [
-            'type' => AdjustmentType::class,
-            'from_price'    => Numbers::amountCast(),
-            'to_price'    => Numbers::amountCast(),
+            'type'       => AdjustmentType::class,
+            'from_price' => Numbers::amountCast(),
+            'to_price'   => Numbers::amountCast(),
         ];
     }
 

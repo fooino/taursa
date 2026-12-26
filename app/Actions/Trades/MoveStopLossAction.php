@@ -2,10 +2,8 @@
 
 namespace App\Actions\Trades;
 
-use App\Domain\Exceptions\InvalidTradeException;
 use App\Enums\AdjustmentType;
 use App\Enums\Direction;
-use App\Enums\TradeStatus;
 use App\Models\Trade;
 use Illuminate\Support\Facades\DB;
 
@@ -16,16 +14,9 @@ final readonly class MoveStopLossAction
      */
     public function execute(Trade $trade, string $occurredAt, string $price, string|null $note = null): Trade
     {
-        if (!greaterThan($price, 0)) {
-            throw InvalidTradeException::field(field: 'stop_loss', message: 'Stop loss must be greater than zero.');
-        }
-
         return DB::transaction(function () use ($trade, $occurredAt, $price, $note): Trade {
-            $locked = Trade::query()->lockForUpdate()->findOrFail($trade->id);
 
-            if ($locked->status !== TradeStatus::Open) {
-                throw InvalidTradeException::field(field: 'status', message: 'The stop loss of a closed trade can not be moved.');
-            }
+            $locked = Trade::query()->lockForUpdate()->findOrFail($trade->id);
 
             $from = $locked->current_stop_loss;
 
@@ -39,17 +30,25 @@ final readonly class MoveStopLossAction
 
             $attributes = ['current_stop_loss' => $price];
 
-            $isRiskFree = $locked->direction === Direction::Buy
-                ? greaterThanOrEqual($price, $locked->entry_price)
-                : lessThanOrEqual($price, $locked->entry_price);
+            $isRiskFree = $locked->direction === Direction::Buy ? greaterThanOrEqual($price, $locked->entry_price) : lessThanOrEqual($price, $locked->entry_price);
 
-            if ($isRiskFree && $locked->became_risk_free_at === null) {
+            if (
+                $isRiskFree &&
+                $locked->became_risk_free_at === null
+            ) {
                 $attributes['became_risk_free_at'] = $occurredAt;
             }
 
             $locked->update($attributes);
 
-            return $locked->refresh()->load(relations: ['adjustments', 'exits', 'tags', 'attachments']);
-        }, attempts: 3);
+            return $locked
+                ->refresh()
+                ->load(relations: [
+                    'adjustments',
+                    'exits',
+                    'tags',
+                    'attachments'
+                ]);
+        });
     }
 }
