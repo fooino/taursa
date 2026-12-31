@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create(table: 'import_batches', callback: function (Blueprint $table): void {
             $table->id();
 
-            $table->foreignIdFor(model: Account::class)->nullable()->constrained()->nullOnDelete()->restrictOnUpdate();
+            $table->foreignIdFor(model: Account::class)->constrained()->restrictOnDelete()->restrictOnUpdate();
             $table->enum(column: 'source', allowed: TradeSource::cases());
             $table->string(column: 'original_filename', length: 255);
             $table->enum(column: 'status', allowed: ImportStatus::cases())->default(value: ImportStatus::Pending->value);

@@ -134,14 +134,14 @@ final class Create extends Component
                 originalFilename: $this->statement?->getClientOriginalName() ?? 'statement.html',
             );
 
-            // 
+            //
         } catch (InvalidStatementException $exception) {
 
             $this->addError(name: 'statement', message: $exception->getMessage());
 
             return;
 
-            // 
+            //
         } catch (Throwable $exception) {
 
             report($exception);

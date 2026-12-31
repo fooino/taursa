@@ -2,10 +2,10 @@
 
 namespace App\Services\Analytics;
 
+use App\Domain\Data\AdvancedMetrics;
 use App\Domain\Data\BaselineComparison;
 use App\Domain\Data\BehaviorComparison;
 use App\Domain\Data\BreakdownRow;
-use App\Domain\Data\ClosedTradeRow;
 use App\Domain\Data\ConcentrationReport;
 use App\Domain\Data\DistributionBucket;
 use App\Domain\Data\EquityPoint;
@@ -13,20 +13,22 @@ use App\Domain\Data\ExitEfficiencyPoint;
 use App\Domain\Data\ExitEfficiencyReport;
 use App\Domain\Data\ManagementSummary;
 use App\Domain\Data\MetricDelta;
+use App\Domain\Data\MonteCarloReport;
 use App\Domain\Data\PerformanceReport;
 use App\Domain\Data\PerformanceSummary;
-use App\Domain\Data\ReportDataset;
 use App\Domain\Data\ReportFilter;
 use App\Domain\Services\ExcursionCalculator;
 use App\Enums\TradeEmotionPhase;
-use App\Queries\Analytics\ClosedTradeReportQuery;
+use App\Models\Account;
+use App\Models\Trade;
 use App\Support\Numbers;
+use Illuminate\Database\Eloquent\Collection;
+use RuntimeException;
 use Throwable;
 
 final readonly class AnalyticsService
 {
     public function __construct(
-        private ClosedTradeReportQuery $query,
         private ExcursionCalculator $excursionCalculator,
         private AdvancedMetricsCalculator $advancedMetricsCalculator,
         private MonteCarloSimulator $monteCarloSimulator,
@@ -37,42 +39,99 @@ final readonly class AnalyticsService
      */
     public function build(ReportFilter $filter): PerformanceReport
     {
-        $dataset = $this->query->fetch(filter: $filter);
-        $equityCurve = $this->equityCurve(dataset: $dataset, timezone: $filter->timezone);
+        $trades = $this->trades(filter: $filter);
+        $account = $this->account(filter: $filter, trades: $trades);
+        $startingBalance = $this->startingBalance(account: $account);
+        $equityCurve = $this->equityCurve(trades: $trades, startingBalance: $startingBalance, timezone: $filter->timezone);
 
         return new PerformanceReport(
-            summary: $this->summarize(dataset: $dataset, equityCurve: $equityCurve),
+            summary: $this->summarize(trades: $trades, equityCurve: $equityCurve, account: $account),
             equityCurve: $equityCurve,
-            rDistribution: $this->rDistribution(rows: $dataset->rows),
+            rDistribution: $this->rDistribution(trades: $trades),
             breakdowns: [
-                'symbol'         => $this->breakdown(rows: $dataset->rows, key: static fn(ClosedTradeRow $row): string => $row->symbol, label: static fn(ClosedTradeRow $row): string => $row->symbol),
-                'tag'            => $this->tagBreakdown(rows: $dataset->rows),
-                'emotion_before' => $this->emotionBreakdown(rows: $dataset->rows, phase: TradeEmotionPhase::Before),
-                'emotion_after'  => $this->emotionBreakdown(rows: $dataset->rows, phase: TradeEmotionPhase::After),
-                'risk'           => $this->riskBreakdown(rows: $dataset->rows),
-                'direction'      => $this->breakdown(rows: $dataset->rows, key: static fn(ClosedTradeRow $row): string => $row->direction->value, label: static fn(ClosedTradeRow $row): string => $row->direction->label()),
-                'order_type'     => $this->breakdown(rows: $dataset->rows, key: static fn(ClosedTradeRow $row): string => $row->orderType->value, label: static fn(ClosedTradeRow $row): string => $row->orderType->label()),
-                'weekday'        => $this->breakdown(rows: $dataset->rows, key: static fn(ClosedTradeRow $row): string => dateConvert($row->closedAt, 'D', 'UTC', $filter->timezone), label: static fn(ClosedTradeRow $row): string => dateConvert($row->closedAt, 'l', 'UTC', $filter->timezone)),
-                'hour'           => $this->breakdown(rows: $dataset->rows, key: static fn(ClosedTradeRow $row): string => dateConvert($row->closedAt, 'H:00', 'UTC', $filter->timezone), label: static fn(ClosedTradeRow $row): string => dateConvert($row->closedAt, 'H:00', 'UTC', $filter->timezone)),
+                'symbol'         => $this->symbolBreakdown(trades: $trades),
+                'tag'            => $this->tagBreakdown(trades: $trades),
+                'emotion_before' => $this->emotionBreakdown(trades: $trades, phase: TradeEmotionPhase::Before),
+                'emotion_after'  => $this->emotionBreakdown(trades: $trades, phase: TradeEmotionPhase::After),
+                'risk'           => $this->riskBreakdown(trades: $trades),
+                'direction'      => $this->directionBreakdown(trades: $trades),
+                'order_type'     => $this->orderTypeBreakdown(trades: $trades),
+                'weekday'        => $this->weekdayBreakdown(trades: $trades, timezone: $filter->timezone),
+                'hour'           => $this->hourBreakdown(trades: $trades, timezone: $filter->timezone),
             ],
-            management: $this->management(rows: $dataset->rows),
-            exitEfficiency: $this->exitEfficiency(rows: $dataset->rows),
-            concentration: $this->concentration(rows: $dataset->rows),
-            advanced: $this->advancedMetricsCalculator->calculate(rows: $dataset->rows),
-            monteCarlo: $this->monteCarloSimulator->simulate(rows: $dataset->rows),
-            rows: $dataset->rows,
+            management: $this->management(trades: $trades),
+            exitEfficiency: $this->exitEfficiency(trades: $trades),
+            concentration: $this->concentration(trades: $trades),
+            advanced: $this->advancedMetrics(trades: $trades),
+            monteCarlo: $this->monteCarlo(trades: $trades),
+            rows: $trades,
         );
+    }
+
+    /**
+     * Load closed trades for a report filter.
+     *
+     * @return Collection<int, Trade>
+     */
+    public function trades(ReportFilter $filter): Collection
+    {
+        return Trade::query()
+            ->with(relations: [
+                'symbol:id,name',
+                'account',
+                'tags:id,name',
+                'emotionsBefore:id,name',
+                'emotionsAfter:id,name',
+            ])
+            ->withCount([
+                'stopLossAdjustments',
+                'exits',
+            ])
+            ->closed()
+            ->forAccount($filter->accountId)
+            ->forSymbol($filter->symbolId)
+            ->forTag($filter->tagId)
+            ->closedBetween($filter->fromUtc, $filter->toUtc)
+            ->orderBy(column: 'closed_at')
+            ->get();
+    }
+
+    /**
+     * Resolve the report account.
+     *
+     * @param  Collection<int, Trade>  $trades
+     */
+    public function account(ReportFilter $filter, Collection $trades): Account
+    {
+        $account = $filter->accountId !== null
+            ? Account::query()->find($filter->accountId)
+            : $trades->first()?->account;
+
+        if ($account === null) {
+            throw new RuntimeException('Cannot build a report without an account.');
+        }
+
+        return $account;
+    }
+
+    /**
+     * Starting balance for the report account.
+     */
+    public function startingBalance(Account $account): string
+    {
+        return trimTrailingZeros((string) $account->balance);
     }
 
     /**
      * Create the equity and drawdown curve.
      *
+     * @param  Collection<int, Trade>  $trades
      * @return list<EquityPoint>
      */
-    private function equityCurve(ReportDataset $dataset, string $timezone): array
+    public function equityCurve(Collection $trades, string $startingBalance, string $timezone): array
     {
-        $equity = $dataset->startingBalance;
-        $peak = $dataset->startingBalance;
+        $equity = $startingBalance;
+        $peak = $startingBalance;
         $points = [new EquityPoint(
             label: 'Start',
             equity: $equity,
@@ -80,8 +139,8 @@ final readonly class AnalyticsService
             drawdownPercent: '0',
         )];
 
-        foreach ($dataset->rows as $row) {
-            $equity = sum($equity, $row->netPnl);
+        foreach ($trades as $trade) {
+            $equity = sum($equity, $trade->net_pnl ?? '0');
 
             if (greaterThan($equity, $peak)) {
                 $peak = $equity;
@@ -93,7 +152,7 @@ final readonly class AnalyticsService
                 : '0';
 
             $points[] = new EquityPoint(
-                label: dateConvert($row->closedAt, 'M j', 'UTC', $timezone),
+                label: dateConvert($trade->closed_at, 'M j', 'UTC', $timezone),
                 equity: $equity,
                 drawdown: $drawdown,
                 drawdownPercent: $drawdownPercent,
@@ -108,10 +167,10 @@ final readonly class AnalyticsService
      *
      * @param  list<EquityPoint>  $equityCurve
      */
-    private function summarize(ReportDataset $dataset, array $equityCurve): PerformanceSummary
+    public function summarize(Collection $trades, array $equityCurve, Account $account): PerformanceSummary
     {
-        $rows = $dataset->rows;
-        $total = count($rows);
+        $total = count($trades);
+        $startingBalance = $this->startingBalance(account: $account);
         $wins = 0;
         $losses = 0;
         $breakevens = 0;
@@ -139,17 +198,17 @@ final readonly class AnalyticsService
         $maxDrawdown = '0';
         $maxDrawdownPercent = '0';
 
-        foreach ($rows as $row) {
-            $net = sum($net, $row->netPnl);
+        foreach ($trades as $trade) {
+            $net = sum($net, ($trade->net_pnl ?? '0'));
 
-            if ($row->isWin()) {
+            if ($trade->isWin()) {
                 $wins++;
-                $grossProfit = sum($grossProfit, $row->netPnl);
+                $grossProfit = sum($grossProfit, ($trade->net_pnl ?? '0'));
                 $winStreak++;
                 $lossStreak = 0;
-            } elseif ($row->isLoss()) {
+            } elseif ($trade->isLoss()) {
                 $losses++;
-                $grossLoss = sum($grossLoss, $this->absolute($row->netPnl));
+                $grossLoss = sum($grossLoss, $this->absolute(($trade->net_pnl ?? '0')));
                 $lossStreak++;
                 $winStreak = 0;
             } else {
@@ -162,24 +221,24 @@ final readonly class AnalyticsService
             $maxLossStreak = max($maxLossStreak, $lossStreak);
             $currentStreak = $winStreak > 0 ? $winStreak : -$lossStreak;
 
-            if ($row->rMultiple !== null) {
-                $rSum = sum($rSum, $row->rMultiple);
+            if ($trade->r_multiple !== null) {
+                $rSum = sum($rSum, $trade->r_multiple);
                 $rCount++;
             }
 
-            if ($row->plannedRr !== null) {
-                $plannedSum = sum($plannedSum, $row->plannedRr);
+            if ($trade->planned_rr !== null) {
+                $plannedSum = sum($plannedSum, $trade->planned_rr);
                 $plannedCount++;
             }
 
-            if ($row->initialStopLoss !== null) {
-                if ($row->maePrice !== null) {
+            if ($trade->initial_stop_loss !== null) {
+                if ($trade->mae_price !== null) {
                     try {
                         $maeSum = sum($maeSum, $this->excursionCalculator->calculate(
-                            direction: $row->direction,
-                            entryPrice: $row->entryPrice,
-                            initialStopLoss: $row->initialStopLoss,
-                            price: $row->maePrice,
+                            direction: $trade->direction,
+                            entryPrice: $trade->entry_price,
+                            initialStopLoss: $trade->initial_stop_loss,
+                            price: $trade->mae_price,
                         ));
                         $maeCount++;
                     } catch (Throwable) {
@@ -187,13 +246,13 @@ final readonly class AnalyticsService
                     }
                 }
 
-                if ($row->mfePrice !== null) {
+                if ($trade->mfe_price !== null) {
                     try {
                         $mfeSum = sum($mfeSum, $this->excursionCalculator->calculate(
-                            direction: $row->direction,
-                            entryPrice: $row->entryPrice,
-                            initialStopLoss: $row->initialStopLoss,
-                            price: $row->mfePrice,
+                            direction: $trade->direction,
+                            entryPrice: $trade->entry_price,
+                            initialStopLoss: $trade->initial_stop_loss,
+                            price: $trade->mfe_price,
                         ));
                         $mfeCount++;
                     } catch (Throwable) {
@@ -202,18 +261,18 @@ final readonly class AnalyticsService
                 }
             }
 
-            $holdSum += abs(strtotime($row->closedAt . ' UTC') - strtotime($row->openedAt . ' UTC'));
+            $holdSum += abs(strtotime($trade->closed_at . ' UTC') - strtotime($trade->opened_at . ' UTC'));
             $holdCount++;
 
-            if ($row->stopAdjustmentCount > 0) {
+            if ((int) $trade->stop_loss_adjustments_count > 0) {
                 $movedStopCount++;
             }
 
-            if ($row->riskFree) {
+            if ($trade->became_risk_free_at !== null) {
                 $riskFreeCount++;
             }
 
-            if ($row->exitCount > 1) {
+            if ((int) $trade->exits_count > 1) {
                 $partialExitCount++;
             }
         }
@@ -251,8 +310,8 @@ final readonly class AnalyticsService
             avgWin: $avgWin,
             avgLoss: $avgLoss,
             payoffRatio: $payoffRatio,
-            startingBalance: $dataset->startingBalance,
-            endingBalance: sum($dataset->startingBalance, $net),
+            startingBalance: $startingBalance,
+            endingBalance: sum($startingBalance, $net),
             maxDrawdown: $maxDrawdown,
             maxDrawdownPercent: $maxDrawdownPercent,
             maxWinStreak: $maxWinStreak,
@@ -265,7 +324,7 @@ final readonly class AnalyticsService
             movedStopCount: $movedStopCount,
             riskFreeCount: $riskFreeCount,
             partialExitCount: $partialExitCount,
-            currency: $dataset->currency,
+            currency: $account->currency,
         );
     }
 
@@ -274,11 +333,13 @@ final readonly class AnalyticsService
      */
     public function summary(ReportFilter $filter): PerformanceSummary
     {
-        $dataset = $this->query->fetch(filter: $filter);
+        $trades = $this->trades(filter: $filter);
+        $account = $this->account(filter: $filter, trades: $trades);
 
         return $this->summarize(
-            dataset: $dataset,
-            equityCurve: $this->equityCurve(dataset: $dataset, timezone: $filter->timezone),
+            trades: $trades,
+            equityCurve: $this->equityCurve(trades: $trades, startingBalance: $this->startingBalance(account: $account), timezone: $filter->timezone),
+            account: $account,
         );
     }
 
@@ -339,26 +400,26 @@ final readonly class AnalyticsService
     /**
      * Build the MFE-versus-realized exit efficiency report.
      *
-     * @param  list<ClosedTradeRow>  $rows
+     * @param  Collection<int, Trade>|array<int, Trade>  $trades
      */
-    private function exitEfficiency(array $rows): ExitEfficiencyReport
+    public function exitEfficiency(Collection $trades): ExitEfficiencyReport
     {
         $points = [];
         $captureSum = '0';
         $leftSum = '0';
         $earlyExits = 0;
 
-        foreach ($rows as $row) {
-            if ($row->mfePrice === null || $row->initialStopLoss === null || $row->rMultiple === null) {
+        foreach ($trades as $trade) {
+            if ($trade->mfe_price === null || $trade->initial_stop_loss === null || $trade->r_multiple === null) {
                 continue;
             }
 
             try {
                 $mfeR = $this->excursionCalculator->calculate(
-                    direction: $row->direction,
-                    entryPrice: $row->entryPrice,
-                    initialStopLoss: $row->initialStopLoss,
-                    price: $row->mfePrice,
+                    direction: $trade->direction,
+                    entryPrice: $trade->entry_price,
+                    initialStopLoss: $trade->initial_stop_loss,
+                    price: $trade->mfe_price,
                 );
             } catch (Throwable) {
                 continue;
@@ -368,7 +429,7 @@ final readonly class AnalyticsService
                 continue;
             }
 
-            $realizedR = $row->rMultiple;
+            $realizedR = $trade->r_multiple;
             $capture = Numbers::calculated(divide(multiply($realizedR, 100), $mfeR));
 
             if (greaterThanOrEqual($mfeR, 1) && lessThan($realizedR, 1)) {
@@ -379,8 +440,8 @@ final readonly class AnalyticsService
             $leftSum = sum($leftSum, subtract($mfeR, $realizedR));
 
             $points[] = new ExitEfficiencyPoint(
-                tradeId: $row->id,
-                label: $row->symbol . ' #' . $row->id,
+                tradeId: $trade->id,
+                label: ($trade->symbol?->name ?? '—') . ' #' . $trade->id,
                 mfeR: $mfeR,
                 realizedR: $realizedR,
                 capturePercent: $capture,
@@ -401,14 +462,14 @@ final readonly class AnalyticsService
     /**
      * Measure how much of the net result depends on the largest winners.
      *
-     * @param  list<ClosedTradeRow>  $rows
+     * @param  Collection<int, Trade>|array<int, Trade>  $trades
      */
-    private function concentration(array $rows): ConcentrationReport
+    public function concentration(Collection $trades): ConcentrationReport
     {
-        $sorted = $rows;
+        $sorted = $trades->all();
         usort(
             array: $sorted,
-            callback: static fn(ClosedTradeRow $left, ClosedTradeRow $right): int => $right->netPnl <=> $left->netPnl,
+            callback: static fn(Trade $left, Trade $right): int => ($right->net_pnl ?? '0') <=> ($left->net_pnl ?? '0'),
         );
 
         $net = '0';
@@ -416,12 +477,12 @@ final readonly class AnalyticsService
         $topWinners = [];
         $largestWinner = '0';
 
-        foreach ($rows as $row) {
-            $net = sum($net, $row->netPnl);
+        foreach ($trades as $trade) {
+            $net = sum($net, ($trade->net_pnl ?? '0'));
 
-            if ($row->isWin()) {
-                $grossProfit = sum($grossProfit, $row->netPnl);
-                $topWinners[] = $row->netPnl;
+            if ($trade->isWin()) {
+                $grossProfit = sum($grossProfit, ($trade->net_pnl ?? '0'));
+                $topWinners[] = ($trade->net_pnl ?? '0');
             }
         }
 
@@ -433,11 +494,11 @@ final readonly class AnalyticsService
         $top1 = $this->sumTop(values: $topWinners, count: 1);
         $top3 = $this->sumTop(values: $topWinners, count: 3);
         $top5 = $this->sumTop(values: $topWinners, count: 5);
-        $topFivePercentCount = max(1, (int) ceil(count($rows) * 0.05));
+        $topFivePercentCount = max(1, (int) ceil(count($trades) * 0.05));
         $topFivePercent = $this->sumTop(values: $topWinners, count: $topFivePercentCount);
 
         return new ConcentrationReport(
-            totalTrades: count($rows),
+            totalTrades: count($trades),
             netPnl: $net,
             netWithoutTop1: subtract($net, $top1),
             netWithoutTop3: subtract($net, $top3),
@@ -445,8 +506,8 @@ final readonly class AnalyticsService
             largestWinner: $largestWinner,
             largestWinnerShare: greaterThan($grossProfit, 0) ? Numbers::calculated(divide(multiply($largestWinner, 100), $grossProfit)) : null,
             topFivePercentShare: greaterThan($grossProfit, 0) ? Numbers::calculated(divide(multiply($topFivePercent, 100), $grossProfit)) : null,
-            tradesFor50Percent: $this->tradesToReach(rows: $sorted, targetShare: 50),
-            tradesFor80Percent: $this->tradesToReach(rows: $sorted, targetShare: 80),
+            tradesFor50Percent: $this->tradesToReach(trades: $sorted, targetShare: 50),
+            tradesFor80Percent: $this->tradesToReach(trades: $sorted, targetShare: 80),
         );
     }
 
@@ -465,15 +526,15 @@ final readonly class AnalyticsService
     }
 
     /**
-     * @param  list<ClosedTradeRow>  $rows
+     * @param  Collection<int, Trade>|array<int, Trade>  $trades
      */
-    private function tradesToReach(array $rows, int $targetShare): int|null
+    private function tradesToReach(array $trades, int $targetShare): int|null
     {
         $grossProfit = '0';
 
-        foreach ($rows as $row) {
-            if ($row->isWin()) {
-                $grossProfit = sum($grossProfit, $row->netPnl);
+        foreach ($trades as $trade) {
+            if ($trade->isWin()) {
+                $grossProfit = sum($grossProfit, ($trade->net_pnl ?? '0'));
             }
         }
 
@@ -484,12 +545,12 @@ final readonly class AnalyticsService
         $target = divide(multiply($grossProfit, (string) $targetShare), 100);
         $cumulative = '0';
 
-        foreach ($rows as $index => $row) {
-            if (!$row->isWin()) {
+        foreach ($trades as $index => $trade) {
+            if (!$trade->isWin()) {
                 continue;
             }
 
-            $cumulative = sum($cumulative, $row->netPnl);
+            $cumulative = sum($cumulative, ($trade->net_pnl ?? '0'));
 
             if (greaterThanOrEqual($cumulative, $target)) {
                 return $index + 1;
@@ -527,26 +588,28 @@ final readonly class AnalyticsService
     }
 
     /**
-     * @param  list<ClosedTradeRow>  $rows
+     * @param  Collection<int, Trade>|array<int, Trade>  $trades
      * @return list<BreakdownRow>
      */
-    private function emotionBreakdown(array $rows, TradeEmotionPhase $phase): array
+    public function emotionBreakdown(Collection $trades, TradeEmotionPhase $phase): array
     {
         $groups = [];
 
-        foreach ($rows as $row) {
-            $emotions = $phase === TradeEmotionPhase::After ? $row->emotionsAfter : $row->emotionsBefore;
+        foreach ($trades as $trade) {
+            $emotions = ($phase === TradeEmotionPhase::After ? $trade->emotionsAfter : $trade->emotionsBefore)
+                ->pluck('name')
+                ->all();
             $emotions = $emotions === [] ? ['Not recorded'] : $emotions;
 
             foreach ($emotions as $emotion) {
-                $groups[$emotion]['rows'][] = $row;
+                $groups[$emotion]['rows'][] = $trade;
             }
         }
 
         $result = [];
 
         foreach ($groups as $emotion => $group) {
-            $result[] = $this->breakdownRow(key: (string) $emotion, label: (string) $emotion, rows: $group['rows']);
+            $result[] = $this->breakdownRow(key: (string) $emotion, label: (string) $emotion, trades: $group['rows']);
         }
 
         usort(
@@ -558,16 +621,16 @@ final readonly class AnalyticsService
     }
 
     /**
-     * @param  list<ClosedTradeRow>  $rows
+     * @param  Collection<int, Trade>|array<int, Trade>  $trades
      * @return list<BreakdownRow>
      */
-    private function riskBreakdown(array $rows): array
+    public function riskBreakdown(Collection $trades): array
     {
         $order = ['0.25' => 1, '0.50' => 2, '0.75' => 3, 'above' => 4, 'none' => 5];
         $groups = [];
 
-        foreach ($rows as $row) {
-            $risk = $row->riskPercent;
+        foreach ($trades as $trade) {
+            $risk = $trade->risk_percent;
 
             $key = match (true) {
                 $risk === null                 => 'none',
@@ -577,7 +640,7 @@ final readonly class AnalyticsService
                 default                        => 'above',
             };
 
-            $groups[$key][] = $row;
+            $groups[$key][] = $trade;
         }
 
         $labels = [
@@ -591,7 +654,7 @@ final readonly class AnalyticsService
         $result = [];
 
         foreach ($groups as $key => $group) {
-            $result[] = $this->breakdownRow(key: $key, label: $labels[$key], rows: $group);
+            $result[] = $this->breakdownRow(key: $key, label: $labels[$key], trades: $group);
         }
 
         usort(
@@ -605,16 +668,16 @@ final readonly class AnalyticsService
     /**
      * Bucket trades by realized R multiple.
      *
-     * @param  list<ClosedTradeRow>  $rows
+     * @param  Collection<int, Trade>|array<int, Trade>  $trades
      * @return list<DistributionBucket>
      */
-    private function rDistribution(array $rows): array
+    public function rDistribution(Collection $trades): array
     {
         $labels = ['< -2R', '-2 to -1R', '-1 to 0R', '0 to 1R', '1 to 2R', '2 to 3R', '> 3R'];
         $counts = array_fill_keys(array_keys($labels), 0);
 
-        foreach ($rows as $row) {
-            $r = $row->rMultiple;
+        foreach ($trades as $trade) {
+            $r = $trade->r_multiple;
 
             if ($r === null) {
                 continue;
@@ -645,19 +708,19 @@ final readonly class AnalyticsService
     /**
      * Group rows by one dimension and compute comparable stats.
      *
-     * @param  list<ClosedTradeRow>  $rows
-     * @param  callable(ClosedTradeRow): string  $key
-     * @param  callable(ClosedTradeRow): string  $label
+     * @param  Collection<int, Trade>|array<int, Trade>  $trades
+     * @param  callable(Trade): string  $key
+     * @param  callable(Trade): string  $label
      * @return list<BreakdownRow>
      */
-    private function breakdown(array $rows, callable $key, callable $label): array
+    public function breakdown(Collection $trades, callable $key, callable $label): array
     {
         $groups = [];
 
-        foreach ($rows as $row) {
-            $groupKey = $key($row);
-            $groups[$groupKey]['label'] = $label($row);
-            $groups[$groupKey]['rows'][] = $row;
+        foreach ($trades as $trade) {
+            $groupKey = $key($trade);
+            $groups[$groupKey]['label'] = $label($trade);
+            $groups[$groupKey]['rows'][] = $trade;
         }
 
         $result = [];
@@ -666,7 +729,7 @@ final readonly class AnalyticsService
             $result[] = $this->breakdownRow(
                 key: (string) $groupKey,
                 label: (string) $group['label'],
-                rows: $group['rows'],
+                trades: $group['rows'],
             );
         }
 
@@ -681,25 +744,26 @@ final readonly class AnalyticsService
     /**
      * Group trades by tag; a trade can contribute to more than one tag.
      *
-     * @param  list<ClosedTradeRow>  $rows
+     * @param  Collection<int, Trade>|array<int, Trade>  $trades
      * @return list<BreakdownRow>
      */
-    private function tagBreakdown(array $rows): array
+    public function tagBreakdown(Collection $trades): array
     {
         $groups = [];
 
-        foreach ($rows as $row) {
-            $tags = $row->tags === [] ? ['Untagged'] : $row->tags;
+        foreach ($trades as $trade) {
+            $tags = $trade->tags->pluck('name')->all();
+            $tags = $tags === [] ? ['Untagged'] : $tags;
 
             foreach ($tags as $tag) {
-                $groups[$tag]['rows'][] = $row;
+                $groups[$tag]['rows'][] = $trade;
             }
         }
 
         $result = [];
 
         foreach ($groups as $tag => $group) {
-            $result[] = $this->breakdownRow(key: (string) $tag, label: (string) $tag, rows: $group['rows']);
+            $result[] = $this->breakdownRow(key: (string) $tag, label: (string) $tag, trades: $group['rows']);
         }
 
         usort(
@@ -711,11 +775,92 @@ final readonly class AnalyticsService
     }
 
     /**
-     * @param  list<ClosedTradeRow>  $rows
+     * @param  Collection<int, Trade>|array<int, Trade>  $trades
+     * @return list<BreakdownRow>
      */
-    private function breakdownRow(string $key, string $label, array $rows): BreakdownRow
+    public function symbolBreakdown(Collection $trades): array
     {
-        $count = count($rows);
+        return $this->breakdown(
+            trades: $trades,
+            key: static fn(Trade $trade): string => ($trade->symbol?->name ?? '—'),
+            label: static fn(Trade $trade): string => ($trade->symbol?->name ?? '—'),
+        );
+    }
+
+    /**
+     * @param  Collection<int, Trade>|array<int, Trade>  $trades
+     * @return list<BreakdownRow>
+     */
+    public function directionBreakdown(Collection $trades): array
+    {
+        return $this->breakdown(
+            trades: $trades,
+            key: static fn(Trade $trade): string => $trade->direction->value,
+            label: static fn(Trade $trade): string => $trade->direction->label(),
+        );
+    }
+
+    /**
+     * @param  Collection<int, Trade>|array<int, Trade>  $trades
+     * @return list<BreakdownRow>
+     */
+    public function orderTypeBreakdown(Collection $trades): array
+    {
+        return $this->breakdown(
+            trades: $trades,
+            key: static fn(Trade $trade): string => $trade->order_type->value,
+            label: static fn(Trade $trade): string => $trade->order_type->label(),
+        );
+    }
+
+    /**
+     * @param  Collection<int, Trade>|array<int, Trade>  $trades
+     * @return list<BreakdownRow>
+     */
+    public function weekdayBreakdown(Collection $trades, string $timezone): array
+    {
+        return $this->breakdown(
+            trades: $trades,
+            key: static fn(Trade $trade): string => dateConvert($trade->closed_at, 'D', 'UTC', $timezone),
+            label: static fn(Trade $trade): string => dateConvert($trade->closed_at, 'l', 'UTC', $timezone),
+        );
+    }
+
+    /**
+     * @param  Collection<int, Trade>|array<int, Trade>  $trades
+     * @return list<BreakdownRow>
+     */
+    public function hourBreakdown(Collection $trades, string $timezone): array
+    {
+        return $this->breakdown(
+            trades: $trades,
+            key: static fn(Trade $trade): string => dateConvert($trade->closed_at, 'H:00', 'UTC', $timezone),
+            label: static fn(Trade $trade): string => dateConvert($trade->closed_at, 'H:00', 'UTC', $timezone),
+        );
+    }
+
+    /**
+     * @param  Collection<int, Trade>|array<int, Trade>  $trades
+     */
+    public function advancedMetrics(Collection $trades): AdvancedMetrics
+    {
+        return $this->advancedMetricsCalculator->calculate(trades: $trades);
+    }
+
+    /**
+     * @param  Collection<int, Trade>|array<int, Trade>  $trades
+     */
+    public function monteCarlo(Collection $trades): MonteCarloReport
+    {
+        return $this->monteCarloSimulator->simulate(trades: $trades);
+    }
+
+    /**
+     * @param  Collection<int, Trade>|array<int, Trade>  $trades
+     */
+    private function breakdownRow(string $key, string $label, array|Collection $trades): BreakdownRow
+    {
+        $count = count($trades);
         $wins = 0;
         $net = '0';
         $rSum = '0';
@@ -723,18 +868,18 @@ final readonly class AnalyticsService
         $grossProfit = '0';
         $grossLoss = '0';
 
-        foreach ($rows as $row) {
-            $net = sum($net, $row->netPnl);
+        foreach ($trades as $trade) {
+            $net = sum($net, ($trade->net_pnl ?? '0'));
 
-            if ($row->isWin()) {
+            if ($trade->isWin()) {
                 $wins++;
-                $grossProfit = sum($grossProfit, $row->netPnl);
-            } elseif ($row->isLoss()) {
-                $grossLoss = sum($grossLoss, $this->absolute($row->netPnl));
+                $grossProfit = sum($grossProfit, ($trade->net_pnl ?? '0'));
+            } elseif ($trade->isLoss()) {
+                $grossLoss = sum($grossLoss, $this->absolute(($trade->net_pnl ?? '0')));
             }
 
-            if ($row->rMultiple !== null) {
-                $rSum = sum($rSum, $row->rMultiple);
+            if ($trade->r_multiple !== null) {
+                $rSum = sum($rSum, $trade->r_multiple);
                 $rCount++;
             }
         }
@@ -754,9 +899,9 @@ final readonly class AnalyticsService
     /**
      * Compare outcomes with and without each management behavior.
      *
-     * @param  list<ClosedTradeRow>  $rows
+     * @param  Collection<int, Trade>|array<int, Trade>  $trades
      */
-    private function management(array $rows): ManagementSummary
+    public function management(Collection $trades): ManagementSummary
     {
         $stopMoved = [];
         $stopNotMoved = [];
@@ -765,57 +910,57 @@ final readonly class AnalyticsService
         $partials = [];
         $noPartials = [];
 
-        foreach ($rows as $row) {
-            if ($row->stopAdjustmentCount > 0) {
-                $stopMoved[] = $row;
+        foreach ($trades as $trade) {
+            if ((int) $trade->stop_loss_adjustments_count > 0) {
+                $stopMoved[] = $trade;
             } else {
-                $stopNotMoved[] = $row;
+                $stopNotMoved[] = $trade;
             }
 
-            if ($row->riskFree) {
-                $riskFree[] = $row;
+            if ($trade->became_risk_free_at !== null) {
+                $riskFree[] = $trade;
             } else {
-                $notRiskFree[] = $row;
+                $notRiskFree[] = $trade;
             }
 
-            if ($row->exitCount > 1) {
-                $partials[] = $row;
+            if ((int) $trade->exits_count > 1) {
+                $partials[] = $trade;
             } else {
-                $noPartials[] = $row;
+                $noPartials[] = $trade;
             }
         }
 
         return new ManagementSummary(
-            stopMoved: $this->behavior(label: 'Moved stop', rows: $stopMoved),
-            stopNotMoved: $this->behavior(label: 'Left stop alone', rows: $stopNotMoved),
-            riskFree: $this->behavior(label: 'Went risk-free', rows: $riskFree),
-            notRiskFree: $this->behavior(label: 'Never risk-free', rows: $notRiskFree),
-            partialExits: $this->behavior(label: 'Took partials', rows: $partials),
-            noPartialExits: $this->behavior(label: 'No partials', rows: $noPartials),
-            totalTrades: count($rows),
+            stopMoved: $this->behavior(label: 'Moved stop', trades: $stopMoved),
+            stopNotMoved: $this->behavior(label: 'Left stop alone', trades: $stopNotMoved),
+            riskFree: $this->behavior(label: 'Went risk-free', trades: $riskFree),
+            notRiskFree: $this->behavior(label: 'Never risk-free', trades: $notRiskFree),
+            partialExits: $this->behavior(label: 'Took partials', trades: $partials),
+            noPartialExits: $this->behavior(label: 'No partials', trades: $noPartials),
+            totalTrades: count($trades),
         );
     }
 
     /**
-     * @param  list<ClosedTradeRow>  $rows
+     * @param  Collection<int, Trade>|array<int, Trade>  $trades
      */
-    private function behavior(string $label, array $rows): BehaviorComparison
+    private function behavior(string $label, array|Collection $trades): BehaviorComparison
     {
-        $count = count($rows);
+        $count = count($trades);
         $net = '0';
         $rSum = '0';
         $rCount = 0;
         $wins = 0;
 
-        foreach ($rows as $row) {
-            $net = sum($net, $row->netPnl);
+        foreach ($trades as $trade) {
+            $net = sum($net, ($trade->net_pnl ?? '0'));
 
-            if ($row->isWin()) {
+            if ($trade->isWin()) {
                 $wins++;
             }
 
-            if ($row->rMultiple !== null) {
-                $rSum = sum($rSum, $row->rMultiple);
+            if ($trade->r_multiple !== null) {
+                $rSum = sum($rSum, $trade->r_multiple);
                 $rCount++;
             }
         }

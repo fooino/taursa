@@ -3,31 +3,32 @@
 namespace App\Services\Analytics;
 
 use App\Domain\Data\BreakdownRow;
-use App\Domain\Data\ClosedTradeRow;
 use App\Domain\Data\DistributionBucket;
 use App\Domain\Data\EquityPoint;
 use App\Domain\Data\ExitEfficiencyPoint;
 use App\Domain\Data\ExitEfficiencyReport;
 use App\Domain\Data\MonteCarloBand;
 use App\Domain\Data\MonteCarloReport;
-use App\Domain\Data\PerformanceReport;
+use App\Models\Trade;
+use Illuminate\Database\Eloquent\Collection;
 
 final readonly class ChartData
 {
     /**
      * Build the Chart.js configuration for the equity curve.
      *
+     * @param  list<EquityPoint>  $equityCurve
      * @return array<string, mixed>
      */
-    public function equity(PerformanceReport $report): array
+    public function equity(array $equityCurve): array
     {
         return [
             'type' => 'line',
             'data' => [
-                'labels'   => array_map(static fn(EquityPoint $point): string => $point->label, $report->equityCurve),
+                'labels'   => array_map(static fn(EquityPoint $point): string => $point->label, $equityCurve),
                 'datasets' => [[
                     'label'                => 'Equity',
-                    'data'                 => array_map(static fn(EquityPoint $point): float => (float) $point->equity, $report->equityCurve),
+                    'data'                 => array_map(static fn(EquityPoint $point): float => (float) $point->equity, $equityCurve),
                     'borderColor'          => '#ff6b00',
                     'backgroundColor'      => 'rgba(255, 107, 0, 0.10)',
                     'pointBackgroundColor' => '#ff6b00',
@@ -48,10 +49,10 @@ final readonly class ChartData
      *
      * @return array<string, mixed>
      */
-    public function accountGuardrails(PerformanceReport $report, \App\Models\Account $account): array
+    public function accountGuardrails(array $equityCurve, \App\Models\Account $account): array
     {
-        $labels = array_map(static fn(EquityPoint $point): string => $point->label, $report->equityCurve);
-        $equity = array_map(static fn(EquityPoint $point): float => (float) $point->equity, $report->equityCurve);
+        $labels = array_map(static fn(EquityPoint $point): string => $point->label, $equityCurve);
+        $equity = array_map(static fn(EquityPoint $point): float => (float) $point->equity, $equityCurve);
         $labels[] = 'Current';
         $equity[] = (float) $account->current_balance;
 
@@ -102,19 +103,20 @@ final readonly class ChartData
     /**
      * Build the R-multiple distribution bar chart.
      *
+     * @param  list<DistributionBucket>  $rDistribution
      * @return array<string, mixed>
      */
-    public function rDistribution(PerformanceReport $report): array
+    public function rDistribution(array $rDistribution): array
     {
         $colors = ['#ff453a', '#ff6b5a', '#a35a45', '#5a5a64', '#6a9a5b', '#30d158', '#64d2ff'];
 
         return [
             'type' => 'bar',
             'data' => [
-                'labels'   => array_map(static fn(DistributionBucket $bucket): string => $bucket->label, $report->rDistribution),
+                'labels'   => array_map(static fn(DistributionBucket $bucket): string => $bucket->label, $rDistribution),
                 'datasets' => [[
                     'label'           => 'Trades',
-                    'data'            => array_map(static fn(DistributionBucket $bucket): int => $bucket->count, $report->rDistribution),
+                    'data'            => array_map(static fn(DistributionBucket $bucket): int => $bucket->count, $rDistribution),
                     'backgroundColor' => $colors,
                     'borderWidth'     => 0,
                     'borderRadius'    => 0,
@@ -229,35 +231,35 @@ final readonly class ChartData
     /**
      * Build the concentration Pareto chart from the largest winners.
      *
-     * @param  list<ClosedTradeRow>  $rows
+     * @param  Collection<int, Trade>  $trades
      * @return array<string, mixed>
      */
-    public function pareto(array $rows): array
+    public function pareto(Collection $trades): array
     {
-        $sorted = $rows;
+        $sorted = $trades->all();
         usort(
             array: $sorted,
-            callback: static fn(ClosedTradeRow $left, ClosedTradeRow $right): int => $right->netPnl <=> $left->netPnl,
+            callback: static fn(Trade $left, Trade $right): int => ($right->net_pnl ?? '0') <=> ($left->net_pnl ?? '0'),
         );
         $sorted = array_slice($sorted, 0, 30);
 
         $net = '0';
         $cumulative = [];
 
-        foreach ($sorted as $row) {
-            $net = sum($net, $row->netPnl);
+        foreach ($sorted as $trade) {
+            $net = sum($net, $trade->net_pnl ?? '0');
             $cumulative[] = (float) $net;
         }
 
         return [
             'type' => 'bar',
             'data' => [
-                'labels'   => array_map(static fn(ClosedTradeRow $row): string => $row->symbol . ' #' . $row->id, $sorted),
+                'labels'   => array_map(static fn(Trade $trade): string => ($trade->symbol?->name ?? '—') . ' #' . $trade->id, $sorted),
                 'datasets' => [
                     [
                         'label'           => 'Trade P&L',
-                        'data'            => array_map(static fn(ClosedTradeRow $row): float => (float) $row->netPnl, $sorted),
-                        'backgroundColor' => array_map(static fn(ClosedTradeRow $row): string => lessThan($row->netPnl, 0) ? '#ff453a' : '#30d158', $sorted),
+                        'data'            => array_map(static fn(Trade $trade): float => (float) ($trade->net_pnl ?? '0'), $sorted),
+                        'backgroundColor' => array_map(static fn(Trade $trade): string => lessThan($trade->net_pnl ?? '0', 0) ? '#ff453a' : '#30d158', $sorted),
                         'borderWidth'     => 0,
                         'borderRadius'    => 0,
                     ],
@@ -273,19 +275,7 @@ final readonly class ChartData
                     ],
                 ],
             ],
-            'options' => [
-                'responsive'          => true,
-                'maintainAspectRatio' => false,
-                'plugins'             => [
-                    'legend'  => ['display' => true, 'labels' => ['color' => '#8c8c96', 'boxWidth' => 10]],
-                    'tooltip' => ['backgroundColor' => '#15151a', 'borderColor' => '#35353e', 'borderWidth' => 1, 'titleColor' => '#f3f3f5', 'bodyColor' => '#8c8c96'],
-                ],
-                'scales' => [
-                    'x'  => ['grid' => ['display' => false], 'ticks' => ['color' => '#5b5b64', 'maxRotation' => 45]],
-                    'y'  => ['grid' => ['color' => 'rgba(255,255,255,0.05)'], 'ticks' => ['color' => '#5b5b64']],
-                    'y1' => ['position' => 'right', 'grid' => ['display' => false], 'ticks' => ['color' => '#5b5b64']],
-                ],
-            ],
+            'options' => $this->barOptions(horizontal: false),
         ];
     }
 

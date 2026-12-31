@@ -130,7 +130,7 @@ final readonly class Mt5StatementImporter
             }
 
             try {
-                
+
                 $trade = $this->createTradeAction->execute(
                     data: $preparedTrade->data,
                     exit: $preparedTrade->exit,

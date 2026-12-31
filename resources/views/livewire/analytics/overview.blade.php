@@ -1,5 +1,7 @@
+<div class="space-y-5">
 @php
     $fmt = static fn (?string $value, int $precision = 2): string => $value === null ? '—' : numberFormat($value);
+    $pnlTone = greaterThan($summary->netPnl, 0) ? 'positive' : (lessThan($summary->netPnl, 0) ? 'negative' : 'neutral');
 @endphp
 
 @if ($summary->totalTrades < 20)
@@ -111,4 +113,5 @@
             <canvas data-chart="{{ json_encode($rChart) }}" data-chart-key="analytics-r"></canvas>
         </div>
     </section>
+</div>
 </div>

@@ -45,8 +45,8 @@ final class Dashboard extends Component
         return view(view: 'livewire.dashboard', data: [
             'report'          => $report,
             'selectedAccount' => $selectedAccount,
-            'equityChart'     => app(ChartData::class)->equity(report: $report),
-            'rChart'          => app(ChartData::class)->rDistribution(report: $report),
+            'equityChart'     => app(ChartData::class)->equity(equityCurve: $report->equityCurve),
+            'rChart'          => app(ChartData::class)->rDistribution(rDistribution: $report->rDistribution),
             'recentTrades'    => Trade::query()
                 ->with(relations: ['account', 'symbol'])
                 ->forAccount($accountId)

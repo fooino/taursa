@@ -2,11 +2,12 @@
 
 namespace App\Services\Analytics;
 
-use App\Domain\Data\ClosedTradeRow;
 use App\Domain\Data\DistributionBucket;
 use App\Domain\Data\MonteCarloBand;
 use App\Domain\Data\MonteCarloReport;
+use App\Models\Trade;
 use App\Support\Numbers;
+use Illuminate\Database\Eloquent\Collection;
 
 final readonly class MonteCarloSimulator
 {
@@ -15,16 +16,16 @@ final readonly class MonteCarloSimulator
     /**
      * Resample historical R multiples into possible equity paths.
      *
-     * @param  list<ClosedTradeRow>  $rows
+     * @param  Collection<int, Trade>  $trades
      */
-    public function simulate(array $rows, int $paths = 400, int|null $horizon = null, int|null $seed = null): MonteCarloReport
+    public function simulate(Collection $trades, int $paths = 400, int|null $horizon = null, int|null $seed = null): MonteCarloReport
     {
         $rValues = [];
 
-        foreach ($rows as $row) {
-            if ($row->rMultiple !== null) {
+        foreach ($trades as $trade) {
+            if ($trade->r_multiple !== null) {
                 $rValues[] = (int) roundClose(
-                    multiply($row->rMultiple, (string) self::SCALE),
+                    multiply($trade->r_multiple, (string) self::SCALE),
                     precision: 0,
                 );
             }

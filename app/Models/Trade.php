@@ -473,6 +473,16 @@ final class Trade extends Model
         return lessThan($remaining, 0) ? '0' : $remaining;
     }
 
+    public function isWin(): bool
+    {
+        return $this->net_pnl !== null && greaterThan($this->net_pnl, 0);
+    }
+
+    public function isLoss(): bool
+    {
+        return $this->net_pnl !== null && lessThan($this->net_pnl, 0);
+    }
+
     public function isOpen(): bool
     {
         return $this->status->isOpen();

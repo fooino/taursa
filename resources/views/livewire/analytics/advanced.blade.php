@@ -1,11 +1,9 @@
+<div class="space-y-5">
 @php
     $fmt = static fn (?string $value, int $precision = 2): string => $value === null ? '—' : numberFormat($value);
 @endphp
 
-@php
-    $advanced = $report->advanced;
-    $mc = $report->monteCarlo;
-@endphp
+
 
 <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
     <x-ui.stat label="Std dev (R)" :value="$fmt($advanced->standardDeviationR)" hint="Dispersion of trade R" icon="chart" />
@@ -88,3 +86,4 @@
 <p class="text-[12px] leading-4 text-muted">
     Standard deviation, Sortino and Sharpe are per-trade, not annualized. Updraw/Drawdown require MFE/MAE and a planned target/stop; imported MT5 trades usually lack those excursions until entered manually.
 </p>
+</div>

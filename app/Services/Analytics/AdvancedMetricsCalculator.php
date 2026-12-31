@@ -3,10 +3,11 @@
 namespace App\Services\Analytics;
 
 use App\Domain\Data\AdvancedMetrics;
-use App\Domain\Data\ClosedTradeRow;
 use App\Domain\Data\RrrBucket;
+use App\Models\Trade;
 use App\Enums\Direction;
 use App\Support\Numbers;
+use Illuminate\Database\Eloquent\Collection;
 use Fooino\Core\Facades\Math;
 
 final readonly class AdvancedMetricsCalculator
@@ -14,20 +15,20 @@ final readonly class AdvancedMetricsCalculator
     /**
      * Compute risk-adjusted statistics and target/stop proximity from closed rows.
      *
-     * @param  list<ClosedTradeRow>  $rows
+     * @param  Collection<int, Trade>  $trades
      */
-    public function calculate(array $rows): AdvancedMetrics
+    public function calculate(Collection $trades): AdvancedMetrics
     {
         $rValues = [];
 
-        foreach ($rows as $row) {
-            if ($row->rMultiple !== null) {
-                $rValues[] = $row->rMultiple;
+        foreach ($trades as $trade) {
+            if ($trade->r_multiple !== null) {
+                $rValues[] = $trade->r_multiple;
             }
         }
 
         [$standardDeviation, $sortino, $sharpe] = $this->rStatistics(values: $rValues);
-        [$updraw, $drawdown] = $this->excursionPercentages(rows: $rows);
+        [$updraw, $drawdown] = $this->excursionPercentages(trades: $trades);
 
         return new AdvancedMetrics(
             standardDeviationR: $standardDeviation,
@@ -35,7 +36,7 @@ final readonly class AdvancedMetricsCalculator
             sharpeRatio: $sharpe,
             averageUpdrawPercent: $updraw,
             averageDrawdownPercent: $drawdown,
-            rrrBuckets: $this->rrrBuckets(rows: $rows),
+            rrrBuckets: $this->rrrBuckets(trades: $trades),
         );
     }
 
@@ -83,25 +84,25 @@ final readonly class AdvancedMetricsCalculator
     }
 
     /**
-     * @param  list<ClosedTradeRow>  $rows
+     * @param  Collection<int, Trade>  $trades
      * @return array{0: string|null, 1: string|null}
      */
-    private function excursionPercentages(array $rows): array
+    private function excursionPercentages(Collection $trades): array
     {
         $updrawSum = '0';
         $updrawCount = 0;
         $drawdownSum = '0';
         $drawdownCount = 0;
 
-        foreach ($rows as $row) {
-            $riskDistance = $row->initialStopLoss === null
+        foreach ($trades as $trade) {
+            $riskDistance = $trade->initial_stop_loss === null
                 ? null
-                : $this->absolute(subtract($row->entryPrice, $row->initialStopLoss));
+                : $this->absolute(subtract($trade->entry_price, $trade->initial_stop_loss));
 
-            if ($riskDistance !== null && !isZero($riskDistance) && $row->maePrice !== null) {
-                $adverseMove = $row->direction === Direction::Sell
-                    ? subtract($row->maePrice, $row->entryPrice)
-                    : subtract($row->entryPrice, $row->maePrice);
+            if ($riskDistance !== null && !isZero($riskDistance) && $trade->mae_price !== null) {
+                $adverseMove = $trade->direction === Direction::Sell
+                    ? subtract($trade->mae_price, $trade->entry_price)
+                    : subtract($trade->entry_price, $trade->mae_price);
 
                 if (lessThan($adverseMove, 0)) {
                     $adverseMove = '0';
@@ -111,14 +112,14 @@ final readonly class AdvancedMetricsCalculator
                 $drawdownCount++;
             }
 
-            $targetDistance = $row->initialTakeProfit === null
+            $targetDistance = $trade->initial_take_profit === null
                 ? null
-                : $this->absolute(subtract($row->initialTakeProfit, $row->entryPrice));
+                : $this->absolute(subtract($trade->initial_take_profit, $trade->entry_price));
 
-            if ($targetDistance !== null && !isZero($targetDistance) && $row->mfePrice !== null) {
-                $favorableMove = $row->direction === Direction::Sell
-                    ? subtract($row->entryPrice, $row->mfePrice)
-                    : subtract($row->mfePrice, $row->entryPrice);
+            if ($targetDistance !== null && !isZero($targetDistance) && $trade->mfe_price !== null) {
+                $favorableMove = $trade->direction === Direction::Sell
+                    ? subtract($trade->entry_price, $trade->mfe_price)
+                    : subtract($trade->mfe_price, $trade->entry_price);
 
                 if (lessThan($favorableMove, 0)) {
                     $favorableMove = '0';
@@ -136,10 +137,10 @@ final readonly class AdvancedMetricsCalculator
     }
 
     /**
-     * @param  list<ClosedTradeRow>  $rows
+     * @param  Collection<int, Trade>  $trades
      * @return list<RrrBucket>
      */
-    private function rrrBuckets(array $rows): array
+    private function rrrBuckets(Collection $trades): array
     {
         $definitions = [
             '< 1R'   => [null, '1'],
@@ -151,15 +152,15 @@ final readonly class AdvancedMetricsCalculator
 
         $groups = array_fill_keys(array_keys($definitions), []);
 
-        foreach ($rows as $row) {
-            if ($row->plannedRr === null || !greaterThan($row->plannedRr, 0)) {
+        foreach ($trades as $trade) {
+            if ($trade->planned_rr === null || !greaterThan($trade->planned_rr, 0)) {
                 continue;
             }
 
             foreach ($definitions as $label => [$minimum, $maximum]) {
-                if (($minimum === null || greaterThanOrEqual($row->plannedRr, $minimum))
-                    && ($maximum === null || lessThan($row->plannedRr, $maximum))) {
-                    $groups[$label][] = $row;
+                if (($minimum === null || greaterThanOrEqual($trade->planned_rr, $minimum))
+                    && ($maximum === null || lessThan($trade->planned_rr, $maximum))) {
+                    $groups[$label][] = $trade;
                     break;
                 }
             }
@@ -177,9 +178,9 @@ final readonly class AdvancedMetricsCalculator
             $rrSum = '0';
 
             foreach ($group as $row) {
-                $rrSum = sum($rrSum, $row->plannedRr ?? '0');
+                $rrSum = sum($rrSum, $trade->planned_rr ?? '0');
 
-                if ($row->isWin()) {
+                if ($trade->isWin()) {
                     $wins++;
                 }
             }

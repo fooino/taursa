@@ -1,19 +1,19 @@
+<div class="space-y-5">
 @php
     $fmt = static fn (?string $value, int $precision = 2): string => $value === null ? '—' : numberFormat($value);
 @endphp
 
 @php
-    $exit = $report->exitEfficiency;
-    $concentration = $report->concentration;
+    $exit = $exitEfficiency;
 @endphp
 
 <div class="grid gap-5 xl:grid-cols-2">
     <x-ui.card title="Management analysis" description="Does your intervention help or hurt?">
         <div class="space-y-4">
             @foreach ([
-                ['Stop loss', $report->management->stopMoved, $report->management->stopNotMoved],
-                ['Risk-free', $report->management->riskFree, $report->management->notRiskFree],
-                ['Partial exits', $report->management->partialExits, $report->management->noPartialExits],
+                ['Stop loss', $management->stopMoved, $management->stopNotMoved],
+                ['Risk-free', $management->riskFree, $management->notRiskFree],
+                ['Partial exits', $management->partialExits, $management->noPartialExits],
             ] as [$label, $with, $without])
                 <div class="grid grid-cols-[86px_1fr] gap-3 border-b border-line pb-4 last:border-0 last:pb-0">
                     <p class="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{{ $label }}</p>
@@ -62,19 +62,19 @@
 
 <div class="grid gap-5 xl:grid-cols-2">
     <x-ui.card title="Emotion before entry" description="Performance when this state was selected.">
-        <x-ui.breakdown-table :rows="$report->breakdowns['emotion_before']" :currency="$summary->currency" />
+        <x-ui.breakdown-table :rows="$emotionBreakdown['before']" :currency="$currency" />
     </x-ui.card>
 
     <x-ui.card title="Emotion after close" description="The state you finished in is data too.">
-        <x-ui.breakdown-table :rows="$report->breakdowns['emotion_after']" :currency="$summary->currency" />
+        <x-ui.breakdown-table :rows="$emotionBreakdown['after']" :currency="$currency" />
     </x-ui.card>
 </div>
 
 <x-ui.card title="Profit concentration" description="Am I profitable, or is one lucky trade carrying the result?">
     <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <x-ui.stat label="Net without top 1" :value="$summary->currency.' '.$fmt($concentration->netWithoutTop1)" :hint="'Total '.$fmt($concentration->netPnl)" :tone="lessThan($concentration->netWithoutTop1, 0) ? 'negative' : 'positive'" icon="chart" />
-        <x-ui.stat label="Net without top 3" :value="$summary->currency.' '.$fmt($concentration->netWithoutTop3)" :hint="'Top 5% share '.($fmt($concentration->topFivePercentShare, 1)).'%'" icon="layers" />
-        <x-ui.stat label="Largest winner share" :value="$concentration->largestWinnerShare !== null ? $fmt($concentration->largestWinnerShare, 1).'%' : '—'" :hint="$fmt($concentration->largestWinner).' '.$summary->currency" icon="target" />
+        <x-ui.stat label="Net without top 1" :value="$currency.' '.$fmt($concentration->netWithoutTop1)" :hint="'Total '.$fmt($concentration->netPnl)" :tone="lessThan($concentration->netWithoutTop1, 0) ? 'negative' : 'positive'" icon="chart" />
+        <x-ui.stat label="Net without top 3" :value="$currency.' '.$fmt($concentration->netWithoutTop3)" :hint="'Top 5% share '.($fmt($concentration->topFivePercentShare, 1)).'%'" icon="layers" />
+        <x-ui.stat label="Largest winner share" :value="$concentration->largestWinnerShare !== null ? $fmt($concentration->largestWinnerShare, 1).'%' : '—'" :hint="$fmt($concentration->largestWinner).' '.$currency" icon="target" />
         <x-ui.stat label="Trades for 50% / 80%" :value="($concentration->tradesFor50Percent ?? '—').' / '.($concentration->tradesFor80Percent ?? '—')" hint="Of gross profit" icon="more" />
     </div>
 
@@ -83,3 +83,4 @@
     </div>
     <p class="mt-2 text-[12px] leading-4 text-muted">Top 30 trades by net P&amp;L, with cumulative contribution. A high dependence on a few winners is a risk, not automatically a problem.</p>
 </x-ui.card>
+</div>

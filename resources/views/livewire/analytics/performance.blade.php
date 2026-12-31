@@ -1,3 +1,4 @@
+<div class="space-y-5">
 <div class="grid gap-5 xl:grid-cols-2">
     <section class="border border-line bg-surface">
         <div class="border-b border-line px-5 py-4">
@@ -22,23 +23,24 @@
 
 <div class="grid gap-5 xl:grid-cols-2">
     <x-ui.card title="By symbol" description="Which instruments carry the edge.">
-        <x-ui.breakdown-table :rows="$report->breakdowns['symbol']" :currency="$summary->currency" />
+        <x-ui.breakdown-table :rows="$breakdowns['symbol']" :currency="$currency" />
     </x-ui.card>
 
     <x-ui.card title="By tag" description="Setups, mistakes and context labels.">
-        <x-ui.breakdown-table :rows="$report->breakdowns['tag']" :currency="$summary->currency" />
+        <x-ui.breakdown-table :rows="$breakdowns['tag']" :currency="$currency" />
     </x-ui.card>
 
     <x-ui.card title="By risk band" description="Are you actually trading the risk tier you think you are?">
-        <x-ui.breakdown-table :rows="$report->breakdowns['risk']" :currency="$summary->currency" :limit="5" />
+        <x-ui.breakdown-table :rows="$breakdowns['risk']" :currency="$currency" :limit="5" />
     </x-ui.card>
 
     <div class="grid gap-5">
         <x-ui.card title="By direction" description="Long versus short.">
-            <x-ui.breakdown-table :rows="$report->breakdowns['direction']" :currency="$summary->currency" :limit="2" />
+            <x-ui.breakdown-table :rows="$breakdowns['direction']" :currency="$currency" :limit="2" />
         </x-ui.card>
         <x-ui.card title="By order type" description="Market, limit, stop.">
-            <x-ui.breakdown-table :rows="$report->breakdowns['order_type']" :currency="$summary->currency" :limit="4" />
+            <x-ui.breakdown-table :rows="$breakdowns['order_type']" :currency="$currency" :limit="4" />
         </x-ui.card>
     </div>
+</div>
 </div>

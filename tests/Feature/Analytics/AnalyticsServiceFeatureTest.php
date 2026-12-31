@@ -6,7 +6,6 @@ use App\Domain\Data\ReportFilter;
 use App\Enums\AdjustmentType;
 use App\Enums\Direction;
 use App\Enums\TradeStatus;
-use App\Livewire\Analytics\Index as AnalyticsIndex;
 use App\Models\Account;
 use App\Models\Emotion;
 use App\Models\Symbol;
@@ -155,6 +154,8 @@ describe('Analytics service', function (): void {
         $user = User::factory()->create();
         analyticsFixture();
 
+        Livewire::withoutLazyLoading();
+
         $this->actingAs($user)
             ->get('/analytics')
             ->assertOk()
@@ -245,16 +246,31 @@ describe('Analytics service', function (): void {
         analyticsFixture();
         $this->actingAs(User::factory()->create());
 
-        Livewire::test(AnalyticsIndex::class)
+        $tabs = [
+            ''            => 'Against baseline',
+            'performance' => 'By risk band',
+            'behavior'    => 'Management analysis',
+            'timing'      => 'By weekday',
+            'advanced'    => 'Monte Carlo',
+        ];
+
+        foreach ($tabs as $tab => $text) {
+            Livewire::withoutLazyLoading();
+
+            $this->get('/analytics' . ($tab === '' ? '' : '?tab=' . $tab))
+                ->assertOk()
+                ->assertSee($text);
+        }
+    });
+
+    it('loads the first tab lazily with a placeholder', function (): void {
+        app('livewire')->flushState();
+        analyticsFixture();
+        $this->actingAs(User::factory()->create());
+
+        $this->get('/analytics')
             ->assertOk()
-            ->assertSee('Against baseline')
-            ->set('tab', 'performance')
-            ->assertSee('By risk band')
-            ->set('tab', 'behavior')
-            ->assertSee('Management analysis')
-            ->set('tab', 'timing')
-            ->assertSee('By weekday')
-            ->set('tab', 'advanced')
-            ->assertSee('Monte Carlo');
+            ->assertSee('Loading report')
+            ->assertDontSee('Against baseline');
     });
 });

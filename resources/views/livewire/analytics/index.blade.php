@@ -1,5 +1,4 @@
 @php
-    $summary = $report->summary;
     $pnlTone = greaterThan($summary->netPnl, 0) ? 'positive' : (lessThan($summary->netPnl, 0) ? 'negative' : 'neutral');
 @endphp
 
@@ -80,15 +79,60 @@
         />
     @else
         @if ($tab === 'overview')
-            @include('livewire.analytics.partials.overview')
+            <livewire:analytics.overview
+                :account-id="$reportFilter->accountId"
+                :symbol-id="$reportFilter->symbolId"
+                :tag-id="$reportFilter->tagId"
+                :from-utc="$reportFilter->fromUtc"
+                :to-utc="$reportFilter->toUtc"
+                :timezone="$reportFilter->timezone"
+                :baseline-days="$baselineDays"
+                lazy
+            />
         @elseif ($tab === 'performance')
-            @include('livewire.analytics.partials.performance')
+            <livewire:analytics.performance
+                :account-id="$reportFilter->accountId"
+                :symbol-id="$reportFilter->symbolId"
+                :tag-id="$reportFilter->tagId"
+                :from-utc="$reportFilter->fromUtc"
+                :to-utc="$reportFilter->toUtc"
+                :timezone="$reportFilter->timezone"
+                :baseline-days="$baselineDays"
+                lazy
+            />
         @elseif ($tab === 'behavior')
-            @include('livewire.analytics.partials.behavior')
+            <livewire:analytics.behavior
+                :account-id="$reportFilter->accountId"
+                :symbol-id="$reportFilter->symbolId"
+                :tag-id="$reportFilter->tagId"
+                :from-utc="$reportFilter->fromUtc"
+                :to-utc="$reportFilter->toUtc"
+                :timezone="$reportFilter->timezone"
+                :baseline-days="$baselineDays"
+                lazy
+            />
         @elseif ($tab === 'timing')
-            @include('livewire.analytics.partials.timing')
+            <livewire:analytics.timing
+                :account-id="$reportFilter->accountId"
+                :symbol-id="$reportFilter->symbolId"
+                :tag-id="$reportFilter->tagId"
+                :from-utc="$reportFilter->fromUtc"
+                :to-utc="$reportFilter->toUtc"
+                :timezone="$reportFilter->timezone"
+                :baseline-days="$baselineDays"
+                lazy
+            />
         @else
-            @include('livewire.analytics.partials.advanced')
+            <livewire:analytics.advanced
+                :account-id="$reportFilter->accountId"
+                :symbol-id="$reportFilter->symbolId"
+                :tag-id="$reportFilter->tagId"
+                :from-utc="$reportFilter->fromUtc"
+                :to-utc="$reportFilter->toUtc"
+                :timezone="$reportFilter->timezone"
+                :baseline-days="$baselineDays"
+                lazy
+            />
         @endif
     @endif
 </div>
