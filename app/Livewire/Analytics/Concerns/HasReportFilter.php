@@ -16,7 +16,7 @@ trait HasReportFilter
 
     public string|null $toUtc = null;
 
-    public int $baselineDays = 30;
+    public int|null $baselineDays = null;
 
     protected function filter(): ReportFilter
     {

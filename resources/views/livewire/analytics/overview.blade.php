@@ -21,6 +21,7 @@
     <x-ui.stat label="Avg MAE / MFE" :value="($fmt($summary->avgMaeR)).' / '.($fmt($summary->avgMfeR)).'R'" hint="Chart excursion in risk" icon="camera" />
 </div>
 
+@if ($baseline !== null)
 <section class="border border-line bg-surface">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
         <div>
@@ -68,6 +69,7 @@
         </table>
     </div>
 </section>
+@endif
 
 @if ($selectedAccount && $guardrailChart)
     <section class="border border-brand/25 bg-brand/5">

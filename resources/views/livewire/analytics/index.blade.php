@@ -9,9 +9,9 @@
     >
         <x-slot:actions>
             <x-ui.button variant="secondary" :href="route('calendar.index')" icon="calendar">Calendar</x-ui.button>
-            @if (Route::has('analytics.timeline'))
-                <x-ui.button variant="secondary" :href="route('analytics.timeline')" icon="clock">News timeline</x-ui.button>
-            @endif
+            
+            <x-ui.button variant="secondary" :href="route('analytics.timeline')" icon="clock">News timeline</x-ui.button>
+            
             <x-ui.button :href="route('trades.index')" variant="secondary" icon="trades">Trades</x-ui.button>
         </x-slot:actions>
     </x-ui.page-header>
@@ -39,8 +39,10 @@
             </div>
 
             <select wire:model.live="baselineDays" class="h-10 rounded-[4px] border border-line bg-canvas px-3 text-[12px] text-muted focus:border-brand/60 focus:outline-none xl:col-span-2" aria-label="Baseline length">
-                <option value="30">Baseline · 30d</option>
-                <option value="90">Baseline · 90d</option>
+                <option value="">No baseline</option>
+                @foreach ($baselineOptions as $option)
+                    <option value="{{ $option }}">Baseline · {{ $option }}d</option>
+                @endforeach
             </select>
 
             <div class="flex items-center justify-end xl:col-span-1">
@@ -61,7 +63,7 @@
             <button
                 type="button"
                 wire:click="$set('tab', '{{ $key }}')"
-                class="relative shrink-0 px-4 py-3 text-[12px] font-semibold uppercase tracking-[0.12em] transition-colors {{ $tab === $key ? 'text-ink' : 'text-muted hover:text-muted' }}"
+                class="relative shrink-0 cursor-pointer px-4 py-3 text-[12px] font-semibold uppercase tracking-[0.12em] transition-colors {{ $tab === $key ? 'text-ink' : 'text-muted hover:text-muted' }}"
             >
                 {{ $label }}
                 @if ($tab === $key)
@@ -70,6 +72,18 @@
             </button>
         @endforeach
     </nav>
+
+    @php
+        $childKey = implode('-', [
+            $tab,
+            $reportFilter->accountId,
+            $reportFilter->symbolId,
+            $reportFilter->tagId,
+            $reportFilter->fromUtc,
+            $reportFilter->toUtc,
+            $baselineDays,
+        ]);
+    @endphp
 
     @if ($summary->totalTrades === 0)
         <x-ui.empty-state
@@ -80,6 +94,7 @@
     @else
         @if ($tab === 'overview')
             <livewire:analytics.overview
+                wire:key="analytics-{{ $childKey }}"
                 :account-id="$reportFilter->accountId"
                 :symbol-id="$reportFilter->symbolId"
                 :tag-id="$reportFilter->tagId"
@@ -90,6 +105,7 @@
             />
         @elseif ($tab === 'performance')
             <livewire:analytics.performance
+                wire:key="analytics-{{ $childKey }}"
                 :account-id="$reportFilter->accountId"
                 :symbol-id="$reportFilter->symbolId"
                 :tag-id="$reportFilter->tagId"
@@ -100,6 +116,7 @@
             />
         @elseif ($tab === 'behavior')
             <livewire:analytics.behavior
+                wire:key="analytics-{{ $childKey }}"
                 :account-id="$reportFilter->accountId"
                 :symbol-id="$reportFilter->symbolId"
                 :tag-id="$reportFilter->tagId"
@@ -110,6 +127,7 @@
             />
         @elseif ($tab === 'timing')
             <livewire:analytics.timing
+                wire:key="analytics-{{ $childKey }}"
                 :account-id="$reportFilter->accountId"
                 :symbol-id="$reportFilter->symbolId"
                 :tag-id="$reportFilter->tagId"
@@ -120,6 +138,7 @@
             />
         @else
             <livewire:analytics.advanced
+                wire:key="analytics-{{ $childKey }}"
                 :account-id="$reportFilter->accountId"
                 :symbol-id="$reportFilter->symbolId"
                 :tag-id="$reportFilter->tagId"

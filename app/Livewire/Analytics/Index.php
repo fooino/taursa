@@ -31,10 +31,12 @@ final class Index extends Component
     #[Url(as: 'tab', except: 'overview')]
     public string $tab = 'overview';
 
-    #[Url(as: 'baseline', except: 30)]
-    public int $baselineDays = 30;
+    #[Url(as: 'baseline', except: null)]
+    public int|null $baselineDays = null;
 
     private const array TABS = ['overview', 'performance', 'behavior', 'timing', 'advanced'];
+
+    private const array BASELINE_OPTIONS = [7, 14, 30, 90];
 
     /**
      * Reset every report filter.
@@ -71,6 +73,7 @@ final class Index extends Component
                 'summary'         => $summary,
                 'reportFilter'    => $filter,
                 'tabs'            => array_combine(self::TABS, array_map(static fn(string $tab): string => ucfirst($tab), self::TABS)),
+                'baselineOptions' => self::BASELINE_OPTIONS,
                 'selectedAccount' => $selectedAccount,
                 'symbols'         => Symbol::query()->orderedByPriority()->get(['id', 'name']),
                 'tags'            => Tag::query()->orderBy(column: 'name')->get(['id', 'name']),
@@ -89,6 +92,7 @@ final class Index extends Component
         $this->tag = prepareInput(value: $this->tag);
         $this->from = prepareInput(value: $this->from);
         $this->to = prepareInput(value: $this->to);
+        $this->baselineDays = prepareInput(value: $this->baselineDays);
     }
 
     /**
@@ -124,9 +128,9 @@ final class Index extends Component
                     Rule::in(values: self::TABS),
                 ],
                 'baselineDays' => [
-                    'required',
+                    'nullable',
                     'integer',
-                    'min:1',
+                    Rule::in(values: self::BASELINE_OPTIONS),
                 ],
             ]
         );

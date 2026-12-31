@@ -26,7 +26,7 @@ final class Overview extends Component
 
         return view(view: 'livewire.analytics.overview', data: [
             'summary'         => $analytics->summarize(trades: $trades, equityCurve: $equityCurve),
-            'baseline'        => $analytics->compare(filter: $filter, baselineDays: $this->baselineDays),
+            'baseline'        => $this->baselineDays === null ? null : $analytics->compare(filter: $filter, baselineDays: $this->baselineDays),
             'selectedAccount' => $selectedAccount,
             'guardrailChart'  => $selectedAccount->maxDrawdownFloor() !== null || $selectedAccount->dailyDrawdownFloor() !== null || $selectedAccount->targetLevel() !== null
                 ? $charts->accountGuardrails(equityCurve: $equityCurve, account: $selectedAccount)

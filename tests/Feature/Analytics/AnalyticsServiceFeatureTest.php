@@ -164,7 +164,7 @@ describe('Analytics service', function (): void {
         Livewire::withoutLazyLoading();
 
         $this->actingAs($user)
-            ->get('/analytics')
+            ->get('/analytics?baseline=30')
             ->assertOk()
             ->assertSee('Analytics')
             ->assertSee('The result curve')
@@ -254,7 +254,7 @@ describe('Analytics service', function (): void {
         $this->actingAs(User::factory()->create());
 
         $tabs = [
-            ''            => 'Against baseline',
+            ''            => 'Net P&L',
             'performance' => 'By risk band',
             'behavior'    => 'Management analysis',
             'timing'      => 'By weekday',
