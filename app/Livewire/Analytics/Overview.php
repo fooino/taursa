@@ -20,20 +20,15 @@ final class Overview extends Component
         $analytics = app(AnalyticsService::class);
         $filter = $this->filter();
         $trades = $analytics->trades(filter: $filter);
-        $account = $analytics->account(filter: $filter, trades: $trades);
-        $equityCurve = $analytics->equityCurve(
-            trades: $trades,
-            startingBalance: $analytics->startingBalance(account: $account),
-            timezone: $filter->timezone,
-        );
         $selectedAccount = app(SelectedAccount::class)->account();
+        $equityCurve = $analytics->equityCurve(trades: $trades);
         $charts = app(ChartData::class);
 
         return view(view: 'livewire.analytics.overview', data: [
-            'summary'         => $analytics->summarize(trades: $trades, equityCurve: $equityCurve, account: $account),
+            'summary'         => $analytics->summarize(trades: $trades, equityCurve: $equityCurve),
             'baseline'        => $analytics->compare(filter: $filter, baselineDays: $this->baselineDays),
             'selectedAccount' => $selectedAccount,
-            'guardrailChart'  => $selectedAccount !== null && ($selectedAccount->maxDrawdownFloor() !== null || $selectedAccount->dailyDrawdownFloor() !== null || $selectedAccount->targetLevel() !== null)
+            'guardrailChart'  => $selectedAccount->maxDrawdownFloor() !== null || $selectedAccount->dailyDrawdownFloor() !== null || $selectedAccount->targetLevel() !== null
                 ? $charts->accountGuardrails(equityCurve: $equityCurve, account: $selectedAccount)
                 : null,
             'equityChart' => $charts->equity(equityCurve: $equityCurve),

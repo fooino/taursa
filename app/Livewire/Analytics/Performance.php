@@ -4,6 +4,7 @@ namespace App\Livewire\Analytics;
 
 use App\Services\Analytics\AnalyticsService;
 use App\Services\Analytics\ChartData;
+use App\Support\Accounts\SelectedAccount;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
 
@@ -19,7 +20,7 @@ final class Performance extends Component
         $analytics = app(AnalyticsService::class);
         $filter = $this->filter();
         $trades = $analytics->trades(filter: $filter);
-        $account = $analytics->account(filter: $filter, trades: $trades);
+        $account = app(SelectedAccount::class)->account();
         $breakdowns = [
             'symbol'     => $analytics->symbolBreakdown(trades: $trades),
             'tag'        => $analytics->tagBreakdown(trades: $trades),

@@ -3,6 +3,7 @@
 namespace App\Livewire\Analytics;
 
 use App\Services\Analytics\AnalyticsService;
+use App\Support\Accounts\SelectedAccount;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
 
@@ -18,13 +19,13 @@ final class Timing extends Component
         $analytics = app(AnalyticsService::class);
         $filter = $this->filter();
         $trades = $analytics->trades(filter: $filter);
-        $account = $analytics->account(filter: $filter, trades: $trades);
+        $account = app(SelectedAccount::class)->account();
 
         return view(view: 'livewire.analytics.timing', data: [
             'currency'   => $account->currency,
             'breakdowns' => [
-                'weekday' => $analytics->weekdayBreakdown(trades: $trades, timezone: $filter->timezone),
-                'hour'    => $analytics->hourBreakdown(trades: $trades, timezone: $filter->timezone),
+                'weekday' => $analytics->weekdayBreakdown(trades: $trades),
+                'hour'    => $analytics->hourBreakdown(trades: $trades),
             ],
         ]);
     }

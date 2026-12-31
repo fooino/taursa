@@ -5,6 +5,7 @@ namespace App\Livewire\Analytics;
 use App\Enums\TradeEmotionPhase;
 use App\Services\Analytics\AnalyticsService;
 use App\Services\Analytics\ChartData;
+use App\Support\Accounts\SelectedAccount;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
 
@@ -20,7 +21,7 @@ final class Behavior extends Component
         $analytics = app(AnalyticsService::class);
         $filter = $this->filter();
         $trades = $analytics->trades(filter: $filter);
-        $account = $analytics->account(filter: $filter, trades: $trades);
+        $account = app(SelectedAccount::class)->account();
         $exitEfficiency = $analytics->exitEfficiency(trades: $trades);
         $charts = app(ChartData::class);
 

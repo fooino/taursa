@@ -13,6 +13,5 @@ final readonly class ReportFilter
         public int|null $tagId = null,
         public string|null $fromUtc = null,
         public string|null $toUtc = null,
-        public string $timezone = 'UTC',
     ) {}
 }

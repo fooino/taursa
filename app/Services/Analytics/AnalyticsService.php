@@ -19,11 +19,11 @@ use App\Domain\Data\PerformanceSummary;
 use App\Domain\Data\ReportFilter;
 use App\Domain\Services\ExcursionCalculator;
 use App\Enums\TradeEmotionPhase;
-use App\Models\Account;
 use App\Models\Trade;
+use App\Support\Accounts\SelectedAccount;
+use App\Support\Timezone\TimezoneContext;
 use App\Support\Numbers;
 use Illuminate\Database\Eloquent\Collection;
-use RuntimeException;
 use Throwable;
 
 final readonly class AnalyticsService
@@ -40,12 +40,10 @@ final readonly class AnalyticsService
     public function build(ReportFilter $filter): PerformanceReport
     {
         $trades = $this->trades(filter: $filter);
-        $account = $this->account(filter: $filter, trades: $trades);
-        $startingBalance = $this->startingBalance(account: $account);
-        $equityCurve = $this->equityCurve(trades: $trades, startingBalance: $startingBalance, timezone: $filter->timezone);
+        $equityCurve = $this->equityCurve(trades: $trades);
 
         return new PerformanceReport(
-            summary: $this->summarize(trades: $trades, equityCurve: $equityCurve, account: $account),
+            summary: $this->summarize(trades: $trades, equityCurve: $equityCurve),
             equityCurve: $equityCurve,
             rDistribution: $this->rDistribution(trades: $trades),
             breakdowns: [
@@ -56,8 +54,8 @@ final readonly class AnalyticsService
                 'risk'           => $this->riskBreakdown(trades: $trades),
                 'direction'      => $this->directionBreakdown(trades: $trades),
                 'order_type'     => $this->orderTypeBreakdown(trades: $trades),
-                'weekday'        => $this->weekdayBreakdown(trades: $trades, timezone: $filter->timezone),
-                'hour'           => $this->hourBreakdown(trades: $trades, timezone: $filter->timezone),
+                'weekday'        => $this->weekdayBreakdown(trades: $trades),
+                'hour'           => $this->hourBreakdown(trades: $trades),
             ],
             management: $this->management(trades: $trades),
             exitEfficiency: $this->exitEfficiency(trades: $trades),
@@ -76,7 +74,7 @@ final readonly class AnalyticsService
     public function trades(ReportFilter $filter): Collection
     {
         return Trade::query()
-            ->with(relations: [
+            ->with([
                 'symbol:id,name',
                 'account',
                 'tags:id,name',
@@ -87,39 +85,13 @@ final readonly class AnalyticsService
                 'stopLossAdjustments',
                 'exits',
             ])
-            ->closed()
             ->forAccount($filter->accountId)
             ->forSymbol($filter->symbolId)
             ->forTag($filter->tagId)
             ->closedBetween($filter->fromUtc, $filter->toUtc)
-            ->orderBy(column: 'closed_at')
+            ->closed()
+            ->orderBy('closed_at')
             ->get();
-    }
-
-    /**
-     * Resolve the report account.
-     *
-     * @param  Collection<int, Trade>  $trades
-     */
-    public function account(ReportFilter $filter, Collection $trades): Account
-    {
-        $account = $filter->accountId !== null
-            ? Account::query()->find($filter->accountId)
-            : $trades->first()?->account;
-
-        if ($account === null) {
-            throw new RuntimeException('Cannot build a report without an account.');
-        }
-
-        return $account;
-    }
-
-    /**
-     * Starting balance for the report account.
-     */
-    public function startingBalance(Account $account): string
-    {
-        return trimTrailingZeros((string) $account->balance);
     }
 
     /**
@@ -128,18 +100,25 @@ final readonly class AnalyticsService
      * @param  Collection<int, Trade>  $trades
      * @return list<EquityPoint>
      */
-    public function equityCurve(Collection $trades, string $startingBalance, string $timezone): array
+    public function equityCurve(Collection $trades): array
     {
+        $startingBalance = number(app(SelectedAccount::class)->account()->balance);
+        $timezone = app(TimezoneContext::class)->get();
+
         $equity = $startingBalance;
         $peak = $startingBalance;
-        $points = [new EquityPoint(
-            label: 'Start',
-            equity: $equity,
-            drawdown: '0',
-            drawdownPercent: '0',
-        )];
+
+        $points = [
+            new EquityPoint(
+                label: 'Start',
+                equity: $equity,
+                drawdown: '0',
+                drawdownPercent: '0',
+            )
+        ];
 
         foreach ($trades as $trade) {
+
             $equity = sum($equity, $trade->net_pnl ?? '0');
 
             if (greaterThan($equity, $peak)) {
@@ -147,9 +126,7 @@ final readonly class AnalyticsService
             }
 
             $drawdown = subtract($peak, $equity);
-            $drawdownPercent = greaterThan($peak, 0)
-                ? Numbers::calculated(divide(multiply($drawdown, 100), $peak))
-                : '0';
+            $drawdownPercent = greaterThan($peak, 0) ? Numbers::calculated(divide(multiply($drawdown, 100), $peak)) : '0';
 
             $points[] = new EquityPoint(
                 label: dateConvert($trade->closed_at, 'M j', 'UTC', $timezone),
@@ -167,23 +144,25 @@ final readonly class AnalyticsService
      *
      * @param  list<EquityPoint>  $equityCurve
      */
-    public function summarize(Collection $trades, array $equityCurve, Account $account): PerformanceSummary
+    public function summarize(Collection $trades, array $equityCurve): PerformanceSummary
     {
+        $account = app(SelectedAccount::class)->account();
         $total = count($trades);
-        $startingBalance = $this->startingBalance(account: $account);
+        $startingBalance = number($account->balance);
+
         $wins = 0;
         $losses = 0;
         $breakevens = 0;
-        $net = '0';
-        $grossProfit = '0';
-        $grossLoss = '0';
-        $rSum = '0';
+        $net = 0;
+        $grossProfit = 0;
+        $grossLoss = 0;
+        $rSum = 0;
         $rCount = 0;
-        $plannedSum = '0';
+        $plannedSum = 0;
         $plannedCount = 0;
-        $maeSum = '0';
+        $maeSum = 0;
         $maeCount = 0;
-        $mfeSum = '0';
+        $mfeSum = 0;
         $mfeCount = 0;
         $holdSum = 0;
         $holdCount = 0;
@@ -195,23 +174,31 @@ final readonly class AnalyticsService
         $movedStopCount = 0;
         $riskFreeCount = 0;
         $partialExitCount = 0;
-        $maxDrawdown = '0';
-        $maxDrawdownPercent = '0';
+        $maxDrawdown = 0;
+        $maxDrawdownPercent = 0;
 
         foreach ($trades as $trade) {
-            $net = sum($net, ($trade->net_pnl ?? '0'));
+
+            $net = sum($net, ($trade->net_pnl ?? 0));
 
             if ($trade->isWin()) {
+
                 $wins++;
-                $grossProfit = sum($grossProfit, ($trade->net_pnl ?? '0'));
+                $grossProfit = sum($grossProfit, ($trade->net_pnl ?? 0));
                 $winStreak++;
                 $lossStreak = 0;
+
+                // 
             } elseif ($trade->isLoss()) {
+
                 $losses++;
-                $grossLoss = sum($grossLoss, $this->absolute(($trade->net_pnl ?? '0')));
+                $grossLoss = sum($grossLoss, $this->absolute(($trade->net_pnl ?? 0)));
                 $lossStreak++;
                 $winStreak = 0;
+
+                // 
             } else {
+
                 $breakevens++;
                 $winStreak = 0;
                 $lossStreak = 0;
@@ -232,32 +219,29 @@ final readonly class AnalyticsService
             }
 
             if ($trade->initial_stop_loss !== null) {
+
                 if ($trade->mae_price !== null) {
-                    try {
-                        $maeSum = sum($maeSum, $this->excursionCalculator->calculate(
-                            direction: $trade->direction,
-                            entryPrice: $trade->entry_price,
-                            initialStopLoss: $trade->initial_stop_loss,
-                            price: $trade->mae_price,
-                        ));
-                        $maeCount++;
-                    } catch (Throwable) {
-                        //
-                    }
+
+                    $maeSum = sum($maeSum, $this->excursionCalculator->calculate(
+                        direction: $trade->direction,
+                        entryPrice: $trade->entry_price,
+                        initialStopLoss: $trade->initial_stop_loss,
+                        price: $trade->mae_price,
+                    ));
+
+                    $maeCount++;
                 }
 
                 if ($trade->mfe_price !== null) {
-                    try {
-                        $mfeSum = sum($mfeSum, $this->excursionCalculator->calculate(
-                            direction: $trade->direction,
-                            entryPrice: $trade->entry_price,
-                            initialStopLoss: $trade->initial_stop_loss,
-                            price: $trade->mfe_price,
-                        ));
-                        $mfeCount++;
-                    } catch (Throwable) {
-                        //
-                    }
+
+                    $mfeSum = sum($mfeSum, $this->excursionCalculator->calculate(
+                        direction: $trade->direction,
+                        entryPrice: $trade->entry_price,
+                        initialStopLoss: $trade->initial_stop_loss,
+                        price: $trade->mfe_price,
+                    ));
+
+                    $mfeCount++;
                 }
             }
 
@@ -278,6 +262,7 @@ final readonly class AnalyticsService
         }
 
         foreach ($equityCurve as $point) {
+
             if (greaterThan($point->drawdown, $maxDrawdown)) {
                 $maxDrawdown = $point->drawdown;
             }
@@ -287,13 +272,9 @@ final readonly class AnalyticsService
             }
         }
 
-        $winRate = $total > 0 ? Numbers::calculated(divide(multiply((string) $wins, 100), (string) $total)) : '0';
-        $avgWin = $wins > 0 ? divide($grossProfit, (string) $wins) : null;
-        $avgLoss = $losses > 0 ? divide($grossLoss, (string) $losses) : null;
-        $profitFactor = greaterThan($grossLoss, 0) ? Numbers::calculated(divide($grossProfit, $grossLoss)) : null;
-        $payoffRatio = $avgWin !== null && $avgLoss !== null && greaterThan($avgLoss, 0)
-            ? Numbers::calculated(divide($avgWin, $avgLoss))
-            : null;
+        $avgWin = $wins > 0 ? divide($grossProfit, $wins) : null;
+        $avgLoss = $losses > 0 ? divide($grossLoss, $losses) : null;
+        $payoffRatio = $avgWin !== null && $avgLoss !== null && greaterThan($avgLoss, 0) ? Numbers::calculated(divide($avgWin, $avgLoss)) : null;
 
         return new PerformanceSummary(
             totalTrades: $total,
@@ -303,10 +284,10 @@ final readonly class AnalyticsService
             netPnl: $net,
             grossProfit: $grossProfit,
             grossLoss: $grossLoss,
-            profitFactor: $profitFactor,
-            winRate: $winRate,
-            avgR: $rCount > 0 ? Numbers::calculated(divide($rSum, (string) $rCount)) : null,
-            expectancy: $total > 0 ? divide($net, (string) $total) : '0',
+            profitFactor: greaterThan($grossLoss, 0) ? Numbers::calculated(divide($grossProfit, $grossLoss)) : null,
+            winRate: $total > 0 ? Numbers::calculated(divide(multiply($wins, 100), $total)) : 0,
+            avgR: $rCount > 0 ? Numbers::calculated(divide($rSum, $rCount)) : null,
+            expectancy: $total > 0 ? divide($net, $total) : 0,
             avgWin: $avgWin,
             avgLoss: $avgLoss,
             payoffRatio: $payoffRatio,
@@ -317,9 +298,9 @@ final readonly class AnalyticsService
             maxWinStreak: $maxWinStreak,
             maxLossStreak: $maxLossStreak,
             currentStreak: $currentStreak,
-            avgMaeR: $maeCount > 0 ? Numbers::calculated(divide($maeSum, (string) $maeCount)) : null,
-            avgMfeR: $mfeCount > 0 ? Numbers::calculated(divide($mfeSum, (string) $mfeCount)) : null,
-            avgPlannedRr: $plannedCount > 0 ? Numbers::calculated(divide($plannedSum, (string) $plannedCount)) : null,
+            avgMaeR: $maeCount > 0 ? Numbers::calculated(divide($maeSum, $maeCount)) : null,
+            avgMfeR: $mfeCount > 0 ? Numbers::calculated(divide($mfeSum, $mfeCount)) : null,
+            avgPlannedRr: $plannedCount > 0 ? Numbers::calculated(divide($plannedSum, $plannedCount)) : null,
             avgHoldSeconds: $holdCount > 0 ? intdiv($holdSum, $holdCount) : null,
             movedStopCount: $movedStopCount,
             riskFreeCount: $riskFreeCount,
@@ -334,12 +315,10 @@ final readonly class AnalyticsService
     public function summary(ReportFilter $filter): PerformanceSummary
     {
         $trades = $this->trades(filter: $filter);
-        $account = $this->account(filter: $filter, trades: $trades);
 
         return $this->summarize(
             trades: $trades,
-            equityCurve: $this->equityCurve(trades: $trades, startingBalance: $this->startingBalance(account: $account), timezone: $filter->timezone),
-            account: $account,
+            equityCurve: $this->equityCurve(trades: $trades),
         );
     }
 
@@ -362,7 +341,6 @@ final readonly class AnalyticsService
             tagId: $filter->tagId,
             fromUtc: $currentFrom,
             toUtc: $currentTo,
-            timezone: $filter->timezone,
         ));
 
         $baselineSummary = $this->summary(filter: new ReportFilter(
@@ -371,7 +349,6 @@ final readonly class AnalyticsService
             tagId: $filter->tagId,
             fromUtc: $baselineFrom,
             toUtc: $baselineTo,
-            timezone: $filter->timezone,
         ));
 
         $metrics = [
@@ -817,8 +794,10 @@ final readonly class AnalyticsService
      * @param  Collection<int, Trade>|array<int, Trade>  $trades
      * @return list<BreakdownRow>
      */
-    public function weekdayBreakdown(Collection $trades, string $timezone): array
+    public function weekdayBreakdown(Collection $trades): array
     {
+        $timezone = app(TimezoneContext::class)->get();
+
         return $this->breakdown(
             trades: $trades,
             key: static fn(Trade $trade): string => dateConvert($trade->closed_at, 'D', 'UTC', $timezone),
@@ -830,8 +809,10 @@ final readonly class AnalyticsService
      * @param  Collection<int, Trade>|array<int, Trade>  $trades
      * @return list<BreakdownRow>
      */
-    public function hourBreakdown(Collection $trades, string $timezone): array
+    public function hourBreakdown(Collection $trades): array
     {
+        $timezone = app(TimezoneContext::class)->get();
+
         return $this->breakdown(
             trades: $trades,
             key: static fn(Trade $trade): string => dateConvert($trade->closed_at, 'H:00', 'UTC', $timezone),

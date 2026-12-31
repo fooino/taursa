@@ -85,7 +85,6 @@
                 :tag-id="$reportFilter->tagId"
                 :from-utc="$reportFilter->fromUtc"
                 :to-utc="$reportFilter->toUtc"
-                :timezone="$reportFilter->timezone"
                 :baseline-days="$baselineDays"
                 lazy
             />
@@ -96,7 +95,6 @@
                 :tag-id="$reportFilter->tagId"
                 :from-utc="$reportFilter->fromUtc"
                 :to-utc="$reportFilter->toUtc"
-                :timezone="$reportFilter->timezone"
                 :baseline-days="$baselineDays"
                 lazy
             />
@@ -107,7 +105,6 @@
                 :tag-id="$reportFilter->tagId"
                 :from-utc="$reportFilter->fromUtc"
                 :to-utc="$reportFilter->toUtc"
-                :timezone="$reportFilter->timezone"
                 :baseline-days="$baselineDays"
                 lazy
             />
@@ -118,7 +115,6 @@
                 :tag-id="$reportFilter->tagId"
                 :from-utc="$reportFilter->fromUtc"
                 :to-utc="$reportFilter->toUtc"
-                :timezone="$reportFilter->timezone"
                 :baseline-days="$baselineDays"
                 lazy
             />
@@ -129,7 +125,6 @@
                 :tag-id="$reportFilter->tagId"
                 :from-utc="$reportFilter->fromUtc"
                 :to-utc="$reportFilter->toUtc"
-                :timezone="$reportFilter->timezone"
                 :baseline-days="$baselineDays"
                 lazy
             />

@@ -7,7 +7,6 @@ use App\Models\Symbol;
 use App\Models\Tag;
 use App\Services\Analytics\AnalyticsService;
 use App\Support\Accounts\SelectedAccount;
-use App\Support\Timezone\TimezoneContext;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
@@ -53,10 +52,6 @@ final class Index extends Component
         $validated = $this->doValidation();
         $selectedAccount = app(SelectedAccount::class)->account();
 
-        if ($selectedAccount === null) {
-            return view(view: 'livewire.analytics.empty')->title('Analytics');
-        }
-
         $fromUtc = $validated['from'] === null ? null : localDayStartUtc(date: $validated['from']);
         $toUtc = $validated['to'] === null ? null : utcAddDays(value: localDayStartUtc(date: $validated['to']), days: 1);
 
@@ -66,7 +61,6 @@ final class Index extends Component
             tagId: $validated['tag'],
             fromUtc: $fromUtc,
             toUtc: $toUtc,
-            timezone: app(TimezoneContext::class)->get(),
         );
 
         $summary = app(AnalyticsService::class)->summary(filter: $filter);

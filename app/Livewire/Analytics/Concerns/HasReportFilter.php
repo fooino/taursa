@@ -16,8 +16,6 @@ trait HasReportFilter
 
     public string|null $toUtc = null;
 
-    public string $timezone = 'UTC';
-
     public int $baselineDays = 30;
 
     protected function filter(): ReportFilter
@@ -28,7 +26,6 @@ trait HasReportFilter
             tagId: $this->tagId,
             fromUtc: $this->fromUtc,
             toUtc: $this->toUtc,
-            timezone: $this->timezone,
         );
     }
 }

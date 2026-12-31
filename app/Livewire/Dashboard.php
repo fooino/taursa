@@ -8,7 +8,6 @@ use App\Models\Trade;
 use App\Services\Analytics\AnalyticsService;
 use App\Services\Analytics\ChartData;
 use App\Support\Accounts\SelectedAccount;
-use App\Support\Timezone\TimezoneContext;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -39,7 +38,6 @@ final class Dashboard extends Component
         $accountId = $selectedAccount->id;
         $report = app(AnalyticsService::class)->build(filter: new ReportFilter(
             accountId: $accountId,
-            timezone: app(TimezoneContext::class)->get(),
         ));
 
         return view(view: 'livewire.dashboard', data: [

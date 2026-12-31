@@ -13,6 +13,7 @@ use App\Models\Tag;
 use App\Models\Trade;
 use App\Models\User;
 use App\Services\Analytics\AnalyticsService;
+use App\Support\Accounts\SelectedAccount;
 use Livewire\Livewire;
 
 function analyticsFixture(): array
@@ -91,7 +92,7 @@ describe('Analytics service', function (): void {
     it('it aggregates the performance summary from closed trades', function (): void {
         ['account' => $account, 'tag' => $tag] = analyticsFixture();
 
-        $report = app(AnalyticsService::class)->build(filter: new ReportFilter(timezone: 'UTC'));
+        $report = app(AnalyticsService::class)->build(filter: new ReportFilter(accountId: $account->id));
         $summary = $report->summary;
 
         expect($summary->totalTrades)->toBe(3)
@@ -131,20 +132,26 @@ describe('Analytics service', function (): void {
     });
 
     it('it filters reports by account, tag and closed date', function (): void {
-        ['tag' => $tag] = analyticsFixture();
+        ['account' => $account, 'tag' => $tag] = analyticsFixture();
         $otherAccount = Account::factory()->create(['balance' => '5000']);
 
-        $tagReport = app(AnalyticsService::class)->build(filter: new ReportFilter(tagId: $tag->id, timezone: 'UTC'));
+        app(SelectedAccount::class)->set($account);
+
+        $tagReport = app(AnalyticsService::class)->build(filter: new ReportFilter(accountId: $account->id, tagId: $tag->id));
         expect($tagReport->summary->totalTrades)->toBe(1);
 
-        $emptyReport = app(AnalyticsService::class)->build(filter: new ReportFilter(accountId: $otherAccount->id, timezone: 'UTC'));
+        app(SelectedAccount::class)->set($otherAccount);
+
+        $emptyReport = app(AnalyticsService::class)->build(filter: new ReportFilter(accountId: $otherAccount->id));
         expect($emptyReport->summary->totalTrades)->toBe(0)
             ->and($emptyReport->summary->startingBalance)->toBe('5000');
 
+        app(SelectedAccount::class)->set($account);
+
         $dateReport = app(AnalyticsService::class)->build(filter: new ReportFilter(
+            accountId: $account->id,
             fromUtc: '2026-12-02 00:00:00',
             toUtc: '2026-12-03 00:00:00',
-            timezone: 'UTC',
         ));
         expect($dateReport->summary->totalTrades)->toBe(1)
             ->and($dateReport->summary->netPnl)->toBe('-50');
@@ -197,7 +204,7 @@ describe('Analytics service', function (): void {
         }
 
         $report = app(AnalyticsService::class)->build(
-            filter: new ReportFilter(timezone: 'UTC'),
+            filter: new ReportFilter(accountId: $account->id),
         );
 
         expect($report->exitEfficiency->total)->toBe(6)
@@ -229,9 +236,9 @@ describe('Analytics service', function (): void {
 
         $comparison = app(AnalyticsService::class)->compare(
             filter: new ReportFilter(
+                accountId: $account->id,
                 fromUtc: '2026-12-05 00:00:00',
                 toUtc: '2026-12-10 00:00:00',
-                timezone: 'UTC',
             ),
             baselineDays: 30,
         );
