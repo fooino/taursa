@@ -8,8 +8,6 @@ use App\Domain\Exceptions\InvalidStatementException;
 use App\Models\Account;
 use App\Support\Accounts\SelectedAccount;
 use App\Services\Imports\Mt5\Mt5StatementImporter;
-use Fooino\Core\Facades\Date as FooinoDate;
-use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
@@ -25,16 +23,14 @@ final class Create extends Component
 
     public TemporaryUploadedFile|null $statement = null;
 
-    public string|null $account_id = null;
+    public int|null $account_id = null;
 
-    public string|null $statement_timezone = null;
+    public int|null $statement_utc_offset = null;
 
-    public bool $includeCancelledOrders = true;
+    public bool $includeCancelledOrders = false;
 
-    /** @var array<string, mixed>|null */
     public array|null $preview = null;
 
-    /** @var array<string, mixed>|null */
     public array|null $result = null;
 
     public string $stage = 'upload';
@@ -44,7 +40,7 @@ final class Create extends Component
      */
     public function mount(): void
     {
-        $this->account_id = (string) (app(SelectedAccount::class)->id() ?? Account::query()->orderedByPriority()->value('id') ?? '');
+        $this->account_id = app(SelectedAccount::class)->id() ?? Account::query()->orderedByPriority()->value('id') ?? null;
     }
 
     /**
@@ -55,21 +51,29 @@ final class Create extends Component
         $validated = $this->doValidation();
 
         $this->account_id = $validated['account_id'];
-        $this->statement_timezone = $validated['statement_timezone'];
+        $this->statement_utc_offset = $validated['statement_utc_offset'];
 
         try {
+
             $preview = app(Mt5StatementImporter::class)->analyze(
                 contents: $this->contents(),
-                accountId: (int) $validated['account_id'],
-                statementTimezone: $validated['statement_timezone'],
+                accountId: $validated['account_id'],
+                statementUtcOffset: (float) $validated['statement_utc_offset'],
                 includeCancelledOrders: $this->includeCancelledOrders,
             );
+
+            //
         } catch (InvalidStatementException $exception) {
+
             $this->addError(name: 'statement', message: $exception->getMessage());
 
             return;
+
+            //
         } catch (Throwable $exception) {
+
             report($exception);
+
             $this->addError(name: 'statement', message: 'The statement could not be analyzed. Is this an MT5 HTML trade history report?');
 
             return;
@@ -85,8 +89,8 @@ final class Create extends Component
      */
     private function doValidation(): array
     {
-        $this->account_id = (string) prepareInput(value: $this->account_id, config: ['nullOnZero' => true]);
-        $this->statement_timezone = prepareInput(value: $this->statement_timezone);
+        $this->account_id = prepareInput(value: $this->account_id, config: ['nullOnZero' => true]);
+        $this->statement_utc_offset = prepareInput(value: $this->statement_utc_offset);
 
         return $this->validate([
             'statement' => [
@@ -100,14 +104,10 @@ final class Create extends Component
                 'integer',
                 Rule::exists(table: 'accounts', column: 'id'),
             ],
-            'statement_timezone' => [
+            'statement_utc_offset' => [
                 'required',
-                'string',
-                function (string $attribute, mixed $value, Closure $fail): void {
-                    if (!is_string($value) || !FooinoDate::validateTimezone(timezone: $value)) {
-                        $fail('Choose a valid timezone for the statement timestamps.');
-                    }
-                },
+                'integer',
+                'between:-12,14',
             ],
             'includeCancelledOrders' => [
                 'boolean',
@@ -125,18 +125,25 @@ final class Create extends Component
         }
 
         try {
+
             $result = app(ImportMt5StatementAction::class)->execute(
                 contents: $this->contents(),
                 accountId: (int) $this->account_id,
-                statementTimezone: $this->statement_timezone,
+                statementUtcOffset: (float) $this->statement_utc_offset,
                 includeCancelledOrders: $this->includeCancelledOrders,
                 originalFilename: $this->statement?->getClientOriginalName() ?? 'statement.html',
             );
+
+            // 
         } catch (InvalidStatementException $exception) {
+
             $this->addError(name: 'statement', message: $exception->getMessage());
 
             return;
+
+            // 
         } catch (Throwable $exception) {
+
             report($exception);
             $this->addError(name: 'statement', message: 'The import failed before writing any trades. Check the file and try again.');
 
@@ -176,16 +183,13 @@ final class Create extends Component
      */
     public function render(): View
     {
-        return view(view: 'livewire.imports.create', data: [
-            'accounts'  => Account::query()->orderedByPriority()->get(['id', 'name', 'client_id']),
-            'timezones' => [
-                'UTC'              => 'UTC',
-                'Asia/Tehran'      => 'Asia/Tehran',
-                'Europe/Athens'    => 'Europe/Athens',
-                'Europe/London'    => 'Europe/London',
-                'America/New_York' => 'America/New_York',
-            ],
-        ])->title('Import statement');
+        return view(
+            view: 'livewire.imports.create',
+            data: [
+                'accounts' => Account::query()->orderedByPriority()->get(['id', 'name', 'client_id']),
+            ]
+        )
+            ->title('Import statement');
     }
 
     /**

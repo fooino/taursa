@@ -25,12 +25,13 @@ final class ImportBatch extends Model
     protected function casts(): array
     {
         return [
-            'source'         => TradeSource::class,
-            'status'         => ImportStatus::class,
-            'imported_count' => 'integer',
-            'updated_count'  => 'integer',
-            'skipped_count'  => 'integer',
-            'meta'           => 'array',
+            'source'               => TradeSource::class,
+            'status'               => ImportStatus::class,
+            'statement_utc_offset' => 'float',
+            'imported_count'       => 'integer',
+            'updated_count'        => 'integer',
+            'skipped_count'        => 'integer',
+            'meta'                 => 'array',
         ];
     }
 

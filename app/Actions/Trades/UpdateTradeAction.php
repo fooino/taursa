@@ -6,7 +6,6 @@ use App\Domain\Data\TradeData;
 use App\Domain\Services\SyncTradeEmotions;
 use App\Domain\Services\SyncTradeTags;
 use App\Models\Trade;
-use App\Services\Accounts\AccountBalanceService;
 use App\Services\Trades\TradeResultService;
 use Illuminate\Support\Facades\DB;
 
@@ -16,7 +15,6 @@ final readonly class UpdateTradeAction
         private SyncTradeTags $syncTradeTags,
         private SyncTradeEmotions $syncTradeEmotions,
         private TradeResultService $tradeResult,
-        private AccountBalanceService $balanceService,
     ) {}
 
     /**
@@ -25,17 +23,11 @@ final readonly class UpdateTradeAction
     public function execute(Trade $trade, TradeData $data): Trade
     {
         return DB::transaction(function () use ($trade, $data): Trade {
+
             $locked = Trade::query()->lockForUpdate()->findOrFail($trade->id);
+
             $locked->loadMissing(relations: ['account']);
             $account = $locked->account;
-
-            if ($account === null) {
-                return $locked;
-            }
-
-            if ($locked->balance_at_entry === null || $locked->opened_at?->ne($data->openedAt)) {
-                $locked->balance_at_entry = $this->balanceService->balanceAt(account: $account, at: $data->openedAt);
-            }
 
             $hasStopAdjustments = $locked->stopLossAdjustments()->exists();
             $hasTakeProfitAdjustments = $locked->takeProfitAdjustments()->exists();
@@ -61,11 +53,21 @@ final readonly class UpdateTradeAction
             ]);
 
             $this->syncTradeTags->execute(trade: $locked, tagIds: $data->tagIds);
+
             $this->syncTradeEmotions->execute(trade: $locked, beforeIds: $data->emotionIdsBefore, afterIds: $data->emotionIdsAfter);
 
             $locked->update($this->tradeResult->calculate(trade: $locked));
 
-            return $locked->refresh()->load(relations: ['account', 'symbol', 'exits', 'adjustments', 'tags', 'attachments']);
-        }, attempts: 3);
+            return $locked
+                ->refresh()
+                ->load(relations: [
+                    'account',
+                    'symbol',
+                    'exits',
+                    'adjustments',
+                    'tags',
+                    'attachments'
+                ]);
+        });
     }
 }

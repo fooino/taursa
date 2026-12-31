@@ -56,7 +56,7 @@ describe('MT5 import', function (): void {
         $preview = $importer->analyze(
             contents: $contents,
             accountId: $account->id,
-            statementTimezone: 'Asia/Tehran',
+            statementUtcOffset: 3.5,
             includeCancelledOrders: true,
         );
 
@@ -70,7 +70,7 @@ describe('MT5 import', function (): void {
         $result = app(ImportMt5StatementAction::class)->execute(
             contents: $contents,
             accountId: $account->id,
-            statementTimezone: 'Asia/Tehran',
+            statementUtcOffset: 3.5,
             includeCancelledOrders: true,
             originalFilename: 'statement.html',
         );
@@ -109,7 +109,7 @@ describe('MT5 import', function (): void {
         app(ImportMt5StatementAction::class)->execute(
             contents: mt5Fixture(),
             accountId: $account->id,
-            statementTimezone: 'Asia/Tehran',
+            statementUtcOffset: 3.5,
             includeCancelledOrders: true,
             originalFilename: 'statement.html',
         );
@@ -117,7 +117,7 @@ describe('MT5 import', function (): void {
         $result = app(ImportMt5StatementAction::class)->execute(
             contents: mt5Fixture(),
             accountId: $account->id,
-            statementTimezone: 'Asia/Tehran',
+            statementUtcOffset: 3.5,
             includeCancelledOrders: true,
             originalFilename: 'statement.html',
         );

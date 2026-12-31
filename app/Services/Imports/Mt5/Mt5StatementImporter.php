@@ -12,7 +12,6 @@ use App\Domain\Data\Import\PreparedImport;
 use App\Domain\Data\Import\PreparedTrade;
 use App\Domain\Data\TradeData;
 use App\Domain\Data\TradeExitInput;
-use App\Domain\Exceptions\InvalidStatementException;
 use App\Enums\ImportStatus;
 use App\Enums\OrderType;
 use App\Enums\TradeSource;
@@ -24,7 +23,6 @@ use App\Models\Symbol;
 use App\Models\Trade;
 use DateTimeImmutable;
 use DateTimeZone;
-use Fooino\Core\Facades\Date as FooinoDate;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -41,13 +39,14 @@ final readonly class Mt5StatementImporter
     public function analyze(
         string $contents,
         int $accountId,
-        string $statementTimezone,
+        float $statementUtcOffset,
         bool $includeCancelledOrders,
     ): ImportPreview {
+
         $prepared = $this->prepare(
             contents: $contents,
             accountId: $accountId,
-            statementTimezone: $statementTimezone,
+            statementUtcOffset: $statementUtcOffset,
             includeCancelledOrders: $includeCancelledOrders,
         );
 
@@ -73,7 +72,7 @@ final readonly class Mt5StatementImporter
             firstOpenedAtUtc: $prepared->firstOpenedAtUtc,
             lastClosedAtUtc: $prepared->lastClosedAtUtc,
             accountId: $accountId,
-            statementTimezone: $statementTimezone,
+            statementUtcOffset: $statementUtcOffset,
             includeCancelledOrders: $includeCancelledOrders,
         );
     }
@@ -84,26 +83,27 @@ final readonly class Mt5StatementImporter
     public function import(
         string $contents,
         int $accountId,
-        string $statementTimezone,
+        float $statementUtcOffset,
         bool $includeCancelledOrders,
         string $originalFilename,
     ): ImportResult {
+
         $prepared = $this->prepare(
             contents: $contents,
             accountId: $accountId,
-            statementTimezone: $statementTimezone,
+            statementUtcOffset: $statementUtcOffset,
             includeCancelledOrders: $includeCancelledOrders,
         );
 
         $batch = ImportBatch::query()->create([
-            'account_id'         => $accountId,
-            'source'             => TradeSource::Mt5Html,
-            'original_filename'  => Str::limit($originalFilename, 250, ''),
-            'status'             => ImportStatus::Pending,
-            'statement_timezone' => $statementTimezone,
-            'statement_from'     => $prepared->firstOpenedAtUtc,
-            'statement_to'       => $prepared->lastClosedAtUtc,
-            'meta'               => [
+            'account_id'           => $accountId,
+            'source'               => TradeSource::Mt5Html,
+            'original_filename'    => Str::limit($originalFilename, 250, ''),
+            'status'               => ImportStatus::Pending,
+            'statement_utc_offset' => $statementUtcOffset,
+            'statement_from'       => $prepared->firstOpenedAtUtc,
+            'statement_to'         => $prepared->lastClosedAtUtc,
+            'meta'                 => [
                 'account_holder'     => $prepared->header->accountHolder,
                 'account_number'     => $prepared->header->accountNumber,
                 'company'            => $prepared->header->company,
@@ -122,6 +122,7 @@ final readonly class Mt5StatementImporter
         $warnings = $prepared->warnings;
 
         foreach ($prepared->trades as $preparedTrade) {
+
             if ($preparedTrade->duplicate) {
                 $duplicates++;
 
@@ -129,6 +130,7 @@ final readonly class Mt5StatementImporter
             }
 
             try {
+                
                 $trade = $this->createTradeAction->execute(
                     data: $preparedTrade->data,
                     exit: $preparedTrade->exit,
@@ -186,21 +188,16 @@ final readonly class Mt5StatementImporter
     private function prepare(
         string $contents,
         int $accountId,
-        string $statementTimezone,
+        float $statementUtcOffset,
         bool $includeCancelledOrders,
     ): PreparedImport {
-        if (!FooinoDate::validateTimezone(timezone: $statementTimezone)) {
-            throw new InvalidStatementException(message: 'Choose a valid statement timezone.');
-        }
 
-        $account = Account::query()->find($accountId);
-
-        if ($account === null) {
-            throw new InvalidStatementException(message: 'Choose an existing account to import into.');
-        }
+        $account = Account::query()->findOrFail($accountId);
 
         $statement = $this->parser->parse(contents: $contents);
+
         $symbols = $this->symbolMap();
+
         $ordersByTicket = [];
 
         foreach ($statement->orders as $order) {
@@ -227,6 +224,7 @@ final readonly class Mt5StatementImporter
         }
 
         foreach ($statement->positions as $position) {
+
             $symbol = $symbols[$this->normalizeSymbol(name: $position->symbol)] ?? null;
 
             if ($symbol === null) {
@@ -236,6 +234,7 @@ final readonly class Mt5StatementImporter
             }
 
             if ($symbol->contractSizeFor(companyId: $account->company_id) === null) {
+
                 $unresolved[] = $position->symbol;
                 $warnings[] = sprintf(
                     'Symbol %s has no contract size for the account company.',
@@ -250,7 +249,7 @@ final readonly class Mt5StatementImporter
                 entryOrder: $ordersByTicket[$position->ticket] ?? null,
                 account: $account,
                 symbol: $symbol,
-                timezone: $statementTimezone,
+                utcOffset: $statementUtcOffset,
                 warnings: $warnings,
             );
 
@@ -291,7 +290,7 @@ final readonly class Mt5StatementImporter
                     order: $order,
                     account: $account,
                     symbol: $symbol,
-                    timezone: $statementTimezone,
+                    utcOffset: $statementUtcOffset,
                     warnings: $warnings,
                 );
 
@@ -302,8 +301,10 @@ final readonly class Mt5StatementImporter
         }
 
         $duplicateIds = Trade::query()
-            ->where(column: (new Trade)->qualifyColumn(column: 'source'), value: TradeSource::Mt5Html->value)
-            ->whereIn(column: (new Trade)->qualifyColumn(column: 'external_id'), values: array_map(static fn(PreparedTrade $trade): string => $trade->externalId, $trades))
+            ->withSourceAndExternalIds(
+                source: TradeSource::Mt5Html,
+                externalIds: array_map(static fn(PreparedTrade $trade): string => $trade->externalId, $trades),
+            )
             ->pluck((new Trade)->qualifyColumn(column: 'external_id'))
             ->all();
 
@@ -368,11 +369,12 @@ final readonly class Mt5StatementImporter
         ParsedOrder|null $entryOrder,
         Account $account,
         Symbol $symbol,
-        string $timezone,
+        float $utcOffset,
         array &$warnings,
     ): PreparedTrade|null {
-        $openedAt = $this->toUtc(local: $position->openedAtLocal, timezone: $timezone);
-        $closedAt = $this->toUtc(local: $position->closedAtLocal, timezone: $timezone);
+
+        $openedAt = $this->toUtc(local: $position->openedAtLocal, utcOffset: $utcOffset);
+        $closedAt = $this->toUtc(local: $position->closedAtLocal, utcOffset: $utcOffset);
 
         if ($openedAt === null || $closedAt === null) {
             $warnings[] = sprintf('Skipped position %s because its timestamps could not be parsed.', $position->ticket);
@@ -444,10 +446,10 @@ final readonly class Mt5StatementImporter
         ParsedOrder $order,
         Account $account,
         Symbol $symbol,
-        string $timezone,
+        float $utcOffset,
         array &$warnings,
     ): PreparedTrade|null {
-        $openedAt = $this->toUtc(local: $order->openedAtLocal, timezone: $timezone);
+        $openedAt = $this->toUtc(local: $order->openedAtLocal, utcOffset: $utcOffset);
 
         if ($openedAt === null) {
             $warnings[] = sprintf('Skipped order %s because its open time could not be parsed.', $order->ticket);
@@ -463,7 +465,7 @@ final readonly class Mt5StatementImporter
 
         $closedAt = $order->changedAtLocal === null
             ? null
-            : $this->toUtc(local: $order->changedAtLocal, timezone: $timezone);
+            : $this->toUtc(local: $order->changedAtLocal, utcOffset: $utcOffset);
 
         $status = in_array($order->state, ['expired', 'rejected'], true)
             ? TradeStatus::NotFilled
@@ -514,7 +516,7 @@ final readonly class Mt5StatementImporter
      */
     private function detectCompany(string $name): Company|null
     {
-        $name = trim($name);
+        $name = rtrim(trim($name), '.');
 
         if ($name === '') {
             return null;
@@ -553,22 +555,30 @@ final readonly class Mt5StatementImporter
     }
 
     /**
-     * Convert a statement wall-clock timestamp into UTC.
+     * Convert a statement wall-clock timestamp into UTC using a fixed hour offset.
      */
-    private function toUtc(string $local, string $timezone): string|null
+    private function toUtc(string $local, float $utcOffset): string|null
     {
         try {
             $parsed = DateTimeImmutable::createFromFormat(
                 format: 'Y.m.d H:i:s',
                 datetime: $local,
-                timezone: new DateTimeZone($timezone),
+                timezone: new DateTimeZone('UTC'),
             );
         } catch (Throwable) {
             return null;
         }
 
-        return $parsed instanceof DateTimeImmutable
-            ? $parsed->setTimezone(new DateTimeZone('UTC'))->format(STANDARD_DATE_TIME_FORMAT)
-            : null;
+        if (!$parsed instanceof DateTimeImmutable) {
+            return null;
+        }
+
+        $offsetSeconds = (int) round((float) multiply($utcOffset, 3600));
+
+        if ($offsetSeconds === 0) {
+            return $parsed->format(STANDARD_DATE_TIME_FORMAT);
+        }
+
+        return $parsed->modify(sprintf('%+d seconds', -$offsetSeconds))->format(STANDARD_DATE_TIME_FORMAT);
     }
 }

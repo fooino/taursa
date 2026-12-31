@@ -28,8 +28,9 @@ describe('Import UI', function (): void {
         $file = UploadedFile::fake()->createWithContent('statement.html', (string) file_get_contents(base_path('tests/Fixtures/mt5/statement.html')));
 
         Livewire::test(ImportCreate::class)
-            ->set('account_id', (string) $account->id)
-            ->set('statement_timezone', 'Asia/Tehran')
+            ->set('account_id', $account->id)
+            ->set('statement_utc_offset', 3)
+            ->set('includeCancelledOrders', true)
             ->set('statement', $file)
             ->call('analyze')
             ->assertHasNoErrors()

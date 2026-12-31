@@ -23,7 +23,7 @@ final readonly class ImportPreview
         public string|null $firstOpenedAtUtc,
         public string|null $lastClosedAtUtc,
         public int $accountId,
-        public string $statementTimezone,
+        public float $statementUtcOffset,
         public bool $includeCancelledOrders,
     ) {}
 
@@ -52,7 +52,7 @@ final readonly class ImportPreview
             'first_opened_at_utc'      => $this->firstOpenedAtUtc === null ? null : $this->firstOpenedAtUtc . ' UTC',
             'last_closed_at_utc'       => $this->lastClosedAtUtc === null ? null : $this->lastClosedAtUtc . ' UTC',
             'account_id'               => $this->accountId,
-            'statement_timezone'       => $this->statementTimezone,
+            'statement_utc_offset'     => $this->statementUtcOffset,
             'include_cancelled_orders' => $this->includeCancelledOrders,
         ];
     }

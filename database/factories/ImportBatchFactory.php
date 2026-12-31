@@ -23,18 +23,18 @@ final class ImportBatchFactory extends Factory
     public function definition(): array
     {
         return [
-            'account_id'         => Account::factory(),
-            'source'             => TradeSource::Manual,
-            'original_filename'  => fake()->word() . '.html',
-            'status'             => ImportStatus::Pending,
-            'statement_timezone' => 'UTC',
-            'statement_from'     => null,
-            'statement_to'       => null,
-            'imported_count'     => 0,
-            'updated_count'      => 0,
-            'skipped_count'      => 0,
-            'error_message'      => null,
-            'meta'               => null,
+            'account_id'           => Account::factory(),
+            'source'               => TradeSource::Manual,
+            'original_filename'    => fake()->word() . '.html',
+            'status'               => ImportStatus::Pending,
+            'statement_utc_offset' => 0,
+            'statement_from'       => null,
+            'statement_to'         => null,
+            'imported_count'       => 0,
+            'updated_count'        => 0,
+            'skipped_count'        => 0,
+            'error_message'        => null,
+            'meta'                 => null,
         ];
     }
 }

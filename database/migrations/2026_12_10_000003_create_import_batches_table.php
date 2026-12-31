@@ -18,7 +18,7 @@ return new class extends Migration
             $table->enum(column: 'source', allowed: TradeSource::cases());
             $table->string(column: 'original_filename', length: 255);
             $table->enum(column: 'status', allowed: ImportStatus::cases())->default(value: ImportStatus::Pending->value);
-            $table->string(column: 'statement_timezone', length: 64)->nullable();
+            $table->decimal(column: 'statement_utc_offset', total: 4, places: 2)->nullable();
             $table->dateTime(column: 'statement_from')->nullable();
             $table->dateTime(column: 'statement_to')->nullable();
 

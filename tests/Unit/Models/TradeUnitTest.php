@@ -298,6 +298,36 @@ describe('Trade model', function (): void {
             ->and(Trade::query()->withStatus(null)->count())->toBe(2);
     });
 
+    it('filters trades by source and external ids', function (): void {
+
+        $match = Trade::factory()->create([
+            'source'      => TradeSource::Mt5Html,
+            'external_id' => 'position:1',
+        ]);
+
+        Trade::factory()->create([
+            'source'      => TradeSource::Manual,
+            'external_id' => 'position:2',
+        ]);
+
+        Trade::factory()->create([
+            'source'      => TradeSource::Mt5Html,
+            'external_id' => 'position:3',
+        ]);
+
+        expect(
+            Trade::query()
+                ->withSourceAndExternalIds(source: TradeSource::Mt5Html, externalIds: ['position:1', 'position:2'])
+                ->pluck('id')
+                ->all()
+        )->toBe([$match->id])
+            ->and(
+                Trade::query()
+                    ->withSourceAndExternalIds(source: TradeSource::Mt5Html, externalIds: [])
+                    ->count()
+            )->toBe(0);
+    });
+
     it('filters open and closed trades', function (): void {
 
         $open = Trade::factory()->create();

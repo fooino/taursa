@@ -18,25 +18,25 @@ describe('Import batch model', function (): void {
         $account = Account::factory()->create();
 
         $batch = ImportBatch::factory()->create([
-            'account_id'         => $account->id,
-            'source'             => TradeSource::Mt5Html,
-            'original_filename'  => 'statement.html',
-            'status'             => ImportStatus::Completed,
-            'statement_timezone' => 'Europe/London',
-            'statement_from'     => '2026-12-01 00:00:00',
-            'statement_to'       => '2026-12-10 00:00:00',
-            'imported_count'     => 12,
-            'updated_count'      => 3,
-            'skipped_count'      => 1,
-            'error_message'      => null,
-            'meta'               => ['rows' => 16],
+            'account_id'           => $account->id,
+            'source'               => TradeSource::Mt5Html,
+            'original_filename'    => 'statement.html',
+            'status'               => ImportStatus::Completed,
+            'statement_utc_offset' => -5.5,
+            'statement_from'       => '2026-12-01 00:00:00',
+            'statement_to'         => '2026-12-10 00:00:00',
+            'imported_count'       => 12,
+            'updated_count'        => 3,
+            'skipped_count'        => 1,
+            'error_message'        => null,
+            'meta'                 => ['rows' => 16],
         ]);
 
         expect($batch->account_id)->toBe($account->id)
             ->and($batch->source)->toBe(TradeSource::Mt5Html)
             ->and($batch->original_filename)->toBe('statement.html')
             ->and($batch->status)->toBe(ImportStatus::Completed)
-            ->and($batch->statement_timezone)->toBe('Europe/London')
+            ->and($batch->statement_utc_offset)->toBe(-5.5)
             ->and($batch->statement_from)->toBeString()
             ->and($batch->statement_from)->toBe('2026-12-01 00:00:00')
             ->and($batch->statement_to)->toBeString()

@@ -221,8 +221,10 @@ final readonly class Mt5HtmlStatementParser implements StatementParser
         $swapIndex = $this->index(indexes: $indexes, key: 'swap');
         $profitIndex = $this->index(indexes: $indexes, key: 'profit');
 
-        if ($positionIndex === null || $symbolIndex === null || $typeIndex === null || $volumeIndex === null
-            || $openTimeIndex === null || $closeTimeIndex === null || $entryPriceIndex === null || $exitPriceIndex === null) {
+        if (
+            $positionIndex === null || $symbolIndex === null || $typeIndex === null || $volumeIndex === null
+            || $openTimeIndex === null || $closeTimeIndex === null || $entryPriceIndex === null || $exitPriceIndex === null
+        ) {
             throw new InvalidStatementException(message: 'The MT5 positions table has an unsupported column layout.');
         }
 
@@ -239,8 +241,10 @@ final readonly class Mt5HtmlStatementParser implements StatementParser
         $openedAt = $this->cell(cells: $cells, index: $openTimeIndex);
         $closedAt = $this->cell(cells: $cells, index: $closeTimeIndex);
 
-        if (!ctype_digit($ticket) || $symbol === '' || $direction === null || $volume === null || $entryPrice === null || $exitPrice === null
-            || preg_match(self::DATE_PATTERN, $openedAt) !== 1 || preg_match(self::DATE_PATTERN, $closedAt) !== 1) {
+        if (
+            !ctype_digit($ticket) || $symbol === '' || $direction === null || $volume === null || $entryPrice === null || $exitPrice === null
+            || preg_match(self::DATE_PATTERN, $openedAt) !== 1 || preg_match(self::DATE_PATTERN, $closedAt) !== 1
+        ) {
             return null;
         }
 
@@ -458,11 +462,7 @@ final readonly class Mt5HtmlStatementParser implements StatementParser
             return null;
         }
 
-        try {
-            return trimTrailingZeros($value);
-        } catch (\Throwable) {
-            return null;
-        }
+        return trimTrailingZeros($value);
     }
 
     /**

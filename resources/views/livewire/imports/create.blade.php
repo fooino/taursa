@@ -25,7 +25,6 @@
                 <div class="border-b border-line px-5 py-4">
                     <p class="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand">Input</p>
                     <h2 class="mt-1 text-base font-semibold tracking-[-0.02em] text-ink">HTML statement only</h2>
-                    <p class="mt-1 text-[12px] leading-5 text-muted">No CSV, Excel or live broker connection. This keeps the import predictable.</p>
                 </div>
 
                 <div class="space-y-5 p-5">
@@ -45,15 +44,11 @@
                         <x-ui.select name="account_id" label="Import into account" wire:model="account_id" required>
                             <option value="">Choose account</option>
                             @foreach ($accounts as $account)
-                                <option value="{{ $account->id }}">{{ $account->name }} · {{ $account->client_id }}</option>
+                                <option value="{{ $account->id }}">{{ $account->label() }}</option>
                             @endforeach
                         </x-ui.select>
 
-                        <x-ui.select name="statement_timezone" label="Statement timezone" wire:model="statement_timezone" hint="MT5 timestamps are broker server time, not your browser time." required>
-                            @foreach ($timezones as $value => $label)
-                                <option value="{{ $value }}">{{ $label }}</option>
-                            @endforeach
-                        </x-ui.select>
+                        <x-ui.input name="statement_utc_offset" label="Server time offset (hours)" wire:model="statement_utc_offset" inputmode="numeric" placeholder="2" hint="Whole-hour difference between broker server time and UTC, as a signed number. Example: 2 or -5." required />
                     </div>
 
                     <label class="flex cursor-pointer items-start gap-3 border border-line bg-canvas p-4">
@@ -81,9 +76,9 @@
                     </ol>
                 </x-ui.card>
 
-                <x-ui.card title="Timezone check" description="Broker server time is not always UTC.">
+                <x-ui.card title="Time offset check" description="Broker server time is not always UTC.">
                     <p class="text-[12px] leading-5 text-muted">
-                        Check your broker's server timezone before importing. The preview shows the converted UTC range so you can verify it.
+                        Enter your broker's server time difference from UTC as a signed number, for example 2 or -5. The preview shows the converted UTC range so you can verify it.
                     </p>
                 </x-ui.card>
             </aside>
@@ -127,8 +122,8 @@
                             <dd class="tabular text-muted">{{ $preview['duplicate_count'] }}</dd>
                         </div>
                         <div class="flex items-center justify-between gap-4 py-3">
-                            <dt class="text-muted">Statement timezone</dt>
-                            <dd class="text-ink">{{ $preview['statement_timezone'] }}</dd>
+                            <dt class="text-muted">Server time offset (hours)</dt>
+                            <dd class="text-ink">{{ $preview['statement_utc_offset'] }}</dd>
                         </div>
                         <div class="flex items-center justify-between gap-4 py-3">
                             <dt class="text-muted">Converted range</dt>

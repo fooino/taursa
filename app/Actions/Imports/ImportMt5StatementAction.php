@@ -16,19 +16,19 @@ final readonly class ImportMt5StatementAction
     public function execute(
         string $contents,
         int $accountId,
-        string $statementTimezone,
+        float $statementUtcOffset,
         bool $includeCancelledOrders,
         string $originalFilename,
     ): ImportResult {
+
         return DB::transaction(
-            callback: fn(): ImportResult => $this->importer->import(
+            fn(): ImportResult => $this->importer->import(
                 contents: $contents,
                 accountId: $accountId,
-                statementTimezone: $statementTimezone,
+                statementUtcOffset: $statementUtcOffset,
                 includeCancelledOrders: $includeCancelledOrders,
                 originalFilename: $originalFilename,
-            ),
-            attempts: 3,
+            )
         );
     }
 }

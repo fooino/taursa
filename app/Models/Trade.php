@@ -436,6 +436,23 @@ final class Trade extends Model
         }
     }
 
+    /**
+     * @param  list<string>  $externalIds
+     */
+    #[Scope]
+    public function withSourceAndExternalIds(Builder $query, TradeSource|string $source, array $externalIds): void
+    {
+        $query
+            ->where(
+                column: $this->qualifyColumn(column: 'source'),
+                value: $source instanceof TradeSource ? $source->value : $source,
+            )
+            ->whereIn(
+                column: $this->qualifyColumn(column: 'external_id'),
+                values: $externalIds,
+            );
+    }
+
     #[Scope]
     public function forTag(Builder $query, int|null $tagId): void
     {
