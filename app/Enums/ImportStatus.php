@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Enums;
 
 enum ImportStatus: string
@@ -16,9 +14,27 @@ enum ImportStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Pending => 'Pending',
+            self::Pending   => 'Pending',
             self::Completed => 'Completed',
-            self::Failed => 'Failed',
+            self::Failed    => 'Failed',
+        };
+    }
+
+    public function badge(): string
+    {
+        return match ($this) {
+            self::Pending   => 'warning',
+            self::Completed => 'positive',
+            self::Failed    => 'negative',
+        };
+    }
+
+    public function color(): string
+    {
+        return match ($this) {
+            self::Pending   => 'text-warning',
+            self::Completed => 'text-positive',
+            self::Failed    => 'text-negative',
         };
     }
 }

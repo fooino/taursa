@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Enums;
 
 enum TradeStatus: string
@@ -18,9 +16,9 @@ enum TradeStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Planned => 'Planned',
-            self::Open => 'Open',
-            self::Closed => 'Closed',
+            self::Planned   => 'Planned',
+            self::Open      => 'Open',
+            self::Closed    => 'Closed',
             self::Cancelled => 'Cancelled',
             self::NotFilled => 'Not filled',
         };
@@ -60,5 +58,27 @@ enum TradeStatus: string
         return $this === self::Closed
             || $this === self::Cancelled
             || $this === self::NotFilled;
+    }
+
+    public function badge(): string
+    {
+        return match ($this) {
+            self::Planned   => 'info',
+            self::Open      => 'brand',
+            self::Closed    => 'neutral',
+            self::Cancelled => 'negative',
+            self::NotFilled => 'warning',
+        };
+    }
+
+    public function color(): string
+    {
+        return match ($this) {
+            self::Planned   => 'text-info',
+            self::Open      => 'text-brand',
+            self::Closed    => 'text-muted',
+            self::Cancelled => 'text-negative',
+            self::NotFilled => 'text-warning',
+        };
     }
 }

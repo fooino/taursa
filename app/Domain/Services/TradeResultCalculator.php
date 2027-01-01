@@ -1,13 +1,10 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Domain\Services;
 
 use App\Domain\Contracts\PnlCalculator;
 use App\Domain\Data\PnlInput;
 use App\Domain\Data\TradeResult;
-use App\Domain\ValueObjects\Decimal;
 
 final readonly class TradeResultCalculator
 {
@@ -22,12 +19,14 @@ final readonly class TradeResultCalculator
      */
     public function calculate(
         PnlInput $pnl,
-        Decimal $initialRiskAmount,
-        Decimal $initialStopLoss,
-        ?Decimal $maePrice,
-        ?Decimal $mfePrice,
+        int|float|string $initialRiskAmount,
+        int|float|string $initialStopLoss,
+        int|float|string|null $maePrice,
+        int|float|string|null $mfePrice,
     ): TradeResult {
+
         $pnlResult = $this->pnlCalculator->calculate(input: $pnl);
+
         $rMultiple = $this->rMultipleCalculator->calculate(
             netPnl: $pnlResult->netPnl,
             riskAmount: $initialRiskAmount,

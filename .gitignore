@@ -33,17 +33,14 @@ yarn-error.log
 /.kiro
 /.pi
 /.mcp.json
-/AGENTS.md
-/CLAUDE.md
 /boost.json
 /opencode.json
 /opencode.jsonc
-
-# Local-only data: never commit broker statements, temp conversions or caches
+/file-tree.md
 /.tmp
 /.npm-cache
 /.composer-cache
-/2026-11-28_2026-12-04.html
-/2026-11-28_2026-12-04.png
 /storage/app/private/imports
 /storage/app/private/trades
+/composer.lock
+/package-lock.json

@@ -1,14 +1,10 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="theme-color" content="#08080a" />
+<meta name="theme-color" content="#17171c" />
 <meta name="color-scheme" content="dark" />
-<meta name="description" content="Taursa — the private, local-first trading workspace. If you fail to plan, you plan to fail." />
+<meta name="robots" content="noindex, nofollow" />
 
 <title>{{ filled($title ?? null) ? $title.' · '.config('app.name', 'Taursa') : config('app.name', 'Taursa') }}</title>
-
-<meta property="og:title" content="{{ filled($title ?? null) ? $title.' · '.config('app.name', 'Taursa') : config('app.name', 'Taursa') }}" />
-<meta property="og:description" content="If you fail to plan, you plan to fail." />
-<meta property="og:image" content="{{ asset('logo/taursa-lockup.png') }}" />
 
 <link rel="icon" href="/favicon.ico" sizes="any" />
 <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32" />
@@ -25,5 +21,10 @@
         }
     })();
 </script>
+
+@if (app(App\Support\Timezone\TimezoneContext::class)->get() === 'Asia/Tehran')
+    <link rel="stylesheet" href="{{ asset('vendor/pardis-jalali-datepicker.css') }}" />
+    <script src="{{ asset('vendor/pardis-jalali-datepicker.js') }}"></script>
+@endif
 
 @vite(['resources/css/app.css', 'resources/js/app.js'])

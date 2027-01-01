@@ -1,34 +1,34 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Services\Analytics;
 
 use App\Domain\Data\AdvancedMetrics;
-use App\Domain\Data\ClosedTradeRow;
 use App\Domain\Data\RrrBucket;
-use App\Domain\ValueObjects\Decimal;
+use App\Models\Trade;
 use App\Enums\Direction;
+use App\Support\Numbers;
+use Illuminate\Database\Eloquent\Collection;
+use Fooino\Core\Facades\Math;
 
 final readonly class AdvancedMetricsCalculator
 {
     /**
      * Compute risk-adjusted statistics and target/stop proximity from closed rows.
      *
-     * @param  list<ClosedTradeRow>  $rows
+     * @param  Collection<int, Trade>  $trades
      */
-    public function calculate(array $rows): AdvancedMetrics
+    public function calculate(Collection $trades): AdvancedMetrics
     {
         $rValues = [];
 
-        foreach ($rows as $row) {
-            if ($row->rMultiple !== null) {
-                $rValues[] = $row->rMultiple;
+        foreach ($trades as $trade) {
+            if ($trade->r_multiple !== null) {
+                $rValues[] = $trade->r_multiple;
             }
         }
 
         [$standardDeviation, $sortino, $sharpe] = $this->rStatistics(values: $rValues);
-        [$updraw, $drawdown] = $this->excursionPercentages(rows: $rows);
+        [$updraw, $drawdown] = $this->excursionPercentages(trades: $trades);
 
         return new AdvancedMetrics(
             standardDeviationR: $standardDeviation,
@@ -36,13 +36,13 @@ final readonly class AdvancedMetricsCalculator
             sharpeRatio: $sharpe,
             averageUpdrawPercent: $updraw,
             averageDrawdownPercent: $drawdown,
-            rrrBuckets: $this->rrrBuckets(rows: $rows),
+            rrrBuckets: $this->rrrBuckets(trades: $trades),
         );
     }
 
     /**
-     * @param  list<Decimal>  $values
-     * @return array{0: ?Decimal, 1: ?Decimal, 2: ?Decimal}
+     * @param  list<string>  $values
+     * @return array{0: string|null, 1: string|null, 2: string|null}
      */
     private function rStatistics(array $values): array
     {
@@ -52,117 +52,115 @@ final readonly class AdvancedMetricsCalculator
             return [null, null, null];
         }
 
-        $sum = Decimal::zero();
+        $sum = '0';
 
         foreach ($values as $value) {
-            $sum = $sum->add($value);
+            $sum = sum($sum, $value);
         }
 
-        $mean = $sum->divide(Decimal::from($count));
-        $varianceSum = Decimal::zero();
-        $downsideSum = Decimal::zero();
+        $mean = divide($sum, (string) $count);
+        $varianceSum = '0';
+        $downsideSum = '0';
 
         foreach ($values as $value) {
-            $deviation = $value->subtract($mean);
-            $varianceSum = $varianceSum->add($deviation->multiply($deviation));
+            $deviation = subtract($value, $mean);
+            $varianceSum = sum($varianceSum, multiply($deviation, $deviation));
 
-            if ($value->isNegative()) {
-                $downsideSum = $downsideSum->add($value->multiply($value));
+            if (lessThan($value, 0)) {
+                $downsideSum = sum($downsideSum, multiply($value, $value));
             }
         }
 
-        $standardDeviation = $varianceSum->divide(Decimal::from($count))->squareRoot();
-        $downsideDeviation = $downsideSum->divide(Decimal::from($count))->squareRoot();
+        $standardDeviationResult = Math::sqrt(divide($varianceSum, (string) $count));
+        $downsideDeviationResult = Math::sqrt(divide($downsideSum, (string) $count));
+        $standardDeviation = is_string($standardDeviationResult) ? $standardDeviationResult : '0';
+        $downsideDeviation = is_string($downsideDeviationResult) ? $downsideDeviationResult : '0';
 
         return [
-            $standardDeviation,
-            $downsideDeviation->isPositive() ? $mean->divide($downsideDeviation) : null,
-            $standardDeviation->isPositive() ? $mean->divide($standardDeviation) : null,
+            Numbers::calculated($standardDeviation),
+            greaterThan($downsideDeviation, 0) ? Numbers::calculated(divide($mean, $downsideDeviation)) : null,
+            greaterThan($standardDeviation, 0) ? Numbers::calculated(divide($mean, $standardDeviation)) : null,
         ];
     }
 
     /**
-     * @param  list<ClosedTradeRow>  $rows
-     * @return array{0: ?Decimal, 1: ?Decimal}
+     * @param  Collection<int, Trade>  $trades
+     * @return array{0: string|null, 1: string|null}
      */
-    private function excursionPercentages(array $rows): array
+    private function excursionPercentages(Collection $trades): array
     {
-        $updrawSum = Decimal::zero();
+        $updrawSum = '0';
         $updrawCount = 0;
-        $drawdownSum = Decimal::zero();
+        $drawdownSum = '0';
         $drawdownCount = 0;
 
-        foreach ($rows as $row) {
-            $riskDistance = $row->initialStopLoss === null
+        foreach ($trades as $trade) {
+            $riskDistance = $trade->initial_stop_loss === null
                 ? null
-                : $row->entryPrice->subtract($row->initialStopLoss)->absolute();
+                : $this->absolute(subtract($trade->entry_price, $trade->initial_stop_loss));
 
-            if ($riskDistance !== null && ! $riskDistance->isZero() && $row->maePrice !== null) {
-                $adverseMove = $row->direction === Direction::Sell
-                    ? $row->maePrice->subtract($row->entryPrice)
-                    : $row->entryPrice->subtract($row->maePrice);
+            if ($riskDistance !== null && !isZero($riskDistance) && $trade->mae_price !== null) {
+                $adverseMove = $trade->direction === Direction::Sell
+                    ? subtract($trade->mae_price, $trade->entry_price)
+                    : subtract($trade->entry_price, $trade->mae_price);
 
-                if ($adverseMove->isNegative()) {
-                    $adverseMove = Decimal::zero();
+                if (lessThan($adverseMove, 0)) {
+                    $adverseMove = '0';
                 }
 
-                $drawdownSum = $drawdownSum->add(
-                    $adverseMove->divide($riskDistance)->multiply(Decimal::from(100)),
-                );
+                $drawdownSum = sum($drawdownSum, divide(multiply($adverseMove, 100), $riskDistance));
                 $drawdownCount++;
             }
 
-            $targetDistance = $row->initialTakeProfit === null
+            $targetDistance = $trade->initial_take_profit === null
                 ? null
-                : $row->initialTakeProfit->subtract($row->entryPrice)->absolute();
+                : $this->absolute(subtract($trade->initial_take_profit, $trade->entry_price));
 
-            if ($targetDistance !== null && ! $targetDistance->isZero() && $row->mfePrice !== null) {
-                $favorableMove = $row->direction === Direction::Sell
-                    ? $row->entryPrice->subtract($row->mfePrice)
-                    : $row->mfePrice->subtract($row->entryPrice);
+            if ($targetDistance !== null && !isZero($targetDistance) && $trade->mfe_price !== null) {
+                $favorableMove = $trade->direction === Direction::Sell
+                    ? subtract($trade->entry_price, $trade->mfe_price)
+                    : subtract($trade->mfe_price, $trade->entry_price);
 
-                if ($favorableMove->isNegative()) {
-                    $favorableMove = Decimal::zero();
+                if (lessThan($favorableMove, 0)) {
+                    $favorableMove = '0';
                 }
 
-                $updrawSum = $updrawSum->add(
-                    $favorableMove->divide($targetDistance)->multiply(Decimal::from(100)),
-                );
+                $updrawSum = sum($updrawSum, divide(multiply($favorableMove, 100), $targetDistance));
                 $updrawCount++;
             }
         }
 
         return [
-            $updrawCount > 0 ? $updrawSum->divide(Decimal::from($updrawCount)) : null,
-            $drawdownCount > 0 ? $drawdownSum->divide(Decimal::from($drawdownCount)) : null,
+            $updrawCount > 0 ? Numbers::calculated(divide($updrawSum, (string) $updrawCount)) : null,
+            $drawdownCount > 0 ? Numbers::calculated(divide($drawdownSum, (string) $drawdownCount)) : null,
         ];
     }
 
     /**
-     * @param  list<ClosedTradeRow>  $rows
+     * @param  Collection<int, Trade>  $trades
      * @return list<RrrBucket>
      */
-    private function rrrBuckets(array $rows): array
+    private function rrrBuckets(Collection $trades): array
     {
         $definitions = [
-            '< 1R' => [null, Decimal::from('1')],
-            '1–1.5R' => [Decimal::from('1'), Decimal::from('1.5')],
-            '1.5–2R' => [Decimal::from('1.5'), Decimal::from('2')],
-            '2–3R' => [Decimal::from('2'), Decimal::from('3')],
-            '3R+' => [Decimal::from('3'), null],
+            '< 1R'   => [null, '1'],
+            '1–1.5R' => ['1', '1.5'],
+            '1.5–2R' => ['1.5', '2'],
+            '2–3R'   => ['2', '3'],
+            '3R+'    => ['3', null],
         ];
 
         $groups = array_fill_keys(array_keys($definitions), []);
 
-        foreach ($rows as $row) {
-            if ($row->plannedRr === null || ! $row->plannedRr->isPositive()) {
+        foreach ($trades as $trade) {
+            if ($trade->planned_rr === null || !greaterThan($trade->planned_rr, 0)) {
                 continue;
             }
 
             foreach ($definitions as $label => [$minimum, $maximum]) {
-                if (($minimum === null || $row->plannedRr->greaterThanOrEqual($minimum))
-                    && ($maximum === null || $row->plannedRr->lessThan($maximum))) {
-                    $groups[$label][] = $row;
+                if (($minimum === null || greaterThanOrEqual($trade->planned_rr, $minimum))
+                    && ($maximum === null || lessThan($trade->planned_rr, $maximum))) {
+                    $groups[$label][] = $trade;
                     break;
                 }
             }
@@ -177,24 +175,24 @@ final readonly class AdvancedMetricsCalculator
 
             $count = count($group);
             $wins = 0;
-            $rrSum = Decimal::zero();
+            $rrSum = '0';
 
             foreach ($group as $row) {
-                $rrSum = $rrSum->add($row->plannedRr ?? Decimal::zero());
+                $rrSum = sum($rrSum, $trade->planned_rr ?? '0');
 
-                if ($row->isWin()) {
+                if ($trade->isWin()) {
                     $wins++;
                 }
             }
 
-            $averageRr = $rrSum->divide(Decimal::from($count));
-            $requiredWinRate = Decimal::from(100)->divide(Decimal::from('1')->add($averageRr));
-            $actualWinRate = Decimal::from($wins)->divide(Decimal::from($count))->multiply(Decimal::from(100));
+            $averageRr = Numbers::calculated(divide($rrSum, (string) $count));
+            $requiredWinRate = Numbers::calculated(divide(100, sum('1', $averageRr)));
+            $actualWinRate = Numbers::calculated(divide(multiply((string) $wins, 100), (string) $count));
 
             $status = match (true) {
-                $actualWinRate->greaterThanOrEqual($requiredWinRate->add(Decimal::from(5))) => 'green',
-                $actualWinRate->greaterThanOrEqual($requiredWinRate->subtract(Decimal::from(5))) => 'amber',
-                default => 'red',
+                greaterThanOrEqual($actualWinRate, sum($requiredWinRate, 5))      => 'green',
+                greaterThanOrEqual($actualWinRate, subtract($requiredWinRate, 5)) => 'amber',
+                default                                                           => 'red',
             };
 
             $buckets[] = new RrrBucket(
@@ -208,5 +206,13 @@ final readonly class AdvancedMetricsCalculator
         }
 
         return $buckets;
+    }
+
+    /**
+     * Return the absolute value of a numeric string.
+     */
+    private function absolute(string $value): string
+    {
+        return lessThan($value, 0) ? multiply($value, '-1') : $value;
     }
 }

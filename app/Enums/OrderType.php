@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Enums;
 
 enum OrderType: string
@@ -17,10 +15,30 @@ enum OrderType: string
     public function label(): string
     {
         return match ($this) {
-            self::Market => 'Market',
-            self::Limit => 'Limit',
-            self::Stop => 'Stop',
+            self::Market    => 'Market',
+            self::Limit     => 'Limit',
+            self::Stop      => 'Stop',
             self::StopLimit => 'Stop limit',
+        };
+    }
+
+    public function badge(): string
+    {
+        return match ($this) {
+            self::Market    => 'info',
+            self::Limit     => 'neutral',
+            self::Stop      => 'warning',
+            self::StopLimit => 'warning',
+        };
+    }
+
+    public function color(): string
+    {
+        return match ($this) {
+            self::Market    => 'text-info',
+            self::Limit     => 'text-muted',
+            self::Stop      => 'text-warning',
+            self::StopLimit => 'text-warning',
         };
     }
 }

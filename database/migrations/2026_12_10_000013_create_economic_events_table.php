@@ -1,43 +1,43 @@
 <?php
 
-declare(strict_types=1);
-
+use App\Enums\EconomicEventImpact;
+use App\Enums\EconomicEventSource;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::create('economic_events', function (Blueprint $table): void {
+        Schema::create(table: 'economic_events', callback: function (Blueprint $table): void {
+
             $table->id();
-            $table->string('source', 30);
-            $table->string('external_id', 64);
-            $table->string('title', 255);
-            $table->string('currency', 10);
-            $table->string('impact', 10)->default('high');
-            $table->dateTime('scheduled_at');
-            $table->string('actual', 64)->nullable();
-            $table->string('forecast', 64)->nullable();
-            $table->string('previous', 64)->nullable();
-            $table->string('unit', 30)->nullable();
-            $table->json('raw')->nullable();
+
+            $table->string(column: 'external_id', length: 64);
+            $table->enum(column: 'source', allowed: EconomicEventSource::cases());
+            $table->enum(column: 'impact', allowed: EconomicEventImpact::cases())->default(value: EconomicEventImpact::High->value);
+
+            $table->string(column: 'title', length: 255);
+            $table->string(column: 'currency', length: 10);
+            $table->dateTime(column: 'scheduled_at');
+
+            $table->string(column: 'actual', length: 64)->nullable();
+            $table->string(column: 'forecast', length: 64)->nullable();
+            $table->string(column: 'previous', length: 64)->nullable();
+
+            $table->string(column: 'unit', length: 30)->nullable();
+            $table->json(column: 'raw')->nullable();
+
             $table->timestamps();
 
-            $table->unique(['source', 'external_id']);
-            $table->index('scheduled_at');
+            $table->unique(columns: ['source', 'external_id']);
+            $table->index(columns: 'scheduled_at');
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::dropIfExists('economic_events');
+        Schema::dropIfExists(table: 'economic_events');
     }
 };

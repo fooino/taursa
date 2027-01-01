@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Enums;
 
 enum SymbolType: string
@@ -20,13 +18,39 @@ enum SymbolType: string
     public function label(): string
     {
         return match ($this) {
-            self::Forex => 'Forex',
-            self::Metal => 'Metal',
-            self::Crypto => 'Crypto',
-            self::Index => 'Index',
+            self::Forex     => 'Forex',
+            self::Metal     => 'Metal',
+            self::Crypto    => 'Crypto',
+            self::Index     => 'Index',
             self::Commodity => 'Commodity',
-            self::Stock => 'Stock',
-            self::Other => 'Other',
+            self::Stock     => 'Stock',
+            self::Other     => 'Other',
+        };
+    }
+
+    public function badge(): string
+    {
+        return match ($this) {
+            self::Forex     => 'info',
+            self::Metal     => 'warning',
+            self::Crypto    => 'brand',
+            self::Index     => 'neutral',
+            self::Commodity => 'warning',
+            self::Stock     => 'info',
+            self::Other     => 'muted',
+        };
+    }
+
+    public function color(): string
+    {
+        return match ($this) {
+            self::Forex     => 'text-info',
+            self::Metal     => 'text-warning',
+            self::Crypto    => 'text-brand',
+            self::Index     => 'text-muted',
+            self::Commodity => 'text-warning',
+            self::Stock     => 'text-info',
+            self::Other     => 'text-muted',
         };
     }
 }

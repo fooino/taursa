@@ -1,14 +1,13 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Livewire\Imports;
 
+use App\Actions\Imports\ImportMt5StatementAction;
 use App\Domain\Data\Import\ImportResult;
 use App\Domain\Exceptions\InvalidStatementException;
 use App\Models\Account;
+use App\Support\Accounts\SelectedAccount;
 use App\Services\Imports\Mt5\Mt5StatementImporter;
-use Fooino\Core\Facades\Date as FooinoDate;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
@@ -22,19 +21,17 @@ final class Create extends Component
 {
     use WithFileUploads;
 
-    public ?TemporaryUploadedFile $statement = null;
+    public TemporaryUploadedFile|null $statement = null;
 
-    public string $account_id = '';
+    public int|null $account_id = null;
 
-    public string $statement_timezone = 'UTC';
+    public int|null $statement_utc_offset = null;
 
-    public bool $includeCancelledOrders = true;
+    public bool $includeCancelledOrders = false;
 
-    /** @var array<string, mixed>|null */
-    public ?array $preview = null;
+    public array|null $preview = null;
 
-    /** @var array<string, mixed>|null */
-    public ?array $result = null;
+    public array|null $result = null;
 
     public string $stage = 'upload';
 
@@ -43,7 +40,7 @@ final class Create extends Component
      */
     public function mount(): void
     {
-        $this->account_id = (string) (Account::query()->orderBy('name')->value('id') ?? '');
+        $this->account_id = app(SelectedAccount::class)->id() ?? Account::query()->orderedByPriority()->value('id') ?? null;
     }
 
     /**
@@ -51,30 +48,32 @@ final class Create extends Component
      */
     public function analyze(): void
     {
-        $this->validate([
-            'statement' => ['required', 'file', 'extensions:html,htm', 'max:10240'],
-            'account_id' => ['required', 'integer', Rule::exists(table: 'accounts', column: 'id')],
-            'statement_timezone' => ['required', 'string', function (string $attribute, mixed $value, \Closure $fail): void {
-                if (! is_string($value) || ! FooinoDate::validateTimezone(timezone: $value)) {
-                    $fail('Choose a valid timezone for the statement timestamps.');
-                }
-            }],
-            'includeCancelledOrders' => ['boolean'],
-        ]);
+        $validated = $this->doValidation();
+
+        $this->account_id = $validated['account_id'];
+        $this->statement_utc_offset = $validated['statement_utc_offset'];
 
         try {
+
             $preview = app(Mt5StatementImporter::class)->analyze(
                 contents: $this->contents(),
-                accountId: (int) $this->account_id,
-                statementTimezone: $this->statement_timezone,
+                accountId: $validated['account_id'],
+                statementUtcOffset: (float) $validated['statement_utc_offset'],
                 includeCancelledOrders: $this->includeCancelledOrders,
             );
+
+            //
         } catch (InvalidStatementException $exception) {
+
             $this->addError(name: 'statement', message: $exception->getMessage());
 
             return;
+
+            //
         } catch (Throwable $exception) {
+
             report($exception);
+
             $this->addError(name: 'statement', message: 'The statement could not be analyzed. Is this an MT5 HTML trade history report?');
 
             return;
@@ -83,6 +82,37 @@ final class Create extends Component
         $this->preview = $preview->toArray();
         $this->result = null;
         $this->stage = 'preview';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function doValidation(): array
+    {
+        $this->account_id = prepareInput(value: $this->account_id, config: ['nullOnZero' => true]);
+        $this->statement_utc_offset = prepareInput(value: $this->statement_utc_offset);
+
+        return $this->validate([
+            'statement' => [
+                'required',
+                'file',
+                'extensions:html,htm',
+                'max:10240',
+            ],
+            'account_id' => [
+                'required',
+                'integer',
+                Rule::exists(table: 'accounts', column: 'id'),
+            ],
+            'statement_utc_offset' => [
+                'required',
+                'integer',
+                'between:-12,14',
+            ],
+            'includeCancelledOrders' => [
+                'boolean',
+            ],
+        ]);
     }
 
     /**
@@ -95,18 +125,25 @@ final class Create extends Component
         }
 
         try {
-            $result = app(Mt5StatementImporter::class)->import(
+
+            $result = app(ImportMt5StatementAction::class)->execute(
                 contents: $this->contents(),
                 accountId: (int) $this->account_id,
-                statementTimezone: $this->statement_timezone,
+                statementUtcOffset: (float) $this->statement_utc_offset,
                 includeCancelledOrders: $this->includeCancelledOrders,
                 originalFilename: $this->statement?->getClientOriginalName() ?? 'statement.html',
             );
+
+            //
         } catch (InvalidStatementException $exception) {
+
             $this->addError(name: 'statement', message: $exception->getMessage());
 
             return;
+
+            //
         } catch (Throwable $exception) {
+
             report($exception);
             $this->addError(name: 'statement', message: 'The import failed before writing any trades. Check the file and try again.');
 
@@ -146,16 +183,13 @@ final class Create extends Component
      */
     public function render(): View
     {
-        return view(view: 'livewire.imports.create', data: [
-            'accounts' => Account::query()->orderBy('name')->get(['id', 'name', 'currency']),
-            'timezones' => [
-                'UTC' => 'UTC',
-                'Asia/Tehran' => 'Asia/Tehran',
-                'Europe/Athens' => 'Europe/Athens',
-                'Europe/London' => 'Europe/London',
-                'America/New_York' => 'America/New_York',
-            ],
-        ])->title('Import statement');
+        return view(
+            view: 'livewire.imports.create',
+            data: [
+                'accounts' => Account::query()->orderedByPriority()->get(['id', 'name', 'client_id']),
+            ]
+        )
+            ->title('Import statement');
     }
 
     /**
@@ -169,7 +203,7 @@ final class Create extends Component
 
         $contents = file_get_contents($this->statement->getRealPath());
 
-        if (! is_string($contents) || $contents === '') {
+        if (!is_string($contents) || $contents === '') {
             throw new InvalidStatementException(message: 'The uploaded statement is empty.');
         }
 
@@ -184,12 +218,12 @@ final class Create extends Component
     private function resultArray(ImportResult $result): array
     {
         return [
-            'batch_id' => $result->batchId,
-            'imported' => $result->imported,
-            'duplicates' => $result->duplicates,
+            'batch_id'           => $result->batchId,
+            'imported'           => $result->imported,
+            'duplicates'         => $result->duplicates,
             'skipped_unresolved' => $result->skippedUnresolved,
-            'skipped_invalid' => $result->skippedInvalid,
-            'warnings' => $result->warnings,
+            'skipped_invalid'    => $result->skippedInvalid,
+            'warnings'           => $result->warnings,
         ];
     }
 }

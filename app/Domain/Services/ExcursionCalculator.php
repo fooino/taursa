@@ -1,11 +1,8 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Domain\Services;
 
 use App\Domain\Exceptions\InvalidRiskException;
-use App\Domain\ValueObjects\Decimal;
 use App\Enums\Direction;
 
 final readonly class ExcursionCalculator
@@ -13,22 +10,21 @@ final readonly class ExcursionCalculator
     /**
      * Express a favorable or adverse price extreme as a signed R multiple.
      */
-    public function calculate(
-        Direction $direction,
-        Decimal $entryPrice,
-        Decimal $initialStopLoss,
-        Decimal $price,
-    ): Decimal {
-        $riskPerUnit = $entryPrice->subtract($initialStopLoss)->absolute();
+    public function calculate(Direction $direction, int|float|string $entryPrice, int|float|string $initialStopLoss, int|float|string $price): int|float|string
+    {
+        $riskPerUnit = subtract($entryPrice, $initialStopLoss);
 
-        if ($riskPerUnit->isZero()) {
+        if (lessThan($riskPerUnit, 0)) {
+            $riskPerUnit = multiply($riskPerUnit, '-1');
+        }
+
+        if (isZero($riskPerUnit)) {
+
             throw InvalidRiskException::field(field: 'initial_stop_loss', reason: 'The initial stop loss must differ from the entry price.');
         }
 
-        $priceMove = $direction === Direction::Sell
-            ? $entryPrice->subtract($price)
-            : $price->subtract($entryPrice);
+        $priceMove = $direction === Direction::Sell ? subtract($entryPrice, $price) : subtract($price, $entryPrice);
 
-        return $priceMove->divide($riskPerUnit);
+        return divide($priceMove, $riskPerUnit);
     }
 }

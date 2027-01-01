@@ -8,12 +8,12 @@
         'negative' => 'border-negative/30 bg-negative/10 text-negative',
         'warning' => 'border-warning/30 bg-warning/10 text-warning',
         'info' => 'border-info/30 bg-info/10 text-info',
-        'muted' => 'border-transparent bg-transparent text-faint',
+        'muted' => 'border-transparent bg-transparent text-muted',
     ];
 @endphp
 
 <span {{ $attributes->merge([
-    'class' => 'inline-flex items-center gap-1 whitespace-nowrap border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] '.($variants[$variant] ?? $variants['neutral']),
+    'class' => 'inline-flex items-center gap-1 whitespace-nowrap border px-2 py-0.5 text-[12px] font-semibold uppercase tracking-[0.12em] '.($variants[$variant] ?? $variants['neutral']),
 ]) }}>
     {{ $slot }}
 </span>

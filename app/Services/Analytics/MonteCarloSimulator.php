@@ -1,14 +1,13 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Services\Analytics;
 
-use App\Domain\Data\ClosedTradeRow;
 use App\Domain\Data\DistributionBucket;
 use App\Domain\Data\MonteCarloBand;
 use App\Domain\Data\MonteCarloReport;
-use App\Domain\ValueObjects\Decimal;
+use App\Models\Trade;
+use App\Support\Numbers;
+use Illuminate\Database\Eloquent\Collection;
 
 final readonly class MonteCarloSimulator
 {
@@ -17,17 +16,18 @@ final readonly class MonteCarloSimulator
     /**
      * Resample historical R multiples into possible equity paths.
      *
-     * @param  list<ClosedTradeRow>  $rows
+     * @param  Collection<int, Trade>  $trades
      */
-    public function simulate(array $rows, int $paths = 400, ?int $horizon = null, ?int $seed = null): MonteCarloReport
+    public function simulate(Collection $trades, int $paths = 400, int|null $horizon = null, int|null $seed = null): MonteCarloReport
     {
         $rValues = [];
 
-        foreach ($rows as $row) {
-            if ($row->rMultiple !== null) {
-                $rValues[] = (int) $row->rMultiple
-                    ->multiply(Decimal::from(self::SCALE))
-                    ->toStorage(scale: 0);
+        foreach ($trades as $trade) {
+            if ($trade->r_multiple !== null) {
+                $rValues[] = (int) roundClose(
+                    multiply($trade->r_multiple, (string) self::SCALE),
+                    precision: 0,
+                );
             }
         }
 
@@ -129,10 +129,10 @@ final readonly class MonteCarloSimulator
         foreach ($values as $value) {
             $index = match (true) {
                 $value < -10 * self::SCALE => 0,
-                $value < 0 => 1,
-                $value < 10 * self::SCALE => 2,
-                $value < 20 * self::SCALE => 3,
-                default => 4,
+                $value < 0                 => 1,
+                $value < 10 * self::SCALE  => 2,
+                $value < 20 * self::SCALE  => 3,
+                default                    => 4,
             };
 
             $counts[$index]++;
@@ -147,8 +147,8 @@ final readonly class MonteCarloSimulator
         return $buckets;
     }
 
-    private function fromMicro(int $value): Decimal
+    private function fromMicro(int $value): string
     {
-        return Decimal::from($value)->divide(Decimal::from(self::SCALE));
+        return Numbers::calculated(divide((string) $value, (string) self::SCALE));
     }
 }

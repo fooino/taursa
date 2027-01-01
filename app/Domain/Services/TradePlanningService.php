@@ -1,13 +1,10 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Domain\Services;
 
 use App\Domain\Contracts\RiskCalculator;
 use App\Domain\Data\RiskInput;
 use App\Domain\Data\TradePlanMetrics;
-use App\Domain\ValueObjects\Decimal;
 
 final readonly class TradePlanningService
 {
@@ -20,33 +17,29 @@ final readonly class TradePlanningService
      * Derive risk amount, risk percent and planned RR from a plan.
      */
     public function calculate(
-        Decimal $accountBalance,
-        Decimal $contractSize,
-        Decimal $conversionRate,
-        Decimal $entryPrice,
-        ?Decimal $initialStopLoss,
-        ?Decimal $initialTakeProfit,
-        Decimal $lotSize,
+        int|float|string $accountBalance,
+        int|float|string $contractSize,
+        int|float|string $conversionRate,
+        int|float|string $lotSize,
+        int|float|string $entryPrice,
+        int|float|string $initialStopLoss,
+        int|float|string|null $initialTakeProfit,
     ): TradePlanMetrics {
-        $risk = null;
-        $plannedRewardRisk = null;
 
-        if ($initialStopLoss !== null) {
-            $risk = $this->riskCalculator->calculate(input: new RiskInput(
-                entryPrice: $entryPrice,
-                stopLoss: $initialStopLoss,
-                lotSize: $lotSize,
-                contractSize: $contractSize,
-                conversionRate: $conversionRate,
-                accountBalance: $accountBalance,
-            ));
+        $risk = $this->riskCalculator->calculate(input: new RiskInput(
+            accountBalance: $accountBalance,
+            contractSize: $contractSize,
+            conversionRate: $conversionRate,
+            lotSize: $lotSize,
+            entryPrice: $entryPrice,
+            stopLoss: $initialStopLoss,
+        ));
 
-            $plannedRewardRisk = $this->rewardRiskCalculator->calculate(
-                entryPrice: $entryPrice,
-                initialStopLoss: $initialStopLoss,
-                takeProfit: $initialTakeProfit,
-            );
-        }
+        $plannedRewardRisk = $this->rewardRiskCalculator->calculate(
+            entryPrice: $entryPrice,
+            initialStopLoss: $initialStopLoss,
+            takeProfit: $initialTakeProfit,
+        );
 
         return new TradePlanMetrics(risk: $risk, plannedRewardRisk: $plannedRewardRisk);
     }

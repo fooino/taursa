@@ -1,8 +1,9 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Domain\Data;
+
+use App\Models\Trade;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Complete report payload used by the dashboard and analytics page.
@@ -13,7 +14,7 @@ final readonly class PerformanceReport
      * @param  list<EquityPoint>  $equityCurve
      * @param  list<DistributionBucket>  $rDistribution
      * @param  array<string, list<BreakdownRow>>  $breakdowns
-     * @param  list<ClosedTradeRow>  $rows
+     * @param  Collection<int, Trade>  $rows
      */
     public function __construct(
         public PerformanceSummary $summary,
@@ -25,6 +26,6 @@ final readonly class PerformanceReport
         public ConcentrationReport $concentration,
         public AdvancedMetrics $advanced,
         public MonteCarloReport $monteCarlo,
-        public array $rows,
+        public Collection $rows,
     ) {}
 }

@@ -1,57 +1,73 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Livewire\Trades;
 
 use App\Enums\Direction;
+use App\Enums\OrderType;
 use App\Enums\TradeStatus;
-use App\Models\Account;
+use App\Support\Accounts\SelectedAccount;
 use App\Models\Symbol;
 use App\Queries\Trades\TradeIndexQuery;
-use App\Support\Timezone\LocalDateTime;
-use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
-use Throwable;
 
 #[Title('Trades')]
 final class Index extends Component
 {
     use WithPagination;
 
-    #[Url(as: 'q', except: '')]
-    public string $search = '';
+    #[Url(as: 'q', except: null)]
+    public string|null $search = null;
 
-    #[Url(as: 'account', except: '')]
-    public string $account = '';
-
-    #[Url(as: 'symbol', except: '')]
-    public string $symbol = '';
+    #[Url(as: 'symbol', except: null)]
+    public string|null $symbol = null;
 
     #[Url(as: 'state', except: 'all')]
-    public string $status = 'all';
+    public string|null $status = 'all';
 
     #[Url(as: 'side', except: 'all')]
-    public string $direction = 'all';
+    public string|null $direction = 'all';
 
-    #[Url(as: 'from', except: '')]
-    public string $from = '';
+    #[Url(as: 'type', except: 'all')]
+    public string|null $orderType = 'all';
 
-    #[Url(as: 'to', except: '')]
-    public string $to = '';
+    #[Url(as: 'from', except: null)]
+    public string|null $from = null;
+
+    #[Url(as: 'to', except: null)]
+    public string|null $to = null;
+
+    #[Url(as: 'sort', except: 'opened_at')]
+    public string $sortBy = 'opened_at';
+
+    #[Url(as: 'dir', except: 'desc')]
+    public string $sortDir = 'desc';
 
     public int $perPage = 20;
+
+    private const array FILTERS_COLUMNS = ['search', 'symbol', 'status', 'direction', 'orderType', 'from', 'to', 'perPage'];
+
+    private const array SORT_COLUMNS = ['opened_at', 'lot_size', 'entry_price', 'net_pnl', 'r_multiple'];
+
+    public function sort(string $column, string $dir): void
+    {
+        $this->sortBy = $column;
+        $this->sortDir = $dir === 'asc' ? 'asc' : 'desc';
+
+        $this->resetPage();
+    }
 
     /**
      * Reset pagination whenever a filter changes.
      */
     public function updated(string $property): void
     {
-        if (in_array($property, ['search', 'account', 'symbol', 'status', 'direction', 'from', 'to', 'perPage'], true)) {
+        if (in_array(needle: $property, haystack: self::FILTERS_COLUMNS, strict: true)) {
+
             $this->resetPage();
         }
     }
@@ -61,7 +77,7 @@ final class Index extends Component
      */
     public function clearFilters(): void
     {
-        $this->reset(['search', 'account', 'symbol', 'status', 'direction', 'from', 'to']);
+        $this->reset(self::FILTERS_COLUMNS);
         $this->resetPage();
     }
 
@@ -70,34 +86,107 @@ final class Index extends Component
      */
     public function render(): View
     {
-        $localDateTime = app(LocalDateTime::class);
-        $fromUtc = null;
-        $toUtc = null;
+        $validated = $this->doValidation();
 
-        try {
-            $fromUtc = $this->from === '' ? null : $localDateTime->toUtc(value: $this->from);
-            $toUtc = $this->to === '' ? null : $localDateTime->toUtc(value: $this->to)->addDay();
-        } catch (Throwable) {
-            $fromUtc = null;
-            $toUtc = null;
-        }
+        $fromUtc = $validated['from'] === null ? null : localDayStartUtc(date: $validated['from']);
+        $toUtc = $validated['to'] === null ? null : utcAddDays(value: localDayStartUtc(date: $validated['to']), days: 1);
 
         $trades = app(TradeIndexQuery::class)->paginate(
-            accountId: $this->account === '' ? null : (int) $this->account,
-            symbolId: $this->symbol === '' ? null : (int) $this->symbol,
-            status: $this->status === 'all' ? null : TradeStatus::tryFrom($this->status),
-            direction: $this->direction === 'all' ? null : Direction::tryFrom($this->direction),
-            search: trim($this->search),
-            fromUtc: $fromUtc instanceof CarbonImmutable ? $fromUtc : null,
-            toUtc: $toUtc instanceof CarbonImmutable ? $toUtc : null,
-            perPage: $this->perPage,
+            accountId: app(SelectedAccount::class)->id(),
+            symbolId: $validated['symbol'],
+            status: $validated['status'],
+            direction: $validated['direction'],
+            orderType: $validated['orderType'],
+            search: $validated['search'],
+            fromUtc: $fromUtc,
+            toUtc: $toUtc,
+            perPage: $validated['perPage'],
+            sortBy: $validated['sortBy'],
+            sortDir: $validated['sortDir'],
         );
 
-        return view(view: 'livewire.trades.index', data: [
-            'trades' => $trades,
-            'accounts' => Account::query()->orderBy('name')->get(['id', 'name', 'currency']),
-            'symbols' => Symbol::query()->orderBy('name')->get(['id', 'name']),
-            'hasFilters' => $this->search !== '' || $this->account !== '' || $this->symbol !== '' || $this->status !== 'all' || $this->direction !== 'all' || $this->from !== '' || $this->to !== '',
-        ])->title('Trades');
+        return view(
+            view: 'livewire.trades.index',
+            data: [
+                'trades'     => $trades,
+                'symbols'    => Symbol::query()->orderedByPriority()->get(['id', 'name']),
+                'statuses'   => TradeStatus::cases(),
+                'directions' => Direction::cases(),
+                'orderTypes' => OrderType::cases(),
+                'hasFilters' => count(array_filter([$this->search, $this->symbol, $this->status !== 'all' ? $this->status : null, $this->direction !== 'all' ? $this->direction : null, $this->orderType !== 'all' ? $this->orderType : null, $this->from, $this->to])) > 0,
+            ]
+        )
+            ->title('Trades');
+    }
+
+    /**
+     * Normalize blank filter values before use.
+     */
+    private function normalizeInputs(): void
+    {
+        $this->search = prepareInput(value: $this->search);
+        $this->symbol = prepareInput(value: $this->symbol);
+
+        $this->status = prepareInput(value: $this->status);
+        $this->direction = prepareInput(value: $this->direction);
+        $this->orderType = prepareInput(value: $this->orderType);
+        $this->status = $this->status === 'all' ? null : $this->status;
+        $this->direction = $this->direction === 'all' ? null : $this->direction;
+        $this->orderType = $this->orderType === 'all' ? null : $this->orderType;
+
+        $this->from = prepareInput(value: $this->from);
+        $this->to = prepareInput(value: $this->to);
+    }
+
+    private function doValidation(): array
+    {
+        $this->normalizeInputs();
+
+        return $this->validate(
+            rules: [
+                'search' => [
+                    'nullable',
+                    'string',
+                    'max:255'
+                ],
+                'symbol' => [
+                    'nullable'
+                ],
+                'status' => [
+                    'nullable',
+                    Rule::enum(type: TradeStatus::class),
+                ],
+                'direction' => [
+                    'nullable',
+                    Rule::enum(type: Direction::class)
+                ],
+                'orderType' => [
+                    'nullable',
+                    Rule::enum(type: OrderType::class)
+                ],
+                'from' => [
+                    'nullable',
+                    'date'
+                ],
+                'to' => [
+                    'nullable',
+                    'date'
+                ],
+                'perPage' => [
+                    'required',
+                    'integer',
+                    'min:1'
+                ],
+                'sortBy' => [
+                    'required',
+                    'string',
+                    Rule::in(values: self::SORT_COLUMNS)
+                ],
+                'sortDir' => [
+                    'required',
+                    'in:asc,desc'
+                ],
+            ]
+        );
     }
 }

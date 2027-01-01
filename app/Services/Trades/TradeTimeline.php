@@ -1,11 +1,8 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Services\Trades;
 
 use App\Domain\Data\TimelineEvent;
-use App\Domain\ValueObjects\Decimal;
 use App\Enums\TradeStatus;
 use App\Models\Trade;
 
@@ -21,30 +18,31 @@ final readonly class TradeTimeline
         $events = [];
 
         if ($trade->opened_at !== null) {
+
             $events[] = new TimelineEvent(
                 type: 'entry',
                 title: 'Position opened',
                 occurredAt: $trade->opened_at,
                 detail: sprintf('%s · %s', $trade->direction->label(), $trade->order_type->label()),
-                price: $trade->entry_price->value(),
-                lots: $trade->lot_size->value(),
+                price: $trade->entry_price,
+                lots: $trade->lot_size,
             );
         }
 
         foreach ($trade->adjustments as $adjustment) {
+
             $events[] = new TimelineEvent(
                 type: $adjustment->type->value,
                 title: $adjustment->type->label(),
                 occurredAt: $adjustment->occurred_at,
-                detail: $adjustment->from_price === null
-                    ? null
-                    : $adjustment->from_price->formatTrimmed(precision: 6).' → '.$adjustment->to_price->formatTrimmed(precision: 6),
-                price: $adjustment->to_price->value(),
+                detail: $adjustment->from_price === null ? null : numberFormat($adjustment->from_price) . ' → ' . numberFormat($adjustment->to_price),
+                price: $adjustment->to_price,
                 note: $adjustment->note,
             );
         }
 
         if ($trade->became_risk_free_at !== null) {
+
             $events[] = new TimelineEvent(
                 type: 'risk_free',
                 title: 'Position became risk-free',
@@ -54,25 +52,28 @@ final readonly class TradeTimeline
             );
         }
 
-        $cumulativeLots = Decimal::zero();
+        $cumulativeLots = '0';
 
         foreach ($trade->exits as $exit) {
-            $cumulativeLots = $cumulativeLots->add($exit->lot_size);
-            $isFullExit = $cumulativeLots->greaterThanOrEqual($trade->lot_size);
+
+            $cumulativeLots = sum($cumulativeLots, $exit->lot_size);
+
+            $isFullExit = greaterThanOrEqual($cumulativeLots, $trade->lot_size);
 
             $events[] = new TimelineEvent(
                 type: 'exit',
                 title: $isFullExit ? 'Position closed' : 'Partial exit',
                 occurredAt: $exit->exited_at,
-                detail: sprintf('%s lots%s', $exit->lot_size->formatTrimmed(precision: 4), $isFullExit ? '' : ' · partial'),
-                price: $exit->price->value(),
-                lots: $exit->lot_size->value(),
+                detail: sprintf('%s lots%s', $exit->lot_size_prettified, $isFullExit ? '' : ' · partial'),
+                price: $exit->price,
+                lots: $exit->lot_size,
                 note: $exit->note,
                 marker: $isFullExit,
             );
         }
 
         if ($trade->closed_at !== null && $trade->status->isUnfilled()) {
+
             $events[] = new TimelineEvent(
                 type: 'order_closed',
                 title: $trade->status === TradeStatus::Cancelled ? 'Order canceled' : 'Order not filled',
@@ -83,7 +84,7 @@ final readonly class TradeTimeline
 
         usort(
             array: $events,
-            callback: static fn (TimelineEvent $left, TimelineEvent $right): int => $left->occurredAt <=> $right->occurredAt,
+            callback: static fn(TimelineEvent $left, TimelineEvent $right): int => $left->occurredAt <=> $right->occurredAt,
         );
 
         return $events;
@@ -92,13 +93,16 @@ final readonly class TradeTimeline
     /**
      * Calculate a human-readable hold duration.
      */
-    public function holdDuration(Trade $trade): ?string
+    public function holdDuration(Trade $trade): string|null
     {
-        if ($trade->opened_at === null || $trade->closed_at === null) {
+        if (
+            $trade->opened_at === null ||
+            $trade->closed_at === null
+        ) {
             return null;
         }
 
-        $seconds = (int) $trade->opened_at->diffInSeconds($trade->closed_at, true);
+        $seconds = abs(strtotime($trade->closed_at . ' UTC') - strtotime($trade->opened_at . ' UTC'));
 
         $days = intdiv($seconds, 86400);
         $hours = intdiv($seconds % 86400, 3600);

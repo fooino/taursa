@@ -1,53 +1,48 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Livewire\Analytics;
 
 use App\Domain\Data\ReportFilter;
-use App\Models\Account;
 use App\Models\Symbol;
 use App\Models\Tag;
-use App\Services\Analytics\AnalyticsService;
-use App\Services\Analytics\ChartData;
-use App\Support\Timezone\LocalDateTime;
-use App\Support\Timezone\TimezoneContext;
+use App\Support\Accounts\SelectedAccount;
 use Illuminate\Contracts\View\View;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
-use Throwable;
 
 #[Title('Analytics')]
 final class Index extends Component
 {
-    #[Url(as: 'account', except: '')]
-    public string $account = '';
+    #[Url(as: 'symbol', except: null)]
+    public string|null $symbol = null;
 
-    #[Url(as: 'symbol', except: '')]
-    public string $symbol = '';
+    #[Url(as: 'tag', except: null)]
+    public string|null $tag = null;
 
-    #[Url(as: 'tag', except: '')]
-    public string $tag = '';
+    #[Url(as: 'from', except: null)]
+    public string|null $from = null;
 
-    #[Url(as: 'from', except: '')]
-    public string $from = '';
-
-    #[Url(as: 'to', except: '')]
-    public string $to = '';
+    #[Url(as: 'to', except: null)]
+    public string|null $to = null;
 
     #[Url(as: 'tab', except: 'overview')]
     public string $tab = 'overview';
 
-    #[Url(as: 'baseline', except: 30)]
-    public int $baselineDays = 30;
+    #[Url(as: 'baseline', except: null)]
+    public int|null $baselineDays = null;
+
+    private const array TABS = ['overview', 'performance', 'behavior', 'timing', 'costs', 'advanced'];
+
+    private const array BASELINE_OPTIONS = [7, 14, 30, 90];
 
     /**
      * Reset every report filter.
      */
     public function clearFilters(): void
     {
-        $this->reset(['account', 'symbol', 'tag', 'from', 'to']);
+        $this->reset(['symbol', 'tag', 'from', 'to']);
     }
 
     /**
@@ -55,53 +50,84 @@ final class Index extends Component
      */
     public function render(): View
     {
-        $localDateTime = app(LocalDateTime::class);
-        $fromUtc = null;
-        $toUtc = null;
+        $validated = $this->doValidation();
+        $selectedAccount = app(SelectedAccount::class)->account();
 
-        try {
-            $fromUtc = $this->from === '' ? null : $localDateTime->toUtc(value: $this->from);
-            $toUtc = $this->to === '' ? null : $localDateTime->toUtc(value: $this->to)->addDay();
-        } catch (Throwable) {
-            $fromUtc = null;
-            $toUtc = null;
-        }
+        $fromUtc = $validated['from'] === null ? null : localDayStartUtc(date: $validated['from']);
+        $toUtc = $validated['to'] === null ? null : utcAddDays(value: localDayStartUtc(date: $validated['to']), days: 1);
 
         $filter = new ReportFilter(
-            accountId: $this->account === '' ? null : (int) $this->account,
-            symbolId: $this->symbol === '' ? null : (int) $this->symbol,
-            tagId: $this->tag === '' ? null : (int) $this->tag,
+            accountId: $selectedAccount->id,
+            symbolId: $validated['symbol'],
+            tagId: $validated['tag'],
             fromUtc: $fromUtc,
             toUtc: $toUtc,
-            timezone: app(TimezoneContext::class)->get(),
         );
 
-        $analytics = app(AnalyticsService::class);
-        $report = $analytics->build(filter: $filter);
-        $baseline = $analytics->compare(filter: $filter, baselineDays: $this->baselineDays);
-        $charts = app(ChartData::class);
+        return view(
+            view: 'livewire.analytics.index',
+            data: [
+                'reportFilter'    => $filter,
+                'tabs'            => array_combine(self::TABS, array_map(static fn(string $tab): string => ucfirst($tab), self::TABS)),
+                'baselineOptions' => self::BASELINE_OPTIONS,
+                'symbols'         => Symbol::query()->orderedByPriority()->get(['id', 'name']),
+                'tags'            => Tag::query()->orderBy(column: 'name')->get(['id', 'name']),
+                'hasFilters'      => count(array_filter([$this->symbol, $this->tag, $this->from, $this->to])) > 0,
+            ]
+        )
+            ->title('Analytics');
+    }
 
-        return view(view: 'livewire.analytics.index', data: [
-            'report' => $report,
-            'baseline' => $baseline,
-            'tabs' => [
-                'overview' => 'Overview',
-                'performance' => 'Performance',
-                'behavior' => 'Behavior',
-                'timing' => 'Timing',
-                'advanced' => 'Advanced',
-            ],
-            'equityChart' => $charts->equity(report: $report),
-            'rChart' => $charts->rDistribution(report: $report),
-            'symbolChart' => $charts->breakdown(rows: $report->breakdowns['symbol']),
-            'riskChart' => $charts->breakdown(rows: $report->breakdowns['risk']),
-            'exitChart' => $charts->exitEfficiency(report: $report->exitEfficiency),
-            'paretoChart' => $charts->pareto(rows: $report->rows),
-            'monteCarloChart' => $charts->monteCarlo(report: $report->monteCarlo),
-            'accounts' => Account::query()->orderBy('name')->get(['id', 'name', 'currency']),
-            'symbols' => Symbol::query()->orderBy('name')->get(['id', 'name']),
-            'tags' => Tag::query()->orderBy('name')->get(['id', 'name']),
-            'hasFilters' => $this->account !== '' || $this->symbol !== '' || $this->tag !== '' || $this->from !== '' || $this->to !== '',
-        ])->title('Analytics');
+    /**
+     * Normalize blank filter values before use.
+     */
+    private function normalizeInputs(): void
+    {
+        $this->symbol = prepareInput(value: $this->symbol);
+        $this->tag = prepareInput(value: $this->tag);
+        $this->from = prepareInput(value: $this->from);
+        $this->to = prepareInput(value: $this->to);
+        $this->baselineDays = prepareInput(value: $this->baselineDays);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function doValidation(): array
+    {
+        $this->normalizeInputs();
+
+        return $this->validate(
+            rules: [
+                'symbol' => [
+                    'nullable',
+                    'integer',
+                    Rule::exists(table: 'symbols', column: 'id'),
+                ],
+                'tag' => [
+                    'nullable',
+                    'integer',
+                    Rule::exists(table: 'tags', column: 'id'),
+                ],
+                'from' => [
+                    'nullable',
+                    'date',
+                ],
+                'to' => [
+                    'nullable',
+                    'date',
+                ],
+                'tab' => [
+                    'required',
+                    'string',
+                    Rule::in(values: self::TABS),
+                ],
+                'baselineDays' => [
+                    'nullable',
+                    'integer',
+                    Rule::in(values: self::BASELINE_OPTIONS),
+                ],
+            ]
+        );
     }
 }

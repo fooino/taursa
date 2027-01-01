@@ -1,16 +1,18 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Providers;
 
+use App\Support\Accounts\SelectedAccount;
+use App\Support\Numbers;
 use App\Support\Timezone\TimezoneContext;
-use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Date;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Validation\Rules\Password;
+use Illuminate\Support\Str;
+use RuntimeException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -21,7 +23,12 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->scoped(
             abstract: TimezoneContext::class,
-            concrete: static fn (): TimezoneContext => new TimezoneContext,
+            concrete: static fn(): TimezoneContext => new TimezoneContext
+        );
+
+        $this->app->scoped(
+            abstract: SelectedAccount::class,
+            concrete: static fn(): SelectedAccount => new SelectedAccount
         );
     }
 
@@ -30,49 +37,34 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        $this->configureDefaults();
+        if (date_default_timezone_get() !== 'UTC') {
+
+            throw new RuntimeException(message: sprintf('The PHP default timezone must be UTC, [%s] given.', date_default_timezone_get()));
+        }
+
+        Blueprint::macro(name: 'amount', macro: fn(string $column) => $this->decimal(column: $column, total: 40, places: Numbers::AMOUNT_DECIMALS));
+
+        Blueprint::macro(name: 'percent', macro: fn(string $column) => $this->decimal(column: $column, total: 10, places: Numbers::PERCENT_DECIMALS));
+
+        Blueprint::macro(name: 'priority', macro: fn() => $this->unsignedBigInteger(column: 'priority')->default(value: 0));
+
+        Model::shouldBeStrict(!app()->isProduction());
+
+        $this->configureRateLimiting();
     }
 
     /**
-     * Configure default behaviors for a predictable local application.
+     * Throttle login attempts by email and IP.
      */
-    protected function configureDefaults(): void
+    protected function configureRateLimiting(): void
     {
-        Date::use(CarbonImmutable::class);
+        RateLimiter::for(name: 'login', callback: static function (Request $request): Limit {
 
-        DB::prohibitDestructiveCommands(
-            $this->shouldProhibitDestructiveCommands(),
-        );
+            $throttleKey = Str::transliterate(
+                Str::lower((string) $request->input(key: 'email')) . '|' . $request->ip(),
+            );
 
-        Model::shouldBeStrict(! app()->isProduction());
-
-        Password::defaults(fn (): ?Password => app()->isProduction()
-            ? Password::min(12)
-                ->mixedCase()
-                ->letters()
-                ->numbers()
-                ->symbols()
-                ->uncompromised()
-            : null,
-        );
-    }
-
-    /**
-     * Protect the real Taursa database (MySQL name `taursa`) from migrate:fresh and db:wipe.
-     */
-    private function shouldProhibitDestructiveCommands(): bool
-    {
-        if (app()->isProduction()) {
-            return true;
-        }
-
-        if (app()->runningUnitTests()) {
-            return false;
-        }
-
-        $connection = (string) config('database.default');
-        $database = config("database.connections.{$connection}.database");
-
-        return $connection === 'mysql' && $database === 'taursa';
+            return Limit::perMinute(maxAttempts: 5)->by(key: $throttleKey);
+        });
     }
 }

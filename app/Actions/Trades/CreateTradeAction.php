@@ -1,150 +1,103 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Actions\Trades;
 
 use App\Domain\Data\TradeData;
 use App\Domain\Data\TradeExitInput;
-use App\Domain\Exceptions\InvalidTradeException;
-use App\Domain\Exceptions\InvalidTradePlanException;
 use App\Domain\Services\SyncTradeEmotions;
 use App\Domain\Services\SyncTradeTags;
-use App\Domain\Services\TradePlanningService;
-use App\Domain\Services\TradePlanValidator;
-use App\Enums\TradeStatus;
 use App\Models\Account;
 use App\Models\Symbol;
 use App\Models\Trade;
+use App\Services\Accounts\AccountBalanceService;
+use App\Services\Trades\TradeResultService;
 use Illuminate\Support\Facades\DB;
 
 final readonly class CreateTradeAction
 {
     public function __construct(
-        private TradePlanValidator $planValidator,
-        private TradePlanningService $planningService,
         private SyncTradeTags $syncTradeTags,
         private SyncTradeEmotions $syncTradeEmotions,
-        private RecalculateTradeResultAction $recalculateTradeResult,
+        private TradeResultService $tradeResult,
+        private AccountBalanceService $balanceService,
     ) {}
 
     /**
      * Log a new trade and its optional first exit atomically.
      */
-    public function execute(TradeData $data, ?TradeExitInput $exit = null): Trade
+    public function execute(TradeData $data, TradeExitInput|null $exit = null): Trade
     {
-        $this->planValidator->validate(
-            direction: $data->direction,
-            entryPrice: $data->entryPrice,
-            stopLoss: $data->initialStopLoss,
-            takeProfit: $data->initialTakeProfit,
-            lotSize: $data->lotSize,
-        );
-
-        $this->validateLifecycle(data: $data, exit: $exit);
-
         return DB::transaction(function () use ($data, $exit): Trade {
+
             $account = Account::query()->findOrFail($data->accountId);
+
             $symbol = Symbol::query()->findOrFail($data->symbolId);
 
-            $metrics = $this->planningService->calculate(
-                accountBalance: $account->balance,
-                contractSize: $symbol->contract_size,
-                conversionRate: $data->conversionRate,
-                entryPrice: $data->entryPrice,
-                initialStopLoss: $data->initialStopLoss,
-                initialTakeProfit: $data->initialTakeProfit,
-                lotSize: $data->lotSize,
-            );
+            $balanceAtEntry = $this->balanceService->balanceAt(account: $account, at: $data->openedAt);
 
             $trade = Trade::query()->create([
-                'account_id' => $account->id,
-                'symbol_id' => $symbol->id,
-                'import_batch_id' => $data->importBatchId,
-                'direction' => $data->direction,
-                'order_type' => $data->orderType,
-                'status' => $data->status,
-                'opened_at' => $data->openedAt,
-                'closed_at' => null,
-                'entry_price' => $data->entryPrice,
-                'initial_stop_loss' => $data->initialStopLoss,
+                'account_id'          => $account->id,
+                'company_id'          => $account->company_id,
+                'symbol_id'           => $symbol->id,
+                'import_batch_id'     => $data->importBatchId,
+                'direction'           => $data->direction,
+                'order_type'          => $data->orderType,
+                'status'              => $data->status,
+                'opened_at'           => $data->openedAt,
+                'closed_at'           => null,
+                'lot_size'            => $data->lotSize,
+                'entry_price'         => $data->entryPrice,
+                'initial_stop_loss'   => $data->initialStopLoss,
                 'initial_take_profit' => $data->initialTakeProfit,
-                'current_stop_loss' => $data->initialStopLoss,
+                'current_stop_loss'   => $data->initialStopLoss,
                 'current_take_profit' => $data->initialTakeProfit,
-                'lot_size' => $data->lotSize,
-                'risk_amount' => $metrics->risk?->riskAmount,
-                'risk_percent' => $metrics->risk?->riskPercent,
-                'planned_rr' => $metrics->plannedRewardRisk,
-                'conversion_rate' => $data->conversionRate,
-                'commission' => $data->commission,
-                'swap' => $data->swap,
-                'gross_pnl' => null,
-                'net_pnl' => null,
-                'r_multiple' => null,
-                'average_exit_price' => null,
-                'exited_lots' => 0,
-                'mae_price' => $data->maePrice,
-                'mfe_price' => $data->mfePrice,
-                'notes' => $data->notes,
-                'source' => $data->source,
-                'external_id' => $data->externalId,
+                'risk_amount'         => null,
+                'risk_percent'        => null,
+                'planned_rr'          => null,
+                'balance_at_entry'    => $balanceAtEntry,
+                'gross_pnl'           => null,
+                'net_pnl'             => null,
+                'pnl_percent'         => null,
+                'conversion_rate'     => $data->conversionRate,
+                'commission'          => $data->commission,
+                'swap'                => $data->swap,
+                'r_multiple'          => null,
+                'average_exit_price'  => null,
+                'exited_lots'         => 0,
+                'mae_price'           => $data->maePrice,
+                'mfe_price'           => $data->mfePrice,
+                'became_risk_free_at' => null,
+                'notes'               => $data->notes,
+                'source'              => $data->source,
+                'external_id'         => $data->externalId,
             ]);
 
             if ($exit !== null) {
+
                 $trade->exits()->create([
                     'exited_at' => $exit->exitedAt,
-                    'price' => $exit->price,
-                    'lot_size' => $exit->lotSize,
-                    'note' => $exit->note,
+                    'price'     => $exit->price,
+                    'lot_size'  => $exit->lotSize,
+                    'note'      => $exit->note,
                 ]);
             }
 
             $this->syncTradeTags->execute(trade: $trade, tagIds: $data->tagIds);
+
             $this->syncTradeEmotions->execute(trade: $trade, beforeIds: $data->emotionIdsBefore, afterIds: $data->emotionIdsAfter);
 
-            $trade = $this->recalculateTradeResult->execute(trade: $trade);
+            $trade->update($this->tradeResult->calculate(trade: $trade));
 
-            if ($data->status === TradeStatus::Closed && ! $trade->isClosed()) {
-                throw InvalidTradeException::field(field: 'status', message: 'A closed trade must be fully exited.');
-            }
-
-            return $trade;
-        }, attempts: 3);
-    }
-
-    /**
-     * Ensure the requested status agrees with the supplied exit.
-     */
-    private function validateLifecycle(TradeData $data, ?TradeExitInput $exit): void
-    {
-        if ($data->openedAt === null) {
-            throw InvalidTradePlanException::field(field: 'opened_at', message: 'The opening time is required.');
-        }
-
-        if ($data->status === TradeStatus::Closed && $exit === null) {
-            throw InvalidTradeException::field(field: 'exit_price', message: 'A closed trade needs an exit price.');
-        }
-
-        if ($data->status === TradeStatus::Open && $exit !== null) {
-            throw InvalidTradeException::field(field: 'status', message: 'An open trade can not be created with an exit. Close it from the trade page instead.');
-        }
-
-        if ($data->status->isUnfilled() && $exit !== null) {
-            throw InvalidTradeException::field(field: 'status', message: 'An unfilled trade can not have an exit.');
-        }
-
-        if ($exit !== null) {
-            if (! $exit->price->isPositive() || ! $exit->lotSize->isPositive()) {
-                throw InvalidTradeException::field(field: 'exit_price', message: 'Exit price and lot must be greater than zero.');
-            }
-
-            if (! $exit->lotSize->equals($data->lotSize)) {
-                throw InvalidTradeException::field(field: 'exit_lots', message: 'A trade created as closed must exit the full lot size.');
-            }
-
-            if ($exit->exitedAt->lessThan($data->openedAt)) {
-                throw InvalidTradeException::field(field: 'exit_at', message: 'The exit time can not be before the entry time.');
-            }
-        }
+            return $trade
+                ->refresh()
+                ->load(relations: [
+                    'account',
+                    'symbol',
+                    'exits',
+                    'adjustments',
+                    'tags',
+                    'attachments'
+                ]);
+        });
     }
 }

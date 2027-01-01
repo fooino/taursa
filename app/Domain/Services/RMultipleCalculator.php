@@ -1,22 +1,20 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Domain\Services;
 
-use App\Domain\ValueObjects\Decimal;
+use App\Support\Numbers;
 
 final readonly class RMultipleCalculator
 {
     /**
      * Divide the net result by the initial risk amount.
      */
-    public function calculate(Decimal $netPnl, Decimal $riskAmount): ?Decimal
+    public function calculate(int|float|string $netPnl, int|float|string $riskAmount): int|float|string|null
     {
-        if ($riskAmount->isZero()) {
+        if (isZero(value: $riskAmount)) {
             return null;
         }
 
-        return $netPnl->divide($riskAmount);
+        return Numbers::calculated(value: divide($netPnl, $riskAmount));
     }
 }

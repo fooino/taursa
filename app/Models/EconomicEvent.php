@@ -1,63 +1,67 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Models;
 
-use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
+use App\Enums\EconomicEventImpact;
+use App\Enums\EconomicEventSource;
+use App\Models\Concerns\HasActivityLog;
+use Illuminate\Database\Eloquent\Attributes\Guarded;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-/**
- * @property int $id
- * @property string $source
- * @property string $external_id
- * @property string $title
- * @property string $currency
- * @property string $impact
- * @property CarbonImmutable $scheduled_at
- * @property string|null $actual
- * @property string|null $forecast
- * @property string|null $previous
- * @property string|null $unit
- * @property array<string, mixed>|null $raw
- */
-#[Fillable([
-    'source',
-    'external_id',
-    'title',
-    'currency',
-    'impact',
-    'scheduled_at',
-    'actual',
-    'forecast',
-    'previous',
-    'unit',
-    'raw',
-])]
+#[Guarded('id')]
 final class EconomicEvent extends Model
 {
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
+    use HasActivityLog,
+        HasFactory;
+
+    /*
+    |--------------------------------------------------------------------------
+    | Relationships
+    |--------------------------------------------------------------------------
+    */
+
+    /*
+    |--------------------------------------------------------------------------
+    | Accessors, Mutators & Casts
+    |--------------------------------------------------------------------------
+    */
     protected function casts(): array
     {
         return [
-            'scheduled_at' => 'datetime',
-            'raw' => 'array',
+            'source' => EconomicEventSource::class,
+            'impact' => EconomicEventImpact::class,
         ];
     }
 
-    /**
-     * Limit a query to a UTC time window.
-     *
-     * @param  Builder<EconomicEvent>  $query
-     */
-    public function scopeBetweenUtc(Builder $query, CarbonImmutable $from, CarbonImmutable $to): void
+    public function raw(): Attribute
     {
-        $query->where('scheduled_at', '>=', $from)->where('scheduled_at', '<=', $to);
+        return jsonAttribute();
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Scopes
+    |--------------------------------------------------------------------------
+    */
+    #[Scope]
+    public function betweenUtc(Builder $query, string $from, string $to): void
+    {
+        $query
+            ->where(column: $this->qualifyColumn(column: 'scheduled_at'), operator: '>=', value: $from)
+            ->where(column: $this->qualifyColumn(column: 'scheduled_at'), operator: '<=', value: $to);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Custom Functions
+    |--------------------------------------------------------------------------
+    */
+    public function label(): string
+    {
+        return $this->title;
     }
 }
