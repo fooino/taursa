@@ -9,6 +9,7 @@ use App\Domain\Data\ExitEfficiencyPoint;
 use App\Domain\Data\ExitEfficiencyReport;
 use App\Domain\Data\MonteCarloBand;
 use App\Domain\Data\MonteCarloReport;
+use App\Models\Account;
 use App\Models\Trade;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -30,12 +31,12 @@ final readonly class ChartData
                     'label'                => 'Equity',
                     'data'                 => array_map(static fn(EquityPoint $point): float => (float) $point->equity, $equityCurve),
                     'borderColor'          => '#ff6b00',
-                    'backgroundColor'      => 'rgba(255, 107, 0, 0.10)',
+                    'backgroundColor'      => 'rgba(255, 107, 0, 0.06)',
                     'pointBackgroundColor' => '#ff6b00',
                     'pointBorderColor'     => '#08080a',
                     'pointRadius'          => 0,
                     'pointHoverRadius'     => 3,
-                    'borderWidth'          => 2,
+                    'borderWidth'          => 3,
                     'fill'                 => true,
                     'tension'              => 0.24,
                 ]],
@@ -49,7 +50,7 @@ final readonly class ChartData
      *
      * @return array<string, mixed>
      */
-    public function accountGuardrails(array $equityCurve, \App\Models\Account $account): array
+    public function accountGuardrails(array $equityCurve, Account $account): array
     {
         $labels = array_map(static fn(EquityPoint $point): string => $point->label, $equityCurve);
         $equity = array_map(static fn(EquityPoint $point): float => (float) $point->equity, $equityCurve);
@@ -60,20 +61,38 @@ final readonly class ChartData
             'label'           => 'Current balance',
             'data'            => $equity,
             'borderColor'     => '#ff6b00',
-            'backgroundColor' => 'rgba(255, 107, 0, 0.08)',
-            'borderWidth'     => 2,
+            'backgroundColor' => 'rgba(255, 107, 0, 0.06)',
+            'borderWidth'     => 3,
             'pointRadius'     => 0,
             'fill'            => true,
             'tension'         => 0.2,
         ]];
 
         $lines = [
-            ['label' => 'Max drawdown floor', 'value' => $account->maxDrawdownFloor(), 'color' => '#ff453a'],
-            ['label' => 'Daily drawdown floor', 'value' => $account->dailyDrawdownFloor(), 'color' => '#ffd60a'],
-            ['label' => 'Profit target', 'value' => $account->targetLevel(), 'color' => '#30d158'],
+            [
+                'label' => 'Initial Balance',
+                'value' => $account->balance,
+                'color' => '#ffffff'
+            ],
+            [
+                'label' => 'Max drawdown floor',
+                'value' => $account->maxDrawdownFloor(),
+                'color' => '#ff453a'
+            ],
+            [
+                'label' => 'Daily drawdown floor',
+                'value' => $account->dailyDrawdownFloor(),
+                'color' => '#ffd60a'
+            ],
+            [
+                'label' => 'Profit target',
+                'value' => $account->targetLevel(),
+                'color' => '#30d158'
+            ],
         ];
 
         foreach ($lines as $line) {
+
             if ($line['value'] === null) {
                 continue;
             }
@@ -91,7 +110,7 @@ final readonly class ChartData
 
         $options = $this->lineOptions();
         $options['plugins']['legend']['display'] = true;
-        $options['plugins']['legend']['labels'] = ['color' => '#b7b7c2', 'boxWidth' => 10, 'font' => ['size' => 10]];
+        $options['plugins']['legend']['labels'] = ['color' => '#b7b7c2', 'boxWidth' => 10, 'font' => ['size' => 12]];
 
         return [
             'type'    => 'line',

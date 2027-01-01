@@ -195,4 +195,11 @@ final class Account extends Model
 
         return sum($this->balance, $this->target_amount);
     }
+
+    public function hasGuardrail(): bool
+    {
+        return $this->maxDrawdownFloor() !== null
+            || $this->dailyDrawdownFloor() !== null
+            || $this->targetLevel() !== null;
+    }
 }

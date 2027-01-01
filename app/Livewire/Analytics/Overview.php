@@ -39,11 +39,9 @@ final class Overview extends Component
                 'standards'       => app(MetricStandards::class)->evaluate(summary: $summary),
                 'baseline'        => $this->baselineDays === null ? null : $analytics->compare(filter: $filter, baselineDays: $this->baselineDays),
                 'selectedAccount' => $selectedAccount,
-                'guardrailChart'  => $selectedAccount->maxDrawdownFloor() !== null || $selectedAccount->dailyDrawdownFloor() !== null || $selectedAccount->targetLevel() !== null
-                    ? $charts->accountGuardrails(equityCurve: $equityCurve, account: $selectedAccount)
-                    : null,
-                'equityChart' => $charts->equity(equityCurve: $equityCurve),
-                'rChart'      => $charts->rDistribution(rDistribution: $analytics->rDistribution(trades: $trades)),
+                'guardrailChart'  => $selectedAccount->hasGuardrail() ? $charts->accountGuardrails(equityCurve: $equityCurve, account: $selectedAccount) : null,
+                'equityChart'     => $charts->equity(equityCurve: $equityCurve),
+                'rChart'          => $charts->rDistribution(rDistribution: $analytics->rDistribution(trades: $trades)),
             ]
         );
     }

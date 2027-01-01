@@ -558,11 +558,13 @@ final readonly class AnalyticsService
         string $suffix,
         bool $higherIsBetter,
     ): MetricDelta {
+
         $currentValue = $current === null ? null : $current;
         $baselineValue = $baseline === null ? null : $baseline;
         $delta = null;
 
         if ($currentValue !== null && $baselineValue !== null && !isZero($baselineValue)) {
+            
             $delta = Numbers::calculated(divide(
                 multiply(subtract($currentValue, $baselineValue), 100),
                 $this->absolute($baselineValue),

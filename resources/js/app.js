@@ -37,7 +37,7 @@ function renderChart(el) {
     const key = el.dataset.chartKey || el.id;
     const existing = charts.get(key);
 
-    if (existing && existing.__raw === el.dataset.chart) {
+    if (existing && existing.canvas === el && existing.__raw === el.dataset.chart) {
         return;
     }
 
@@ -64,6 +64,8 @@ document.addEventListener('livewire:init', () => {
         }
         el.querySelectorAll?.('canvas[data-chart]').forEach(renderChart);
     });
+
+    Livewire.hook('morphed', ({ el }) => initCharts(el));
 });
 
 window.TaursaCharts = {

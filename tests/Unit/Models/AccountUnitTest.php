@@ -60,7 +60,8 @@ describe('Account model', function (): void {
 
         expect($account->maxDrawdownFloor())->toBe('8000')
             ->and($account->dailyDrawdownFloor())->toBe('8000')
-            ->and($account->targetLevel())->toBe('15000');
+            ->and($account->targetLevel())->toBe('15000')
+            ->and($account->hasGuardrail())->toBeTrue();
 
         $account = Account::factory()->create([
             'max_drawdown_amount'       => null,
@@ -71,7 +72,8 @@ describe('Account model', function (): void {
 
         expect($account->maxDrawdownFloor())->toBeNull()
             ->and($account->dailyDrawdownFloor())->toBeNull()
-            ->and($account->targetLevel())->toBeNull();
+            ->and($account->targetLevel())->toBeNull()
+            ->and($account->hasGuardrail())->toBeFalse();
     });
 
     it('belongs to a company', function (): void {
