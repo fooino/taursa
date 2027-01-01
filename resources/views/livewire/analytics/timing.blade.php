@@ -1,11 +1,11 @@
 <div class="space-y-5">
 <div class="grid gap-5 xl:grid-cols-2">
     <x-ui.card title="By weekday" description="Close date in your browser timezone.">
-        <x-ui.breakdown-table :rows="$breakdowns['weekday']" :currency="$currency" :limit="7" />
+        <x-ui.breakdown-table :rows="$breakdowns['weekday']" :currency="$currency" />
     </x-ui.card>
 
     <x-ui.card title="By close hour" description="Close time in your browser timezone.">
-        <x-ui.breakdown-table :rows="$breakdowns['hour']" :currency="$currency" :limit="12" />
+        <x-ui.breakdown-table :rows="$breakdowns['hour']" :currency="$currency" />
     </x-ui.card>
 </div>
 

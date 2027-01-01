@@ -152,9 +152,8 @@ final readonly class ChartData
      * @param  list<BreakdownRow>  $rows
      * @return array<string, mixed>
      */
-    public function breakdown(array $rows, int $limit = 8): array
+    public function breakdown(array $rows): array
     {
-        $rows = array_slice($rows, 0, $limit);
         $colors = array_map(
             static fn(BreakdownRow $row): string => lessThan($row->netPnl, 0) ? '#ff453a' : '#30d158',
             $rows,

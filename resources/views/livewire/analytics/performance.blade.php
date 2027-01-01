@@ -31,15 +31,15 @@
     </x-ui.card>
 
     <x-ui.card title="By risk band" description="Are you actually trading the risk tier you think you are?">
-        <x-ui.breakdown-table :rows="$breakdowns['risk']" :currency="$currency" :limit="5" />
+        <x-ui.breakdown-table :rows="$breakdowns['risk']" :currency="$currency" />
     </x-ui.card>
 
     <div class="grid gap-5">
         <x-ui.card title="By direction" description="Long versus short.">
-            <x-ui.breakdown-table :rows="$breakdowns['direction']" :currency="$currency" :limit="2" />
+            <x-ui.breakdown-table :rows="$breakdowns['direction']" :currency="$currency" />
         </x-ui.card>
         <x-ui.card title="By order type" description="Market, limit, stop.">
-            <x-ui.breakdown-table :rows="$breakdowns['order_type']" :currency="$currency" :limit="4" />
+            <x-ui.breakdown-table :rows="$breakdowns['order_type']" :currency="$currency" />
         </x-ui.card>
     </div>
 </div>

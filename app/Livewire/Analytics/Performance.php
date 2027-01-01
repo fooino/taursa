@@ -33,14 +33,18 @@ final class Performance extends Component
             'direction'  => $analytics->directionBreakdown(trades: $trades),
             'order_type' => $analytics->orderTypeBreakdown(trades: $trades),
         ];
+        
         $charts = app(ChartData::class);
 
-        return view(view: 'livewire.analytics.performance', data: [
-            'breakdowns'  => $breakdowns,
-            'currency'    => $account->currency,
-            'symbolChart' => $charts->breakdown(rows: $breakdowns['symbol']),
-            'riskChart'   => $charts->breakdown(rows: $breakdowns['risk']),
-        ]);
+        return view(
+            view: 'livewire.analytics.performance',
+            data: [
+                'breakdowns'  => $breakdowns,
+                'currency'    => $account->currency,
+                'symbolChart' => $charts->breakdown(rows: $breakdowns['symbol']),
+                'riskChart'   => $charts->breakdown(rows: $breakdowns['risk']),
+            ]
+        );
     }
 
     /**

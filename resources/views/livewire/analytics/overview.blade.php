@@ -1,6 +1,6 @@
 <div class="space-y-5">
 @php
-    $fmt = static fn (?string $value, int $precision = 2): string => $value === null ? '—' : numberFormat($value);
+    $fmt = static fn (string|null $value): string => $value === null ? '—' : numberFormat($value);
     $pnlTone = greaterThan($summary->netPnl, 0) ? 'positive' : (lessThan($summary->netPnl, 0) ? 'negative' : 'neutral');
 @endphp
 
@@ -128,7 +128,7 @@
                             @if ($delta === null)
                                 —
                             @else
-                                {{ greaterThan($delta, 0) ? '+' : '' }}{{ $fmt($delta, 1) }}%
+                                {{ greaterThan($delta, 0) ? '+' : '' }}{{ $fmt($delta) }}%
                             @endif
                         </td>
                     </tr>

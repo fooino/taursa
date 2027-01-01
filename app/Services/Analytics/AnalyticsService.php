@@ -564,7 +564,7 @@ final readonly class AnalyticsService
         $delta = null;
 
         if ($currentValue !== null && $baselineValue !== null && !isZero($baselineValue)) {
-            
+
             $delta = Numbers::calculated(divide(
                 multiply(subtract($currentValue, $baselineValue), 100),
                 $this->absolute($baselineValue),
@@ -619,7 +619,16 @@ final readonly class AnalyticsService
      */
     public function riskBreakdown(Collection $trades): array
     {
-        $order = ['0.25' => 1, '0.50' => 2, '0.75' => 3, 'above' => 4, 'none' => 5];
+        $order = [
+            '0.25'  => 1,
+            '0.50'  => 2,
+            '0.75'  => 3,
+            '1.00'  => 4,
+            '1.50'  => 5,
+            '2.00'  => 6,
+            'above' => 7,
+            'none'  => 8,
+        ];
         $groups = [];
 
         foreach ($trades as $trade) {
@@ -630,6 +639,9 @@ final readonly class AnalyticsService
                 lessThanOrEqual($risk, '0.25') => '0.25',
                 lessThanOrEqual($risk, '0.50') => '0.50',
                 lessThanOrEqual($risk, '0.75') => '0.75',
+                lessThanOrEqual($risk, '1.00') => '1.00',
+                lessThanOrEqual($risk, '1.50') => '1.50',
+                lessThanOrEqual($risk, '2.00') => '2.00',
                 default                        => 'above',
             };
 
@@ -640,7 +652,10 @@ final readonly class AnalyticsService
             '0.25'  => '≤ 0.25%',
             '0.50'  => '0.25–0.50%',
             '0.75'  => '0.50–0.75%',
-            'above' => '> 0.75%',
+            '1.00'  => '0.75–1.00%',
+            '1.50'  => '1.00–1.50%',
+            '2.00'  => '1.50–2.00%',
+            'above' => '> 2.00%',
             'none'  => 'No risk data',
         ];
 

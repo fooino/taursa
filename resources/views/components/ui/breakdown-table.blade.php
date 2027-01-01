@@ -1,16 +1,13 @@
 @php
-    $fmt = static fn (?string $value, int $precision = 2): string => $value === null ? '—' : numberFormat($value);
+    $fmt = static fn (string|null $value): string => $value === null ? '—' : numberFormat($value);
 @endphp
 
 @props([
     'rows',
     'currency' => 'USD',
-    'limit' => 8,
 ])
 
-@php($visibleRows = array_slice($rows, 0, $limit))
-
-@if ($visibleRows === [])
+@if ($rows === [])
     <p class="py-6 text-center text-[12px] text-muted">No closed trades in this group yet.</p>
 @else
     <div class="overflow-x-auto">
@@ -22,15 +19,15 @@
                     <th class="px-3 py-2 text-right font-medium">Win</th>
                     <th class="px-3 py-2 text-right font-medium">Net</th>
                     <th class="px-3 py-2 text-right font-medium">Avg R</th>
-                    <th class="py-2 pl-3 text-right font-medium">PF</th>
+                    <th class="py-2 pl-3 text-right font-medium">Profit Factor</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-line">
-                @foreach ($visibleRows as $row)
+                @foreach ($rows as $row)
                     <tr>
                         <td class="py-2.5 pr-3 font-medium text-ink">{{ $row->label }}</td>
                         <td class="tabular px-3 py-2.5 text-right text-muted">{{ $row->count }}</td>
-                        <td class="tabular px-3 py-2.5 text-right text-muted">{{ $fmt($row->winRate, 1) }}%</td>
+                        <td class="tabular px-3 py-2.5 text-right text-muted">{{ $fmt($row->winRate) }}%</td>
                         <td class="tabular px-3 py-2.5 text-right font-semibold {{ greaterThan($row->netPnl, 0) ? 'text-positive' : (lessThan($row->netPnl, 0) ? 'text-negative' : 'text-muted') }}">
                             {{ $fmt($row->netPnl) }}
                         </td>
