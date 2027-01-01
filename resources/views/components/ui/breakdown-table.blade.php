@@ -25,7 +25,18 @@
             <tbody class="divide-y divide-line">
                 @foreach ($rows as $row)
                     <tr>
-                        <td class="py-2.5 pr-3 font-medium text-ink">{{ $row->label }}</td>
+                        <td class="py-2.5 pr-3 font-medium text-ink">
+                            <span class="inline-flex items-center gap-1.5">
+                                @if ($row->emoji)
+                                    <span class="text-[14px] leading-none">{{ $row->emoji }}</span>
+                                @endif
+                                @if ($row->color)
+                                    <span class="border px-1.5 py-0.5 text-[12px]" style="color: {{ $row->color }}; border-color: color-mix(in srgb, {{ $row->color }} 40%, transparent); background-color: color-mix(in srgb, {{ $row->color }} 8%, transparent);">{{ $row->label }}</span>
+                                @else
+                                    {{ $row->label }}
+                                @endif
+                            </span>
+                        </td>
                         <td class="tabular px-3 py-2.5 text-right text-muted">{{ $row->count }}</td>
                         <td class="tabular px-3 py-2.5 text-right text-muted">{{ $fmt($row->winRate) }}%</td>
                         <td class="tabular px-3 py-2.5 text-right font-semibold {{ greaterThan($row->netPnl, 0) ? 'text-positive' : (lessThan($row->netPnl, 0) ? 'text-negative' : 'text-muted') }}">

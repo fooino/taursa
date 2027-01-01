@@ -1,6 +1,6 @@
 <div class="space-y-5">
 @php
-    $fmt = static fn (?string $value, int $precision = 2): string => $value === null ? '—' : numberFormat($value);
+    $fmt = static fn (string|null $value): string => $value === null ? '—' : numberFormat($value);
 @endphp
 
 @php
@@ -36,7 +36,7 @@
             <div class="grid grid-cols-3 gap-2 border-b border-line pb-4">
                 <div>
                     <p class="text-[12px] uppercase tracking-[0.1em] text-muted">Average capture</p>
-                    <p class="tabular mt-1 text-sm font-semibold text-brand">{{ $fmt($exit->averageCapturePercent, 1) }}%</p>
+                    <p class="tabular mt-1 text-sm font-semibold text-brand">{{ $fmt($exit->averageCapturePercent) }}%</p>
                 </div>
                 <div>
                     <p class="text-[12px] uppercase tracking-[0.1em] text-muted">Early exits</p>
@@ -73,8 +73,8 @@
 <x-ui.card title="Profit concentration" description="Am I profitable, or is one lucky trade carrying the result?">
     <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <x-ui.stat label="Net without top 1" :value="$currency.' '.$fmt($concentration->netWithoutTop1)" :hint="'Total '.$fmt($concentration->netPnl)" :tone="lessThan($concentration->netWithoutTop1, 0) ? 'negative' : 'positive'" icon="chart" />
-        <x-ui.stat label="Net without top 3" :value="$currency.' '.$fmt($concentration->netWithoutTop3)" :hint="'Top 5% share '.($fmt($concentration->topFivePercentShare, 1)).'%'" icon="layers" />
-        <x-ui.stat label="Largest winner share" :value="$concentration->largestWinnerShare !== null ? $fmt($concentration->largestWinnerShare, 1).'%' : '—'" :hint="$fmt($concentration->largestWinner).' '.$currency" icon="target" />
+        <x-ui.stat label="Net without top 3" :value="$currency.' '.$fmt($concentration->netWithoutTop3)" :hint="'Top 5% share '.($fmt($concentration->topFivePercentShare)).'%'" icon="layers" />
+        <x-ui.stat label="Largest winner share" :value="$concentration->largestWinnerShare !== null ? $fmt($concentration->largestWinnerShare).'%' : '—'" :hint="$fmt($concentration->largestWinner).' '.$currency" icon="target" />
         <x-ui.stat label="Trades for 50% / 80%" :value="($concentration->tradesFor50Percent ?? '—').' / '.($concentration->tradesFor80Percent ?? '—')" hint="Of gross profit" icon="more" />
     </div>
 

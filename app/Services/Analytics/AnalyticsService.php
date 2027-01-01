@@ -24,7 +24,6 @@ use App\Support\Accounts\SelectedAccount;
 use App\Support\Timezone\TimezoneContext;
 use App\Support\Numbers;
 use Illuminate\Database\Eloquent\Collection;
-use Throwable;
 
 final readonly class AnalyticsService
 {
@@ -77,9 +76,9 @@ final readonly class AnalyticsService
             ->with([
                 'symbol:id,name',
                 'account',
-                'tags:id,name',
-                'emotionsBefore:id,name',
-                'emotionsAfter:id,name',
+                'tags:id,name,color',
+                'emotionsBefore:id,name,emoji',
+                'emotionsAfter:id,name,emoji',
             ])
             ->withCount([
                 'stopLossAdjustments',
@@ -396,25 +395,26 @@ final readonly class AnalyticsService
     public function exitEfficiency(Collection $trades): ExitEfficiencyReport
     {
         $points = [];
-        $captureSum = '0';
-        $leftSum = '0';
+        $captureSum = 0;
+        $leftSum = 0;
         $earlyExits = 0;
 
         foreach ($trades as $trade) {
-            if ($trade->mfe_price === null || $trade->initial_stop_loss === null || $trade->r_multiple === null) {
+
+            if (
+                $trade->mfe_price === null ||
+                $trade->initial_stop_loss === null ||
+                $trade->r_multiple === null
+            ) {
                 continue;
             }
 
-            try {
-                $mfeR = $this->excursionCalculator->calculate(
-                    direction: $trade->direction,
-                    entryPrice: $trade->entry_price,
-                    initialStopLoss: $trade->initial_stop_loss,
-                    price: $trade->mfe_price,
-                );
-            } catch (Throwable) {
-                continue;
-            }
+            $mfeR = $this->excursionCalculator->calculate(
+                direction: $trade->direction,
+                entryPrice: $trade->entry_price,
+                initialStopLoss: $trade->initial_stop_loss,
+                price: $trade->mfe_price,
+            );
 
             if (!greaterThan($mfeR, 0)) {
                 continue;
@@ -432,7 +432,7 @@ final readonly class AnalyticsService
 
             $points[] = new ExitEfficiencyPoint(
                 tradeId: $trade->id,
-                label: ($trade->symbol?->name ?? '—') . ' #' . $trade->id,
+                label: $trade->label(),
                 mfeR: $mfeR,
                 realizedR: $realizedR,
                 capturePercent: $capture,
@@ -445,7 +445,7 @@ final readonly class AnalyticsService
             points: $points,
             total: $count,
             earlyExits: $earlyExits,
-            averageCapturePercent: $count > 0 ? Numbers::calculated(divide($captureSum, (string) $count)) : null,
+            averageCapturePercent: $count > 0 ? Numbers::calculated(divide($captureSum, $count)) : null,
             totalLeftR: $count > 0 ? Numbers::calculated($leftSum) : null,
         );
     }
@@ -469,6 +469,7 @@ final readonly class AnalyticsService
         $largestWinner = '0';
 
         foreach ($trades as $trade) {
+
             $net = sum($net, ($trade->net_pnl ?? '0'));
 
             if ($trade->isWin()) {
@@ -481,6 +482,7 @@ final readonly class AnalyticsService
             array: $topWinners,
             callback: static fn(string $left, string $right): int => $right <=> $left,
         );
+
         $largestWinner = $topWinners[0] ?? '0';
         $top1 = $this->sumTop(values: $topWinners, count: 1);
         $top3 = $this->sumTop(values: $topWinners, count: 3);
@@ -589,20 +591,31 @@ final readonly class AnalyticsService
         $groups = [];
 
         foreach ($trades as $trade) {
-            $emotions = ($phase === TradeEmotionPhase::After ? $trade->emotionsAfter : $trade->emotionsBefore)
-                ->pluck('name')
-                ->all();
-            $emotions = $emotions === [] ? ['Not recorded'] : $emotions;
+            $emotions = $phase === TradeEmotionPhase::After ? $trade->emotionsAfter : $trade->emotionsBefore;
+
+            if ($emotions->isEmpty()) {
+                $groups['Not recorded']['label'] = 'Not recorded';
+                $groups['Not recorded']['rows'][] = $trade;
+
+                continue;
+            }
 
             foreach ($emotions as $emotion) {
-                $groups[$emotion]['rows'][] = $trade;
+                $groups[$emotion->name]['label'] = $emotion->name;
+                $groups[$emotion->name]['emoji'] = $emotion->emoji;
+                $groups[$emotion->name]['rows'][] = $trade;
             }
         }
 
         $result = [];
 
-        foreach ($groups as $emotion => $group) {
-            $result[] = $this->breakdownRow(key: (string) $emotion, label: (string) $emotion, trades: $group['rows']);
+        foreach ($groups as $key => $group) {
+            $result[] = $this->breakdownRow(
+                key: (string) $key,
+                label: (string) $group['label'],
+                trades: $group['rows'],
+                emoji: $group['emoji'] ?? null,
+            );
         }
 
         usort(
@@ -760,18 +773,29 @@ final readonly class AnalyticsService
         $groups = [];
 
         foreach ($trades as $trade) {
-            $tags = $trade->tags->pluck('name')->all();
-            $tags = $tags === [] ? ['Untagged'] : $tags;
+            if ($trade->tags->isEmpty()) {
+                $groups['Untagged']['label'] = 'Untagged';
+                $groups['Untagged']['rows'][] = $trade;
 
-            foreach ($tags as $tag) {
-                $groups[$tag]['rows'][] = $trade;
+                continue;
+            }
+
+            foreach ($trade->tags as $tag) {
+                $groups[$tag->name]['label'] = $tag->name;
+                $groups[$tag->name]['color'] = $tag->color;
+                $groups[$tag->name]['rows'][] = $trade;
             }
         }
 
         $result = [];
 
-        foreach ($groups as $tag => $group) {
-            $result[] = $this->breakdownRow(key: (string) $tag, label: (string) $tag, trades: $group['rows']);
+        foreach ($groups as $key => $group) {
+            $result[] = $this->breakdownRow(
+                key: (string) $key,
+                label: (string) $group['label'],
+                trades: $group['rows'],
+                color: $group['color'] ?? null,
+            );
         }
 
         usort(
@@ -870,8 +894,13 @@ final readonly class AnalyticsService
     /**
      * @param  Collection<int, Trade>|array<int, Trade>  $trades
      */
-    private function breakdownRow(string $key, string $label, array|Collection $trades): BreakdownRow
-    {
+    private function breakdownRow(
+        string $key,
+        string $label,
+        array|Collection $trades,
+        string|null $emoji = null,
+        string|null $color = null,
+    ): BreakdownRow {
         $count = count($trades);
         $wins = 0;
         $net = '0';
@@ -905,6 +934,8 @@ final readonly class AnalyticsService
             avgR: $rCount > 0 ? Numbers::calculated(divide($rSum, (string) $rCount)) : null,
             winRate: $count > 0 ? Numbers::calculated(divide(multiply((string) $wins, 100), (string) $count)) : null,
             profitFactor: greaterThan($grossLoss, 0) ? Numbers::calculated(divide($grossProfit, $grossLoss)) : null,
+            emoji: $emoji,
+            color: $color,
         );
     }
 
@@ -923,6 +954,7 @@ final readonly class AnalyticsService
         $noPartials = [];
 
         foreach ($trades as $trade) {
+
             if ((int) $trade->stop_loss_adjustments_count > 0) {
                 $stopMoved[] = $trade;
             } else {
@@ -959,12 +991,13 @@ final readonly class AnalyticsService
     private function behavior(string $label, array|Collection $trades): BehaviorComparison
     {
         $count = count($trades);
-        $net = '0';
-        $rSum = '0';
+        $net = 0;
+        $rSum = 0;
         $rCount = 0;
         $wins = 0;
 
         foreach ($trades as $trade) {
+
             $net = sum($net, ($trade->net_pnl ?? '0'));
 
             if ($trade->isWin()) {
@@ -981,8 +1014,8 @@ final readonly class AnalyticsService
             label: $label,
             count: $count,
             netPnl: $net,
-            avgR: $rCount > 0 ? Numbers::calculated(divide($rSum, (string) $rCount)) : null,
-            winRate: $count > 0 ? Numbers::calculated(divide(multiply((string) $wins, 100), (string) $count)) : '0',
+            avgR: $rCount > 0 ? Numbers::calculated(divide($rSum, $rCount)) : null,
+            winRate: $count > 0 ? Numbers::calculated(divide(multiply($wins, 100), $count)) : '0',
         );
     }
 

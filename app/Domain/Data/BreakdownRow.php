@@ -16,5 +16,7 @@ final readonly class BreakdownRow
         public string|null $avgR,
         public string|null $winRate,
         public string|null $profitFactor,
+        public string|null $emoji = null,
+        public string|null $color = null,
     ) {}
 }
