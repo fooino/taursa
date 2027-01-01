@@ -4,6 +4,7 @@ namespace App\Livewire\Analytics;
 
 use App\Services\Analytics\AnalyticsService;
 use App\Services\Analytics\ChartData;
+use App\Services\Analytics\MetricStandards;
 use App\Support\Accounts\SelectedAccount;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
@@ -20,20 +21,31 @@ final class Overview extends Component
         $analytics = app(AnalyticsService::class);
         $filter = $this->filter();
         $trades = $analytics->trades(filter: $filter);
+
+        if ($trades->isEmpty()) {
+            return view(view: 'livewire.analytics.empty-state');
+        }
+
         $selectedAccount = app(SelectedAccount::class)->account();
         $equityCurve = $analytics->equityCurve(trades: $trades);
-        $charts = app(ChartData::class);
 
-        return view(view: 'livewire.analytics.overview', data: [
-            'summary'         => $analytics->summarize(trades: $trades, equityCurve: $equityCurve),
-            'baseline'        => $this->baselineDays === null ? null : $analytics->compare(filter: $filter, baselineDays: $this->baselineDays),
-            'selectedAccount' => $selectedAccount,
-            'guardrailChart'  => $selectedAccount->maxDrawdownFloor() !== null || $selectedAccount->dailyDrawdownFloor() !== null || $selectedAccount->targetLevel() !== null
-                ? $charts->accountGuardrails(equityCurve: $equityCurve, account: $selectedAccount)
-                : null,
-            'equityChart' => $charts->equity(equityCurve: $equityCurve),
-            'rChart'      => $charts->rDistribution(rDistribution: $analytics->rDistribution(trades: $trades)),
-        ]);
+        $charts = app(ChartData::class);
+        $summary = $analytics->summarize(trades: $trades, equityCurve: $equityCurve);
+
+        return view(
+            view: 'livewire.analytics.overview',
+            data: [
+                'summary'         => $summary,
+                'standards'       => app(MetricStandards::class)->evaluate(summary: $summary),
+                'baseline'        => $this->baselineDays === null ? null : $analytics->compare(filter: $filter, baselineDays: $this->baselineDays),
+                'selectedAccount' => $selectedAccount,
+                'guardrailChart'  => $selectedAccount->maxDrawdownFloor() !== null || $selectedAccount->dailyDrawdownFloor() !== null || $selectedAccount->targetLevel() !== null
+                    ? $charts->accountGuardrails(equityCurve: $equityCurve, account: $selectedAccount)
+                    : null,
+                'equityChart' => $charts->equity(equityCurve: $equityCurve),
+                'rChart'      => $charts->rDistribution(rDistribution: $analytics->rDistribution(trades: $trades)),
+            ]
+        );
     }
 
     /**

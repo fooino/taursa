@@ -13,6 +13,7 @@ use App\Models\Tag;
 use App\Models\Trade;
 use App\Models\User;
 use App\Services\Analytics\AnalyticsService;
+use App\Services\Analytics\MetricStandards;
 use App\Support\Accounts\SelectedAccount;
 use Livewire\Livewire;
 
@@ -217,6 +218,23 @@ describe('Analytics service', function (): void {
             ->and(collect($report->breakdowns['risk'])->firstWhere('key', '0.50'))->not->toBeNull()
             ->and(collect($report->breakdowns['emotion_before'])->firstWhere('key', 'fomo'))->not->toBeNull()
             ->and(collect($report->breakdowns['emotion_after'])->firstWhere('key', 'relieved'))->not->toBeNull();
+    });
+
+    it('grades headline metrics against trading standards', function (): void {
+        ['account' => $account] = analyticsFixture();
+        app(SelectedAccount::class)->set($account);
+
+        $report = app(AnalyticsService::class)->build(
+            filter: new ReportFilter(accountId: $account->id),
+        );
+
+        $standards = collect(app(MetricStandards::class)->evaluate(summary: $report->summary))
+            ->keyBy(static fn($assessment): string => $assessment->standard->label);
+
+        expect($standards->keys()->all())->toContain('Profit factor', 'Win rate', 'Average R', 'Payoff ratio', 'Max drawdown')
+            ->and($standards['Win rate']->health->value)->toBe('bad')
+            ->and($standards['Profit factor']->health->value)->toBe('good')
+            ->and($standards['Max drawdown']->health->value)->toBe('good');
     });
 
     it('it compares the selected period with the preceding baseline period', function (): void {

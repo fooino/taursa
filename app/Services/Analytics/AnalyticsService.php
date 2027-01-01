@@ -176,6 +176,8 @@ final readonly class AnalyticsService
         $partialExitCount = 0;
         $maxDrawdown = 0;
         $maxDrawdownPercent = 0;
+        $maxDrawdownPeak = $startingBalance;
+        $maxEquity = $startingBalance;
 
         foreach ($trades as $trade) {
 
@@ -188,7 +190,7 @@ final readonly class AnalyticsService
                 $winStreak++;
                 $lossStreak = 0;
 
-                // 
+                //
             } elseif ($trade->isLoss()) {
 
                 $losses++;
@@ -196,7 +198,7 @@ final readonly class AnalyticsService
                 $lossStreak++;
                 $winStreak = 0;
 
-                // 
+                //
             } else {
 
                 $breakevens++;
@@ -263,13 +265,24 @@ final readonly class AnalyticsService
 
         foreach ($equityCurve as $point) {
 
+            $pointPeak = sum($point->equity, $point->drawdown);
+
+            if (greaterThan($pointPeak, $maxEquity)) {
+                $maxEquity = $pointPeak;
+            }
+
             if (greaterThan($point->drawdown, $maxDrawdown)) {
                 $maxDrawdown = $point->drawdown;
+                $maxDrawdownPeak = $pointPeak;
             }
 
             if (greaterThan($point->drawdownPercent, $maxDrawdownPercent)) {
                 $maxDrawdownPercent = $point->drawdownPercent;
             }
+        }
+
+        if (isZero($maxDrawdown)) {
+            $maxDrawdownPeak = $maxEquity;
         }
 
         $avgWin = $wins > 0 ? divide($grossProfit, $wins) : null;
@@ -295,6 +308,7 @@ final readonly class AnalyticsService
             endingBalance: sum($startingBalance, $net),
             maxDrawdown: $maxDrawdown,
             maxDrawdownPercent: $maxDrawdownPercent,
+            maxDrawdownPeak: $maxDrawdownPeak,
             maxWinStreak: $maxWinStreak,
             maxLossStreak: $maxLossStreak,
             currentStreak: $currentStreak,

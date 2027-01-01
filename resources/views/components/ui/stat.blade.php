@@ -4,6 +4,8 @@
     'hint' => null,
     'tone' => 'neutral',
     'icon' => null,
+    'title' => null,
+    'formula' => null,
 ])
 
 @php
@@ -17,7 +19,12 @@
 
 <div class="relative border border-line bg-surface p-5">
     <div class="flex items-start justify-between gap-4">
-        <p class="text-[12px] font-semibold uppercase tracking-[0.16em] text-muted">{{ $label }}</p>
+        <div class="flex items-center gap-1.5">
+            <p class="text-[12px] font-semibold uppercase tracking-[0.16em] text-muted">{{ $label }}</p>
+            @if ($title)
+                <x-ui.popover :title="$title" :formula="$formula" />
+            @endif
+        </div>
         <div class="flex items-center gap-2">
             @isset($badge)
                 {{ $badge }}

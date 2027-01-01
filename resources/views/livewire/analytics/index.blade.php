@@ -1,7 +1,3 @@
-@php
-    $pnlTone = greaterThan($summary->netPnl, 0) ? 'positive' : (lessThan($summary->netPnl, 0) ? 'negative' : 'neutral');
-@endphp
-
 <div class="space-y-7">
     <x-ui.page-header
         title="Analytics"
@@ -47,14 +43,9 @@
 
             <div class="flex items-center justify-end xl:col-span-1">
                 @if ($hasFilters)
-                    <button type="button" wire:click="clearFilters" class="text-[12px] font-semibold uppercase tracking-[0.12em] text-brand hover:text-brand-bright">Clear</button>
+                    <button type="button" wire:click="clearFilters" class="cursor-pointer text-[12px] font-semibold uppercase tracking-[0.12em] text-brand hover:text-brand-bright">Clear</button>
                 @endif
             </div>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-2.5 text-[12px] uppercase tracking-[0.12em] text-muted">
-            <span>{{ $selectedAccount?->label() ?? 'No account selected' }} · {{ $summary->totalTrades }} closed {{ Illuminate\Support\Str::plural('trade', $summary->totalTrades) }}</span>
-            <span>{{ $summary->currency }} · {{ numberFormat($summary->startingBalance) }} starting balance</span>
         </div>
     </section>
 
@@ -85,13 +76,6 @@
         ]);
     @endphp
 
-    @if ($summary->totalTrades === 0)
-        <x-ui.empty-state
-            icon="chart"
-            title="No closed trades match this filter"
-            description="Close a trade or adjust the date range, symbol or tag filters."
-        />
-    @else
         @if ($tab === 'overview')
             <livewire:analytics.overview
                 wire:key="analytics-{{ $childKey }}"
@@ -148,5 +132,4 @@
                 lazy
             />
         @endif
-    @endif
 </div>

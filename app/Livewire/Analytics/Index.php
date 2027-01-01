@@ -5,7 +5,6 @@ namespace App\Livewire\Analytics;
 use App\Domain\Data\ReportFilter;
 use App\Models\Symbol;
 use App\Models\Tag;
-use App\Services\Analytics\AnalyticsService;
 use App\Support\Accounts\SelectedAccount;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
@@ -65,16 +64,12 @@ final class Index extends Component
             toUtc: $toUtc,
         );
 
-        $summary = app(AnalyticsService::class)->summary(filter: $filter);
-
         return view(
             view: 'livewire.analytics.index',
             data: [
-                'summary'         => $summary,
                 'reportFilter'    => $filter,
                 'tabs'            => array_combine(self::TABS, array_map(static fn(string $tab): string => ucfirst($tab), self::TABS)),
                 'baselineOptions' => self::BASELINE_OPTIONS,
-                'selectedAccount' => $selectedAccount,
                 'symbols'         => Symbol::query()->orderedByPriority()->get(['id', 'name']),
                 'tags'            => Tag::query()->orderBy(column: 'name')->get(['id', 'name']),
                 'hasFilters'      => count(array_filter([$this->symbol, $this->tag, $this->from, $this->to])) > 0,

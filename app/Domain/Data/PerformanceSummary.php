@@ -26,6 +26,7 @@ final readonly class PerformanceSummary
         public string $endingBalance,
         public string $maxDrawdown,
         public string $maxDrawdownPercent,
+        public string $maxDrawdownPeak,
         public int $maxWinStreak,
         public int $maxLossStreak,
         public int $currentStreak,

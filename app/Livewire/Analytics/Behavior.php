@@ -21,6 +21,11 @@ final class Behavior extends Component
         $analytics = app(AnalyticsService::class);
         $filter = $this->filter();
         $trades = $analytics->trades(filter: $filter);
+
+        if ($trades->isEmpty()) {
+            return view(view: 'livewire.analytics.empty-state');
+        }
+
         $account = app(SelectedAccount::class)->account();
         $exitEfficiency = $analytics->exitEfficiency(trades: $trades);
         $charts = app(ChartData::class);

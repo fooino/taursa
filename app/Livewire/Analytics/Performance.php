@@ -20,6 +20,11 @@ final class Performance extends Component
         $analytics = app(AnalyticsService::class);
         $filter = $this->filter();
         $trades = $analytics->trades(filter: $filter);
+
+        if ($trades->isEmpty()) {
+            return view(view: 'livewire.analytics.empty-state');
+        }
+
         $account = app(SelectedAccount::class)->account();
         $breakdowns = [
             'symbol'     => $analytics->symbolBreakdown(trades: $trades),

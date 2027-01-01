@@ -10,15 +10,83 @@
     </x-ui.alert>
 @endif
 
+<x-analytics.metric-health :standards="$standards" />
+
 <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-    <x-ui.stat label="Net P&L" :value="$summary->currency.' '.$fmt($summary->netPnl)" :hint="$summary->wins.'W · '.$summary->losses.'L · '.$summary->breakevens.'BE'" :tone="$pnlTone" icon="chart" />
-    <x-ui.stat label="Win rate" :value="$fmt($summary->winRate).'%'" :hint="$summary->totalTrades.' closed trades'" icon="target" />
-    <x-ui.stat label="Average R" :value="$summary->avgR !== null ? (greaterThan($summary->avgR, 0) ? '+' : '').$fmt($summary->avgR).'R' : '—'" :hint="'Expectancy '.$fmt($summary->expectancy)" :tone="$summary->avgR !== null && greaterThan($summary->avgR, 0) ? 'positive' : ($summary->avgR !== null && lessThan($summary->avgR, 0) ? 'negative' : 'neutral')" icon="layers" />
-    <x-ui.stat label="Profit factor" :value="$summary->profitFactor !== null ? $fmt($summary->profitFactor) : '∞'" :hint="'Payoff '.($fmt($summary->payoffRatio))" icon="shield" />
-    <x-ui.stat label="Max drawdown" :value="$fmt($summary->maxDrawdown)" :hint="$fmt($summary->maxDrawdownPercent).'% of peak'" tone="negative" icon="arrow-down-right" />
-    <x-ui.stat label="Ending balance" :value="$summary->currency.' '.$fmt($summary->endingBalance)" :hint="'From '.$fmt($summary->startingBalance)" icon="wallet" />
-    <x-ui.stat label="Average hold" :value="$summary->avgHoldSeconds ? intdiv($summary->avgHoldSeconds, 3600).'h '.intdiv($summary->avgHoldSeconds % 3600, 60).'m' : '—'" hint="Across closed trades" icon="clock" />
-    <x-ui.stat label="Avg MAE / MFE" :value="($fmt($summary->avgMaeR)).' / '.($fmt($summary->avgMfeR)).'R'" hint="Chart excursion in risk" icon="camera" />
+    <x-ui.stat
+        label="Net P&L"
+        title="How much money have I made or lost after all costs?"
+        formula="Net P&L = Sum of profit and loss after commission and swap"
+        :value="$summary->currency.' '.$fmt($summary->netPnl)"
+        :hint="'Profit '.$summary->currency.' '.$fmt($summary->grossProfit).' · Loss '.$summary->currency.' '.$fmt($summary->grossLoss)"
+        :tone="$pnlTone"
+        icon="chart"
+    />
+
+    <x-ui.stat
+        label="Ending balance"
+        title="What would my account balance be after these trades?"
+        formula="Ending Balance = Starting Balance + Net P&L"
+        :value="$summary->currency.' '.$fmt($summary->endingBalance)"
+        :hint="'Started from '.$summary->currency.' '.$fmt($summary->startingBalance)"
+        icon="wallet"
+    />
+
+    <x-ui.stat
+        label="Avg win"
+        title="How much do I usually win when a trade is right?"
+        formula="Average Win = Total Profit ÷ Winning Trades"
+        :value="$summary->avgWin !== null ? $summary->currency.' '.$fmt($summary->avgWin) : '—'"
+        hint="Per winning trade"
+        tone="positive"
+        icon="wallet"
+    />
+
+    <x-ui.stat
+        label="Avg loss"
+        title="How much do I usually lose when a trade is wrong?"
+        formula="Average Loss = Total Loss ÷ Losing Trades"
+        :value="$summary->avgLoss !== null ? $summary->currency.' '.$fmt($summary->avgLoss) : '—'"
+        hint="Per losing trade"
+        tone="negative"
+        icon="arrow-down-right"
+    />
+
+    <x-ui.stat
+        label="Win / loss streaks"
+        title="What was my longest winning run, longest losing run, and where does my current streak stand?"
+        formula="Streaks count consecutive closed trades with the same outcome."
+        :value="$summary->maxWinStreak.'W / '.$summary->maxLossStreak.'L'"
+        :hint="'Current streak '.($summary->currentStreak > 0 ? $summary->currentStreak.'W' : ($summary->currentStreak < 0 ? abs($summary->currentStreak).'L' : '—'))"
+        icon="layers"
+    />
+
+    <x-ui.stat
+        label="Average hold"
+        title="How long do I usually keep a trade open from entry to exit?"
+        formula="Average Hold = Total Trade Duration ÷ Closed Trades"
+        :value="$summary->avgHoldSeconds ? intdiv($summary->avgHoldSeconds, 3600).'h '.intdiv($summary->avgHoldSeconds % 3600, 60).'m' : '—'"
+        hint="Entry to exit"
+        icon="clock"
+    />
+
+    <x-ui.stat
+        label="Stop moves / Risk-free / Partials"
+        title="How often did I manage a trade after entry by moving my stop, lowering risk, or taking partial profit?"
+        formula="Counts of trades with a stop move, risk-free stop, or partial exit."
+        :value="$summary->movedStopCount.' / '.$summary->riskFreeCount.' / '.$summary->partialExitCount"
+        hint="Stop moved / risk-free / partial exits"
+        icon="shield"
+    />
+
+    <x-ui.stat
+        label="Avg MAE / MFE"
+        title="How far do trades usually move against me (MAE) and in my favor (MFE) after I enter?"
+        formula="MAE / MFE = Worst adverse / best favorable price excursion in R multiples"
+        :value="($fmt($summary->avgMaeR)).' / '.($fmt($summary->avgMfeR)).'R'"
+        hint="Adverse / favorable excursion in R"
+        icon="camera"
+    />
 </div>
 
 @if ($baseline !== null)

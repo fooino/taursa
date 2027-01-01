@@ -18,6 +18,11 @@ final class Advanced extends Component
     {
         $analytics = app(AnalyticsService::class);
         $trades = $analytics->trades(filter: $this->filter());
+
+        if ($trades->isEmpty()) {
+            return view(view: 'livewire.analytics.empty-state');
+        }
+
         $monteCarlo = $analytics->monteCarlo(trades: $trades);
 
         return view(view: 'livewire.analytics.advanced', data: [
