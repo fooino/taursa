@@ -26,13 +26,16 @@ final class Timing extends Component
 
         $account = app(SelectedAccount::class)->account();
 
-        return view(view: 'livewire.analytics.timing', data: [
-            'currency'   => $account->currency,
-            'breakdowns' => [
-                'weekday' => $analytics->weekdayBreakdown(trades: $trades),
-                'hour'    => $analytics->hourBreakdown(trades: $trades),
-            ],
-        ]);
+        return view(
+            view: 'livewire.analytics.timing',
+            data: [
+                'currency'   => $account->currency,
+                'breakdowns' => [
+                    'weekday' => $analytics->weekdayBreakdown(trades: $trades),
+                    'hour'    => $analytics->hourBreakdown(trades: $trades),
+                ],
+            ]
+        );
     }
 
     /**

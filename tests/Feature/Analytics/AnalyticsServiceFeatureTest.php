@@ -220,6 +220,41 @@ describe('Analytics service', function (): void {
             ->and(collect($report->breakdowns['emotion_after'])->firstWhere('key', 'relieved'))->not->toBeNull();
     });
 
+    it('summarizes commission and swap costs', function (): void {
+        $account = Account::factory()->create(['balance' => '10000']);
+        app(SelectedAccount::class)->set($account);
+        $symbol = Symbol::factory()->gold()->create(['name' => 'XAUUSD']);
+
+        Trade::factory()->closedWin()->create([
+            'account_id' => $account->id,
+            'symbol_id'  => $symbol->id,
+            'commission' => '2.0000000000',
+            'swap'       => '-1.0000000000',
+            'gross_pnl'  => '100.0000000000',
+        ]);
+
+        Trade::factory()->closedWin()->create([
+            'account_id' => $account->id,
+            'symbol_id'  => $symbol->id,
+            'commission' => '1.0000000000',
+            'swap'       => '3.0000000000',
+            'gross_pnl'  => '200.0000000000',
+        ]);
+
+        $analytics = app(AnalyticsService::class);
+        $report = $analytics->costs(trades: $analytics->trades(filter: new ReportFilter(accountId: $account->id)));
+
+        expect($report->totalCommission)->toBe('3')
+            ->and($report->totalSwap)->toBe('2')
+            ->and($report->swapPaid)->toBe('1')
+            ->and($report->swapCredit)->toBe('3')
+            ->and($report->totalCost)->toBe('1')
+            ->and($report->tradesWithCosts)->toBe(2)
+            ->and($report->totalTrades)->toBe(2)
+            ->and($report->rows)->toHaveCount(1)
+            ->and($report->rows[0]->label)->toBe('XAUUSD');
+    });
+
     it('grades headline metrics against trading standards', function (): void {
         ['account' => $account] = analyticsFixture();
         app(SelectedAccount::class)->set($account);
@@ -276,6 +311,7 @@ describe('Analytics service', function (): void {
             'performance' => 'By risk band',
             'behavior'    => 'Management analysis',
             'timing'      => 'By weekday',
+            'costs'       => 'Costs by symbol',
             'advanced'    => 'Monte Carlo',
         ];
 

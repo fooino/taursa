@@ -35,16 +35,37 @@
         @if ($exit->hasData())
             <div class="grid grid-cols-3 gap-2 border-b border-line pb-4">
                 <div>
-                    <p class="text-[12px] uppercase tracking-[0.1em] text-muted">Average capture</p>
+                    <div class="flex items-center gap-1.5">
+                        <p class="text-[12px] uppercase tracking-[0.1em] text-muted">Average capture</p>
+                        <x-ui.popover
+                            title="Of the best move available, how much did I actually keep?"
+                            formula="Average Capture = Realized R ÷ MFE R × 100"
+                        />
+                    </div>
                     <p class="tabular mt-1 text-sm font-semibold text-brand">{{ $fmt($exit->averageCapturePercent) }}%</p>
+                    <p class="mt-0.5 text-[11px] text-muted">Realized vs best move</p>
                 </div>
                 <div>
-                    <p class="text-[12px] uppercase tracking-[0.1em] text-muted">Early exits</p>
+                    <div class="flex items-center gap-1.5">
+                        <p class="text-[12px] uppercase tracking-[0.1em] text-muted">Early exits</p>
+                        <x-ui.popover
+                            title="How often did I leave at least 1R on the table?"
+                            formula="Count of trades where MFE ≥ 1R but realized R < 1R"
+                        />
+                    </div>
                     <p class="tabular mt-1 text-sm font-semibold text-warning">{{ $exit->earlyExits }}</p>
+                    <p class="mt-0.5 text-[11px] text-muted">Exited before 1R despite more available</p>
                 </div>
                 <div>
-                    <p class="text-[12px] uppercase tracking-[0.1em] text-muted">Left on table</p>
+                    <div class="flex items-center gap-1.5">
+                        <p class="text-[12px] uppercase tracking-[0.1em] text-muted">Left on table</p>
+                        <x-ui.popover
+                            title="How much more could I have made if I exited at the best point?"
+                            formula="Left on Table = Sum of (MFE R − Realized R)"
+                        />
+                    </div>
                     <p class="tabular mt-1 text-sm font-semibold text-muted">{{ $fmt($exit->totalLeftR) }}R</p>
+                    <p class="mt-0.5 text-[11px] text-muted">Uncaptured favorable move</p>
                 </div>
             </div>
             <div class="mt-3 h-[260px]">
@@ -72,10 +93,42 @@
 
 <x-ui.card title="Profit concentration" description="Am I profitable, or is one lucky trade carrying the result?">
     <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <x-ui.stat label="Net without top 1" :value="$currency.' '.$fmt($concentration->netWithoutTop1)" :hint="'Total '.$fmt($concentration->netPnl)" :tone="lessThan($concentration->netWithoutTop1, 0) ? 'negative' : 'positive'" icon="chart" />
-        <x-ui.stat label="Net without top 3" :value="$currency.' '.$fmt($concentration->netWithoutTop3)" :hint="'Top 5% share '.($fmt($concentration->topFivePercentShare)).'%'" icon="layers" />
-        <x-ui.stat label="Largest winner share" :value="$concentration->largestWinnerShare !== null ? $fmt($concentration->largestWinnerShare).'%' : '—'" :hint="$fmt($concentration->largestWinner).' '.$currency" icon="target" />
-        <x-ui.stat label="Trades for 50% / 80%" :value="($concentration->tradesFor50Percent ?? '—').' / '.($concentration->tradesFor80Percent ?? '—')" hint="Of gross profit" icon="more" />
+        <x-ui.stat
+            label="Net without top 1"
+            title="What would my net result be if my single best trade was removed?"
+            formula="Net Without Top 1 = Net P&L − Largest Winning Trade"
+            :value="$currency.' '.$fmt($concentration->netWithoutTop1)"
+            :hint="'Total net P&L '.$currency.' '.$fmt($concentration->netPnl)"
+            :tone="lessThan($concentration->netWithoutTop1, 0) ? 'negative' : 'positive'"
+            icon="chart"
+        />
+
+        <x-ui.stat
+            label="Net without top 3"
+            title="How much profit remains if my three best trades were removed?"
+            formula="Net Without Top 3 = Net P&L − Three Largest Winning Trades"
+            :value="$currency.' '.$fmt($concentration->netWithoutTop3)"
+            :hint="'Top 5% share of profit '.$fmt($concentration->topFivePercentShare).'%'"
+            icon="layers"
+        />
+
+        <x-ui.stat
+            label="Largest winner share"
+            title="How much of my total profit comes from my single best trade?"
+            formula="Largest Winner Share = Largest Winning Trade ÷ Gross Profit × 100"
+            :value="$concentration->largestWinnerShare !== null ? $fmt($concentration->largestWinnerShare).'%' : '—'"
+            :hint="'Best trade '.$currency.' '.$fmt($concentration->largestWinner)"
+            icon="target"
+        />
+
+        <x-ui.stat
+            label="Trades for 50% / 80%"
+            title="How many trades did it take to make 50% and 80% of my gross profit?"
+            formula="Count of top trades whose cumulative profit reaches 50% / 80% of gross profit"
+            :value="($concentration->tradesFor50Percent ?? '—').' / '.($concentration->tradesFor80Percent ?? '—')"
+            hint="Trades needed to reach each share"
+            icon="more"
+        />
     </div>
 
     <div class="mt-5 h-[280px]">

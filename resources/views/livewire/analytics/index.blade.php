@@ -120,6 +120,17 @@
                 :baseline-days="$baselineDays"
                 lazy
             />
+        @elseif ($tab === 'costs')
+            <livewire:analytics.costs
+                wire:key="analytics-{{ $childKey }}"
+                :account-id="$reportFilter->accountId"
+                :symbol-id="$reportFilter->symbolId"
+                :tag-id="$reportFilter->tagId"
+                :from-utc="$reportFilter->fromUtc"
+                :to-utc="$reportFilter->toUtc"
+                :baseline-days="$baselineDays"
+                lazy
+            />
         @else
             <livewire:analytics.advanced
                 wire:key="analytics-{{ $childKey }}"

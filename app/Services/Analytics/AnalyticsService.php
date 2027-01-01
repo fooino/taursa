@@ -7,6 +7,8 @@ use App\Domain\Data\BaselineComparison;
 use App\Domain\Data\BehaviorComparison;
 use App\Domain\Data\BreakdownRow;
 use App\Domain\Data\ConcentrationReport;
+use App\Domain\Data\CostBreakdownRow;
+use App\Domain\Data\CostReport;
 use App\Domain\Data\DistributionBucket;
 use App\Domain\Data\EquityPoint;
 use App\Domain\Data\ExitEfficiencyPoint;
@@ -936,6 +938,94 @@ final readonly class AnalyticsService
             profitFactor: greaterThan($grossLoss, 0) ? Numbers::calculated(divide($grossProfit, $grossLoss)) : null,
             emoji: $emoji,
             color: $color,
+        );
+    }
+
+    /**
+     * Summarize commission and swap costs across the filtered trades.
+     *
+     * @param  Collection<int, Trade>  $trades
+     */
+    public function costs(Collection $trades): CostReport
+    {
+        $totalCommission = '0';
+        $totalSwap = '0';
+        $swapPaid = '0';
+        $swapCredit = '0';
+        $grossProfit = '0';
+        $tradesWithCosts = 0;
+        $groups = [];
+
+        foreach ($trades as $trade) {
+            $commission = $trade->commission ?? '0';
+            $swap = $trade->swap ?? '0';
+            $gross = $trade->gross_pnl ?? '0';
+            $positiveGross = greaterThan($gross, 0) ? $gross : '0';
+
+            $totalCommission = sum($totalCommission, $commission);
+            $totalSwap = sum($totalSwap, $swap);
+            $grossProfit = sum($grossProfit, $positiveGross);
+
+            if (lessThan($swap, 0)) {
+                $swapPaid = sum($swapPaid, multiply($swap, '-1'));
+            } elseif (greaterThan($swap, 0)) {
+                $swapCredit = sum($swapCredit, $swap);
+            }
+
+            if (greaterThan($commission, 0) || notEqual($swap, 0)) {
+                $tradesWithCosts++;
+            }
+
+            $symbol = $trade->symbol?->name ?? '—';
+
+            $groups[$symbol]['label'] = $symbol;
+            $groups[$symbol]['count'] = ($groups[$symbol]['count'] ?? 0) + 1;
+            $groups[$symbol]['commission'] = sum($groups[$symbol]['commission'] ?? '0', $commission);
+            $groups[$symbol]['swap'] = sum($groups[$symbol]['swap'] ?? '0', $swap);
+            $groups[$symbol]['grossProfit'] = sum($groups[$symbol]['grossProfit'] ?? '0', $positiveGross);
+        }
+
+        $swapNetCost = subtract($swapPaid, $swapCredit);
+        $totalCost = subtract($totalCommission, $totalSwap);
+        $totalTrades = count($trades);
+
+        $rows = [];
+
+        foreach ($groups as $group) {
+            $rowCost = subtract($group['commission'], $group['swap']);
+
+            $rows[] = new CostBreakdownRow(
+                label: $group['label'],
+                count: $group['count'],
+                commission: $group['commission'],
+                swap: $group['swap'],
+                totalCost: $rowCost,
+                costPercentOfGrossProfit: greaterThan($group['grossProfit'], 0)
+                    ? Numbers::calculated(divide(multiply($rowCost, 100), $group['grossProfit']))
+                    : null,
+            );
+        }
+
+        usort(
+            array: $rows,
+            callback: static fn(CostBreakdownRow $left, CostBreakdownRow $right): int => $right->totalCost <=> $left->totalCost,
+        );
+
+        return new CostReport(
+            totalCommission: $totalCommission,
+            totalSwap: $totalSwap,
+            swapPaid: $swapPaid,
+            swapCredit: $swapCredit,
+            totalCost: $totalCost,
+            costPercentOfGrossProfit: greaterThan($grossProfit, 0) ? Numbers::calculated(divide(multiply($totalCost, 100), $grossProfit)) : null,
+            commissionPercentOfGrossProfit: greaterThan($grossProfit, 0) ? Numbers::calculated(divide(multiply($totalCommission, 100), $grossProfit)) : null,
+            swapPercentOfGrossProfit: greaterThan($grossProfit, 0) ? Numbers::calculated(divide(multiply($swapNetCost, 100), $grossProfit)) : null,
+            commissionSharePercent: greaterThan($totalCost, 0) ? Numbers::calculated(divide(multiply($totalCommission, 100), $totalCost)) : null,
+            swapSharePercent: greaterThan($totalCost, 0) ? Numbers::calculated(divide(multiply($swapNetCost, 100), $totalCost)) : null,
+            avgCostPerTrade: $totalTrades > 0 ? divide($totalCost, (string) $totalTrades) : null,
+            tradesWithCosts: $tradesWithCosts,
+            totalTrades: $totalTrades,
+            rows: $rows,
         );
     }
 

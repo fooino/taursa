@@ -3,6 +3,7 @@
 namespace App\Services\Analytics;
 
 use App\Domain\Data\BreakdownRow;
+use App\Domain\Data\CostBreakdownRow;
 use App\Domain\Data\DistributionBucket;
 use App\Domain\Data\EquityPoint;
 use App\Domain\Data\ExitEfficiencyPoint;
@@ -166,6 +167,36 @@ final readonly class ChartData
                 'datasets' => [[
                     'label'           => 'Net P&L',
                     'data'            => array_map(static fn(BreakdownRow $row): float => (float) $row->netPnl, $rows),
+                    'backgroundColor' => $colors,
+                    'borderWidth'     => 0,
+                    'borderRadius'    => 0,
+                    'barPercentage'   => 0.7,
+                ]],
+            ],
+            'options' => $this->barOptions(horizontal: true),
+        ];
+    }
+
+    /**
+     * Build a horizontal bar chart of total costs by symbol.
+     *
+     * @param  list<CostBreakdownRow>  $rows
+     * @return array<string, mixed>
+     */
+    public function costBreakdown(array $rows): array
+    {
+        $colors = array_map(
+            static fn(CostBreakdownRow $row): string => lessThan($row->totalCost, 0) ? '#30d158' : '#ff453a',
+            $rows,
+        );
+
+        return [
+            'type' => 'bar',
+            'data' => [
+                'labels'   => array_map(static fn(CostBreakdownRow $row): string => $row->label, $rows),
+                'datasets' => [[
+                    'label'           => 'Total cost',
+                    'data'            => array_map(static fn(CostBreakdownRow $row): float => (float) $row->totalCost, $rows),
                     'backgroundColor' => $colors,
                     'borderWidth'     => 0,
                     'borderRadius'    => 0,

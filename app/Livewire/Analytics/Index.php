@@ -33,7 +33,7 @@ final class Index extends Component
     #[Url(as: 'baseline', except: null)]
     public int|null $baselineDays = null;
 
-    private const array TABS = ['overview', 'performance', 'behavior', 'timing', 'advanced'];
+    private const array TABS = ['overview', 'performance', 'behavior', 'timing', 'costs', 'advanced'];
 
     private const array BASELINE_OPTIONS = [7, 14, 30, 90];
 
